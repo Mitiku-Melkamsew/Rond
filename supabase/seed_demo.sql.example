@@ -1,0 +1,20 @@
+-- Optional demo data so the app shows something on first run.
+-- Run in the SQL editor AFTER the first general admin exists. Safe to delete later.
+-- Creates one place, two basic-phone guards, a shift in progress and the next shift.
+with p as (
+  insert into public.places (name) values ('Demo Gate') returning id
+), g as (
+  insert into public.users (name, phone, has_smartphone)
+  values ('Demo Guard 1', '0911000011', false), ('Demo Guard 2', '0911000012', false)
+  returning id, name
+), s1 as (
+  insert into public.shifts (place_id, start_at, end_at, source)
+  select id, now() - interval '1 hour', now() + interval '1 hour', 'manual' from p returning id
+), s2 as (
+  insert into public.shifts (place_id, start_at, end_at, source)
+  select id, now() + interval '1 hour', now() + interval '3 hours', 'manual' from p returning id
+)
+insert into public.shift_guards (shift_id, user_id)
+select (select id from s1), id from g where name = 'Demo Guard 1'
+union all
+select (select id from s2), id from g where name = 'Demo Guard 2';

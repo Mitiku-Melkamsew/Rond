@@ -1,11 +1,18 @@
 # Miscellaneous
 *.class
 *.lock
+!pubspec.lock
+*.g.dart
 *.log
 *.pyc
 *.swp
+.idea/
+*.iml
 .buildlog/
 .history
+.files/
+/files/
+
 
 # Flutter repo-specific
 /bin/cache/

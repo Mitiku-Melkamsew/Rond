@@ -1,0 +1,9 @@
+-- Run ONCE, by hand, to create the first general admin (not part of the migrations).
+-- 1) Dashboard > Authentication > Add user:
+--      email    = <phone digits>@rond.local     (for example 0911000000@rond.local)
+--      password = your password, and tick "Auto Confirm User"
+-- 2) Then run this in the SQL editor, with your own name and phone:
+insert into public.users (auth_user_id, name, phone, is_general_admin, has_smartphone)
+select id, 'Your Name', '0911000000', true, true
+from auth.users
+where email = '0911000000@rond.local';
