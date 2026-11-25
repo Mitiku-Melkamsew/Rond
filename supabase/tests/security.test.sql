@@ -67,6 +67,7 @@ select throws_ok(
   $$insert into public.announcements (place_id, title, body, created_by)
     values (null, 'All', 'x', '10000000-0000-0000-0000-000000000002')$$,
   '42501',
+  'new row violates row-level security policy for table "announcements"',
   'coordinator cannot post to all places');
 select lives_ok(
   $$insert into public.announcements (place_id, title, body, created_by)
@@ -89,7 +90,11 @@ select throws_ok(
   'the last general admin cannot be removed');
 
 set local role anon;
-select throws_ok($$select * from public.places$$, '42501', 'anonymous users cannot read anything');
+select throws_ok(
+  $$select * from public.places$$,
+  '42501',
+  'permission denied for table places',
+  'anonymous users cannot read anything');
 reset role;
 
 select * from finish();

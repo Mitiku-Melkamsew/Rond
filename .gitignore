@@ -10,8 +10,9 @@
 *.iml
 .buildlog/
 .history
-.files/
-/files/
+.env
+node_modules/
+
 
 
 # Flutter repo-specific
