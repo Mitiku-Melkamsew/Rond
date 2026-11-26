@@ -1,7 +1,7 @@
 -- Rond: row-level security and integrity tests (pgTAP). Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(24);
 
 -- ---------------------------------------------------------------- fixtures (as superuser)
 insert into auth.users (id, email) values
@@ -96,6 +96,179 @@ select throws_ok(
   'permission denied for table places',
   'anonymous users cannot read anything');
 reset role;
+
+-- ---------------------------------------------------------------- RPCs, slots overlap, and fixed-slot deletion (TDD)
+insert into public.place_slots (id, place_id, position, start_time, start_day_offset, duration_minutes) values
+  ('60000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', 0, '03:00:00', 0, 120),
+  ('60000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000002', 0, '03:00:00', 0, 120);
+
+insert into public.shifts (id, place_id, slot_id, night_date, start_at, end_at, source) values
+  ('40000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', current_date + 2, now() + interval '2 days', now() + interval '2 days 2 hours', 'manual'),
+  ('40000000-0000-0000-0000-000000000005', '30000000-0000-0000-0000-000000000001', null, null, now() - interval '30 minutes', now() + interval '90 minutes', 'generated'),
+  ('40000000-0000-0000-0000-000000000006', '30000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', current_date + 3, now() + interval '3 days', now() + interval '3 days 2 hours', 'generated');
+
+-- coordinator of B cannot call shift RPCs on place A
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000004","role":"authenticated"}', true);
+set local role authenticated;
+select throws_ok(
+  $$select public.save_shift('40000000-0000-0000-0000-000000000001', now() + interval '1 hour', now() + interval '3 hours', array['10000000-0000-0000-0000-000000000003']::uuid[])$$,
+  '42501',
+  'Shift not found or not editable',
+  'SHF-2 coordinator of another place cannot call save_shift');
+select throws_ok(
+  $$select public.replace_generated_shifts('30000000-0000-0000-0000-000000000001', now(), now() + interval '5 days', '[]'::jsonb)$$,
+  '42501',
+  'Not allowed',
+  'ROT-1 coordinator of another place cannot call replace_generated_shifts');
+reset role;
+
+-- coordinator of A uses save_shift, replace_generated_shifts, and slot edits
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+set local role authenticated;
+select public.save_shift(
+  '40000000-0000-0000-0000-000000000001',
+  now() + interval '1 hour',
+  now() + interval '5 hours',
+  array['10000000-0000-0000-0000-000000000003']::uuid[]
+);
+reset role;
+select is(
+  (select source || ':' || (select count(*)::text from public.shift_guards where shift_id = '40000000-0000-0000-0000-000000000001')
+   from public.shifts where id = '40000000-0000-0000-0000-000000000001'),
+  'manual:1',
+  'SHF-2 save_shift sets manual source and assigns guards');
+
+set local role authenticated;
+select throws_ok(
+  $$select public.save_shift('40000000-0000-0000-0000-000000000002', now() - interval '5 hours', now() - interval '2 hours', '{}'::uuid[])$$,
+  '42501',
+  'Shift not found or not editable',
+  'SHF-4 save_shift rejects ended shift');
+
+select throws_ok(
+  $$select public.replace_generated_shifts(
+      '30000000-0000-0000-0000-000000000001',
+      now(),
+      now() + interval '5 days',
+      jsonb_build_array(jsonb_build_object(
+        'slot_id', '60000000-0000-0000-0000-000000000002',
+        'night_date', (current_date + 3)::text,
+        'start_at', now() + interval '3 days',
+        'end_at', now() + interval '3 days 2 hours',
+        'guard_ids', '[]'::jsonb
+      ))
+    )$$,
+  '42501',
+  'Slot does not belong to this place',
+  'replace_generated_shifts rejects slot from another place');
+
+select public.replace_generated_shifts(
+  '30000000-0000-0000-0000-000000000001',
+  now() - interval '1 hour',
+  now() + interval '5 days',
+  jsonb_build_array(
+    jsonb_build_object(
+      'slot_id', '60000000-0000-0000-0000-000000000001',
+      'night_date', (current_date + 2)::text,
+      'start_at', now() + interval '2 days',
+      'end_at', now() + interval '2 days 2 hours',
+      'guard_ids', '[]'::jsonb
+    ),
+    jsonb_build_object(
+      'slot_id', '60000000-0000-0000-0000-000000000001',
+      'night_date', (current_date + 3)::text,
+      'start_at', now() + interval '3 days',
+      'end_at', now() + interval '3 days 2 hours',
+      'guard_ids', jsonb_build_array('10000000-0000-0000-0000-000000000003')
+    )
+  )
+);
+reset role;
+select is(
+  (select count(*)::int from public.shifts where id in ('40000000-0000-0000-0000-000000000004', '40000000-0000-0000-0000-000000000005')),
+  2,
+  'ROT-1/ROT-2 replace_generated_shifts preserves manual and in-progress shifts');
+
+set local role authenticated;
+select throws_ok(
+  $$insert into public.place_slots (place_id, position, start_time, start_day_offset, duration_minutes)
+    values ('30000000-0000-0000-0000-000000000001', 1, '04:00:00', 0, 60)$$,
+  'Place slots must not overlap on the same night',
+  'SRS-3.1 overlapping place slots are rejected');
+
+update public.memberships set fixed_slot_id = '60000000-0000-0000-0000-000000000001', rotation_order = null
+ where id = '50000000-0000-0000-0000-000000000001';
+delete from public.place_slots where id = '60000000-0000-0000-0000-000000000001';
+reset role;
+select is(
+  (select fixed_slot_id is null and rotation_order is not null
+   from public.memberships where id = '50000000-0000-0000-0000-000000000001'),
+  true,
+  'deleting a fixed slot promotes fixed guards to rotating with a valid rotation_order');
+
+-- coordinator reorders slots atomically and another place coordinator is rejected
+insert into public.place_slots (id, place_id, position, start_time, start_day_offset, duration_minutes) values
+  ('60000000-0000-0000-0000-000000000011', '30000000-0000-0000-0000-000000000001', 0, '18:00:00', 0, 180),
+  ('60000000-0000-0000-0000-000000000012', '30000000-0000-0000-0000-000000000001', 1, '21:00:00', 0, 180);
+
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000004","role":"authenticated"}', true);
+set local role authenticated;
+select throws_ok(
+  $$select public.reorder_place_slots('30000000-0000-0000-0000-000000000001', array['60000000-0000-0000-0000-000000000012','60000000-0000-0000-0000-000000000011']::uuid[])$$,
+  '42501',
+  'Not allowed',
+  'coordinator of another place cannot call reorder_place_slots');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+set local role authenticated;
+select public.reorder_place_slots(
+  '30000000-0000-0000-0000-000000000001',
+  array['60000000-0000-0000-0000-000000000012','60000000-0000-0000-0000-000000000011']::uuid[]
+);
+reset role;
+select is(
+  (select string_agg(id::text, ',' order by position) from public.place_slots where place_id = '30000000-0000-0000-0000-000000000001'),
+  '60000000-0000-0000-0000-000000000012,60000000-0000-0000-0000-000000000011',
+  'reorder_place_slots swaps positions atomically');
+
+-- replace_generated_shifts replaces an unstarted future generated shift whose start moved past p_to
+insert into public.shifts (id, place_id, slot_id, night_date, start_at, end_at, source) values
+  ('40000000-0000-0000-0000-000000000010', '30000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000011', current_date + 4, now() + interval '10 days', now() + interval '10 days 3 hours', 'generated');
+
+set local role authenticated;
+select public.replace_generated_shifts(
+  '30000000-0000-0000-0000-000000000001',
+  now(),
+  now() + interval '5 days',
+  jsonb_build_array(jsonb_build_object(
+    'slot_id', '60000000-0000-0000-0000-000000000011',
+    'night_date', (current_date + 4)::text,
+    'start_at', now() + interval '4 days',
+    'end_at', now() + interval '4 days 3 hours',
+    'guard_ids', '[]'::jsonb
+  ))
+);
+reset role;
+select is(
+  (select start_at <= now() + interval '5 days' from public.shifts where slot_id = '60000000-0000-0000-0000-000000000011' and night_date = current_date + 4),
+  true,
+  'replace_generated_shifts replaces stale unstarted generated shift even when time moved across window');
+
+-- users first_name/last_name and consistent lowercase DB normalization
+insert into public.users (id, first_name, last_name, name, phone, has_smartphone) values
+  ('10000000-0000-0000-0000-000000000099', '  ADANE ', '  KeBeDe  ', '', '0911999999', false);
+select is(
+  (select first_name || '|' || last_name || '|' || name from public.users where id = '10000000-0000-0000-0000-000000000099'),
+  'adane|kebede|adane kebede',
+  'USR-1 users trigger normalizes first_name, last_name, and name to lowercase');
+
+insert into public.places (id, name) values
+  ('30000000-0000-0000-0000-000000000099', '  NORTH   Gate ');
+select is(
+  (select name from public.places where id = '30000000-0000-0000-0000-000000000099'),
+  'north gate',
+  'PLC-1 places trigger normalizes place name to lowercase');
 
 select * from finish();
 rollback;

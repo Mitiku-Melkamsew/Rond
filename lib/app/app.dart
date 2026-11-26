@@ -4,33 +4,36 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../core/l10n/app_strings.dart';
 import '../core/theme/app_theme.dart';
 import '../core/time/community_time.dart';
-import '../features/auth/presentation/auth_cubit.dart';
-import '../features/sync/presentation/sync_status_cubit.dart';
+import '../features/auth/domain/entities/permissions.dart';
+import '../features/auth/presentation/blocs/auth_bloc.dart';
+import '../features/sync/presentation/blocs/sync_status_bloc.dart';
 import 'injection.dart';
 import 'router.dart';
 
 class RondApp extends StatefulWidget {
   const RondApp({super.key});
+
   @override
   State<RondApp> createState() => _RondAppState();
 }
 
 class _RondAppState extends State<RondApp> {
-  late final _router = buildRouter(sl<AuthCubit>());
+  late final _router = buildRouter(sl<AuthBloc>(), sl<Permissions>());
 
   @override
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: [
-      BlocProvider<AuthCubit>.value(value: sl<AuthCubit>()),
-      BlocProvider<SyncStatusCubit>.value(value: sl<SyncStatusCubit>()),
+      BlocProvider<AuthBloc>.value(value: sl<AuthBloc>()),
+      BlocProvider<SyncStatusBloc>.value(value: sl<SyncStatusBloc>()),
     ],
     child: RepositoryProvider<CommunityTime>.value(
       value: sl<CommunityTime>(),
       child: MaterialApp.router(
         title: AppStrings.appName,
-        theme: buildDarkTheme(),
-        darkTheme: buildDarkTheme(),
+        debugShowCheckedModeBanner: false,
+        theme: buildAppTheme(),
         themeMode: ThemeMode.dark,
+        darkTheme: buildAppTheme(),
         routerConfig: _router,
       ),
     ),

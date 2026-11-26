@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../theme/app_theme.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_tokens.dart';
 
 /// CAL-1: opens the phone dialer with the number filled in. Works offline.
 class CallButton extends StatelessWidget {
@@ -10,14 +11,17 @@ class CallButton extends StatelessWidget {
   final String phone;
 
   @override
-  Widget build(BuildContext context) => IconButton.filled(
-    tooltip: 'Call $name',
-    style: IconButton.styleFrom(
-      backgroundColor: AppColors.ok,
-      foregroundColor: const Color(0xFF0B2A1C),
-      minimumSize: const Size(44, 44),
-    ),
-    onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
-    icon: const Icon(Icons.phone),
-  );
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return IconButton.filled(
+      tooltip: 'Call $name',
+      style: IconButton.styleFrom(
+        backgroundColor: c.success,
+        foregroundColor: onColor(c.success),
+        minimumSize: const Size.square(AppSizes.iconButton),
+      ),
+      onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
+      icon: const Icon(Icons.phone, size: AppSizes.icon),
+    );
+  }
 }

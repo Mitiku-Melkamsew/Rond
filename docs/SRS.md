@@ -1,6 +1,6 @@
 # Software Requirements Specification: Rond, Community Night Watch App
 
-**Version:** 1.0 (Draft) | **Date:** 2026-11-23 | **Audience:** developers and AI coding agents
+**Version:** 1.2 | **Date:** 2026-11-26 | **Audience:** developers and AI coding agents
 
 ## 1. Introduction
 
@@ -81,20 +81,25 @@ Push notifications, SMS, in-app calling or chat, iOS, background sync, offline e
 
 ### 3.1 Slots and nights
 
-- A place has an ordered list of slots. Each slot has `start_time`, `start_day_offset` (0 = same calendar date as the night begins, 1 = after midnight) and `duration_minutes`. Slot durations are independent: any slot may have a different duration from the others, within the same place or across places (e.g. a 1-hour slot at 03:00 and a 3-hour slot at 05:00). Slots of one place MUST NOT overlap on the same night, and need not be contiguous.
+- A place has an ordered list of slots. Each slot defines a watch window via start and end times (`start_time`, `start_day_offset` where 0 = same calendar date as the night begins and 1 = after midnight, and `duration_minutes`). Slots do not carry a user-facing guards-per-slot limit; each shift holds the guards assigned to it. Slot durations are independent: any slot may have a different duration from the others, within the same place or across places (e.g. a 1-hour slot at 03:00 and a 3-hour slot at 05:00). Slots of one place MUST NOT overlap on the same night, and need not be contiguous.
 - A 'night' is identified by the calendar date on which it begins. A shift's `start_at` and `end_at` are absolute instants (UTC) so shifts crossing midnight work.
 
 ### 3.2 Rotation rule (BR-1)
 
-Let `k` = number of slots at the place, `g` = `guards_per_slot` (default 1), and `d` = number of days from the place's `rotation_anchor_date` to the night's date. Rotating guards are members with `is_guard = true` and no fixed slot, ordered by `rotation_order` (0-based index `i`). Then:
+Let `k` = number of slots at the place. Active rotating guards are active members (`is_active = true`, `is_guard = true`) with no fixed slot. On any given starting night (today's active or upcoming night `fromNight`), rotating guards assigned to the same slot form a co-assigned shift group and move forward together one slot later each subsequent night, wrapping back to the first slot after the last (`slot_index(night + d) = (slot_index(night) + d) mod k`).
 
-`slot_index(i, d) = (floor(i / g) + d) mod k`
+For example, if Abebe and Kebede are both assigned to Slot 1 today, both move together to Slot 2 tomorrow, Slot 3 the next night, and so on.
 
-The guard moves one slot later each night and wraps to the first slot after the last. If more rotating guards exist than `k * g`, the extra guards wrap onto the same slots (more guards per shift). If fewer exist, some slots may have no rotating guard on some nights, and the app warns the coordinator (SHF-7). CONTINUITY (BR-1b): the formula is used only for the very first generation. After that the rotation continues from what was actually assigned: each rotating guard moves one slot later than their slot on the most recent night that has shifts, wrapping after the last slot. A new rotating guard with no earlier slot takes the free slot with the fewest guards, in rotation order. A guard who leaves simply drops out and everyone else keeps their place in the cycle, which may leave a slot empty (SHF-7).
+CONTINUITY (BR-1b): Generation resolves each active rotating guard's starting position in priority order:
+1. **Today's lineup / explicit setup:** Slot assignments supplied in rotation setup or already present on today's (`fromNight`) shifts keep paired guards together and advance by one slot per night.
+2. **Prior continuity:** If no lineup is supplied on `fromNight`, each rotating guard advances from their slot on the most recent earlier night (`+1` per elapsed day, `mod k`).
+3. **Fallback anchor formula:** Only when neither today's shifts nor prior nights exist, `slot_index(i, d) = (floor(i / g) + d) mod k`, where `i` is `rotation_order`, `g = guards_per_slot` (internal DB default `1`), and `d` is days since `rotation_anchor_date`.
+
+A newly added rotating guard with no earlier slot takes the least-loaded free slot in rotation order. A guard who leaves or becomes unavailable (`is_active = false`) is skipped while everyone else keeps their cycle position, which may leave a slot uncovered (SHF-7).
 
 ### 3.3 Fixed guards (BR-2)
 
-A guard with a fixed slot is placed in that slot every night. Fixed guards do not take a rotation position and are ignored by the formula above.
+A guard with a fixed slot is placed in that slot every night. Fixed guards do not take a rotation position and are ignored by the cycle rules above.
 
 ### 3.4 Manual overrides (BR-3)
 
@@ -106,15 +111,15 @@ A guard is 'on duty' at instant `t` for a place if a shift exists with `start_at
 
 ### 3.6 Example
 
-Place with slots 03:00, 05:00, 07:00 (2 hours each), `g = 1`, rotating guards A, B, C (index 0, 1, 2), anchor night 0:
+Place with slots 03:00–05:00, 05:00–07:00, 07:00–09:00, rotating guards A & D together on Slot 1 today, B on Slot 2, C on Slot 3:
 
-| Night | A | B | C |
+| Night | 03:00–05:00 | 05:00–07:00 | 07:00–09:00 |
 | --- | --- | --- | --- |
-| 0 | 03:00 | 05:00 | 07:00 |
-| 1 | 05:00 | 07:00 | 03:00 |
-| 2 | 07:00 | 03:00 | 05:00 |
+| 0 (Today) | A, D | B | C |
+| 1 | C | A, D | B |
+| 2 | B | C | A, D |
 
-This matches the real practice: 'if I am at 05:00 tonight, tomorrow I am at 07:00, then it cycles'.
+This matches the real practice: 'if Abebe and Kebede are together on 05:00 tonight, tomorrow both are at 07:00 together, then it cycles'.
 
 ## 4. Functional Requirements
 
@@ -129,44 +134,44 @@ This matches the real practice: 'if I am at 05:00 tonight, tomorrow I am at 07:0
 
 ### 4.2 Places (PLC)
 
-- PLC-1 (P1): GA can create, rename and delete places. Deleting requires confirmation and cascades to the place's slots, memberships, shifts and place announcements.
-- PLC-2 (P1): GA or the place's coordinator can edit the place's slots, `guards_per_slot` and `rotation_anchor_date`.
+- PLC-1 (P1): GA can create, rename and delete places (accessible from both the Manage dashboard and an 'Add place' action on the Places tab). Deleting requires confirmation and cascades to the place's slots, memberships, shifts and place announcements. In Manage, places are listed cleanly and tapping a place opens its management hub (schedule, members, rotation, notices).
+- PLC-2 (P1): GA or the place's coordinator can add, reorder and edit the place's watch slots (start and end times) and `rotation_anchor_date`. (`guards_per_slot` remains defaulted to `1` in storage and is not exposed in the slot form.)
 - PLC-3 (P1): GA assigns coordinators by setting the coordinator flag on a membership.
 
 ### 4.3 Users and members (USR, MEM)
 
-- USR-1 (P1): GA can create, edit and deactivate users (name, phone, smartphone flag, GA flag). Only a GA can create users; coordinators cannot. A GA can also grant or revoke the GA flag of any user, and at least one GA MUST always exist. Phone numbers are normalized and unique.
+- USR-1 (P1): GA can create, edit and deactivate users (first name, last name, phone, smartphone flag, GA flag). Only a GA can create users; coordinators cannot. Text names (user first/last/full names and place names) are normalized to one consistent lowercase format when persisted to the database and rendered in Title Case in the UI. When creating a smartphone user, an initial predictable password is generated from their first name and phone number (`<firstNameLower><trailingDigits>`, at least 6 characters) and shown to the GA. A GA can also grant or revoke the GA flag of any user, and at least one GA MUST always exist. Phone numbers are normalized and unique. Turning a user off (`is_active = false`, Unavailable) excludes them from pickers and future rotation generation while keeping their existing shifts rendered in a muted dormant style until edited.
 - MEM-1 (P1): GA or the place's coordinator can add or remove existing users as members of that place and set `is_guard`, `rotation_order` and `fixed_slot_id`.
 - MEM-2 (P1): A member may be coordinator only, guard only, or both. `rotation_order` and `fixed_slot_id` apply only when `is_guard` is true.
 - MEM-3 (P1): Only a GA can assign or remove the coordinator flag. Coordinators and admins are not permanent: roles can be changed at any time. Removal takes effect on the server immediately and on a device at its next sync, and the person keeps their guard status and shifts unless the GA changes those too.
 
 ### 4.4 Rotation generation (ROT)
 
-- ROT-1 (P1): GA or coordinator can press 'Generate' to create shifts for the place from today through today + 30 days using BR-1, BR-1b and BR-2. Before anything is saved the app MUST show a preview of the resulting nights, highlighting what changed from the current schedule and any uncovered time, and the user confirms or goes back. Generation starts from the current moment, so a shift in progress is never changed.
+- ROT-1 (P1): GA or coordinator sets up rotation in two steps — `1. Watch slots` (start and end times) and `2. Today's shifts` (assigning active guards to today's slots, optionally marking fixed guards, with a live 3-day preview showing co-assigned guards rotating forward together) — then presses 'Preview & Generate' to create shifts from today through today + 30 days using BR-1, BR-1b and BR-2. Today's shift assignments MUST be defined (either in Step 2 or from existing shifts) before generating. Before anything is saved, the app shows a full preview highlighting changed shifts and any uncovered periods so the user confirms or goes back. Generation starts from the current moment, so an in-progress shift is never changed, and inactive (`is_active = false`) guards are excluded from newly generated assignments.
 - ROT-2 (P1): Generation replaces existing `generated` shifts in that range and leaves `manual` shifts untouched (BR-3).
 - ROT-3 (P1): Generation is deterministic and implemented as a pure domain function with no I/O (see Section 9).
 - ROT-4 (P1): Generation requires network, since results are saved to the backend.
 
 ### 4.5 Shift management (SHF)
 
-- SHF-1 (P1): GA or coordinator can view a place's schedule by date.
-- SHF-2 (P1): GA or coordinator can change the guards of a shift (add, remove, replace) and its start and end time, for that night only (for example to lengthen it when guards are short, or to keep one guard two hours longer). Saving sets `source = manual`.
+- SHF-1 (P1): GA or coordinator can view a place's schedule by date (stepping day-by-day or jumping via the date-picker calendar).
+- SHF-2 (P1): GA or coordinator can change the guards of a shift (add, remove, replace) and its start and end time, for that night only (for example to lengthen it when guards are short, or to keep one guard two hours longer). Saving sets `source = manual`, updating that slot cleanly without duplicating shifts.
 - SHF-3 (P1): Shifts may have one or several guards.
 - SHF-4 (P1): Shifts that have already ended are read-only.
 - SHF-5 (P1): All edit controls are disabled when offline, with a message such as 'Connect to edit'.
 - SHF-6 (P2): A coordinator can reset a manual shift back to the generated assignment.
 
-* SHF-8 (P1): A GA or coordinator can assign any guard in the system to a shift, including a guard who belongs to another place. The Add guard picker lists the place's own members first, then a 'From another place' option. The assigned guard sees the shift under My shifts with the place name and gets the alarm, and shows on that place's screens with the place they belong to.
+* SHF-8 (P1): A GA or coordinator can assign any active guard in the system to a shift, including a guard who belongs to another place. The Add guard picker lists the place's own members first, then a 'From another place' option. The assigned guard sees the shift under My shifts with the place name and gets the alarm, and shows on that place's screens with the place they belong to.
 * SHF-9 (P1): When a guard would be on duty at two places at overlapping times, the app warns before saving. Saving is still allowed.
-* SHF-10 (P1): Removing a guard from a place, or deactivating a user, first shows how many upcoming shifts they have. Those shifts stay assigned until changed, and the guard appears in the affected-guards list with a Call button.
+* SHF-10 (P1): Removing a guard from a place, or marking a user unavailable (`is_active = false`), first shows how many upcoming shifts they have. Those shifts stay assigned until changed (rendered in dormant/unavailable style), and the guard appears in the affected-guards reminder with a Call button.
 
-- SHF-7 (P1): When a GA or coordinator views or generates a place's schedule, the app MUST warn them about every period in the next 30 days, between the start of a night's first slot and the end of its last slot, in which no guard is on duty. This covers a shift with no guard and gaps created by shortening or moving a shift. The warning shows the date and the uncovered time range and opens the affected shift for editing. Overlapping shifts are allowed (both guards are on duty) and produce no warning.
+- SHF-7 (P1): When a GA or coordinator views or generates a place's schedule, the app MUST warn them about every future/active period in the next 30 days, within nights that have scheduled shifts and within the place's configured slot windows (preserving intentional breaks between non-contiguous slots and suppressing false warnings on ungenerated empty nights), in which no guard is on duty. This covers a shift with no guard and gaps created by shortening or moving a shift. The warning shows the date and the uncovered time range and opens the affected shift for editing. Overlapping shifts are allowed (both guards are on duty) and produce no warning.
 
 ### 4.6 Duty lookup (DUT)
 
-- DUT-1 (P1): The home screen lists all places. Each card shows the guards currently on duty (BR-4).
-- DUT-2 (P1): The place detail screen shows: guards on duty now (name, phone, Call button), the next shift (time, guards, Call buttons), and the place's announcements.
-- DUT-3 (P1): If nobody is on duty, show 'No guard on duty' and the next shift.
+- DUT-1 (P1): On app launch, a General Admin defaults to the Manage dashboard (`/manage`), while guards and non-GA coordinators open on the home screen (`/places`). The home screen lists all places (each showing guards currently on duty under BR-4; unavailable guards remain visible in muted dormant style). For any user with guard shifts, the home screen opens above the all-places list with a personal watch summary showing their upcoming shifts, today's companions with one-tap Call buttons, and guards working the same watch window at other places for today/tonight only.
+- DUT-2 (P1): The place detail screen shows: guards on duty now (name, phone, Call button), the next shift (time, guards, Call buttons), and the place's announcements. Unavailable guards still on active/upcoming shifts render in muted/strikethrough dormant style with an `'Unavailable'` badge.
+- DUT-3 (P1): If nobody is on duty during scheduled watch hours, show 'No guard on duty' and the next shift; during daytime or scheduled breaks outside configured slots, show 'Off duty' and the next shift.
 - DUT-4 (P1): All of the above works offline from the local snapshot, using the phone's current time. The screen MUST refresh at shift boundaries without user action.
 
 ### 4.7 Calling (CAL)
@@ -176,13 +181,13 @@ This matches the real practice: 'if I am at 05:00 tonight, tomorrow I am at 07:0
 
 ### 4.8 Affected guards (AFF)
 
-- AFF-1 (P1): After a coordinator or GA saves a shift edit or runs Generate, the app shows a list of guards whose upcoming assignments changed (added to or removed from a shift). Each row shows the guard, the changed shift(s), and a Call button.
+- AFF-1 (P1): After a coordinator or GA saves a shift edit, runs Generate, or marks a user unavailable / removes a member who has upcoming shifts, the app shows a list of affected guards. Multiple shift changes for the same guard are grouped so **each affected guard appears only once**, summarizing all changed dates/shifts on their row with one Call button.
 - AFF-2 (P1): The list is a reminder only. It is not stored, has no status, and has no 'informed' marking. Closing it discards it.
 - AFF-3 (P1): The list is computed by comparing assignments before and after the change (pure domain function).
 
 ### 4.9 Alarms (ALM)
 
-- ALM-1 (P1): For each logged-in guard, the app schedules a local alarm before each of their upcoming shifts within the next 7 days. Default lead time is 30 minutes; the guard can choose another value.
+- ALM-1 (P1): For each logged-in guard, the app schedules a local alarm before each of their upcoming shifts within the next 7 days. Default lead time is 10 minutes; the guard can choose another value from 5 minutes upward (e.g. 5, 10, 15, 30, 45, 60 minutes).
 - ALM-2 (P1): Alarms are exact and local, so they ring with no network. The app MUST request any required permissions (exact alarms, notifications) and provide a short setup guide for battery-optimization settings.
 - ALM-3 (P1): After every successful sync, and after device reboot, the app cancels and recreates all its alarms from the current snapshot.
 - ALM-4 (P1): A guard can turn alarms on or off globally and per shift.
@@ -198,7 +203,7 @@ This matches the real practice: 'if I am at 05:00 tonight, tomorrow I am at 07:0
 
 ### 4.11 My schedule (MYS)
 
-- MYS-1 (P1): A guard sees their own upcoming shifts across all places, with the alarm toggle for each.
+- MYS-1 (P1): A guard sees their own upcoming shifts across all places, co-assigned companions on each shift (with dormant styling if unavailable), inline alarm lead-time controls, and the alarm toggle for each shift.
 
 ### 4.12 Synchronization (SYN)
 
@@ -214,8 +219,8 @@ All primary keys are UUIDs. All tables have `created_at` and `updated_at`. Times
 
 | Table | Fields |
 | --- | --- |
-| users | id, auth\_user\_id (nullable, unique), name, phone (unique, normalized), is\_general\_admin, has\_smartphone, is\_active |
-| places | id, name, guards\_per\_slot (default 1), rotation\_anchor\_date |
+| users | id, auth\_user\_id (nullable, unique), first\_name, last\_name, name (full canonical lowercase kept in sync via trigger), phone (unique, normalized), is\_general\_admin, has\_smartphone, is\_active |
+| places | id, name (lowercase normalized via trigger), guards\_per\_slot (internal default 1), rotation\_anchor\_date |
 | place\_slots | id, place\_id, position, start\_time, start\_day\_offset (0 or 1), duration\_minutes |
 | memberships | id, place\_id, user\_id, is\_coordinator, is\_guard, rotation\_order (nullable), fixed\_slot\_id (nullable, FK place\_slots); unique (place\_id, user\_id) |
 | shifts | id, place\_id, slot\_id (nullable), night\_date (nullable), start\_at, end\_at, source ('generated' or 'manual'); unique (slot\_id, night\_date) |
@@ -224,9 +229,9 @@ All primary keys are UUIDs. All tables have `created_at` and `updated_at`. Times
 
 Also `app_settings`: a single row holding `time_zone`, the community's IANA time zone name (A-1). Only a GA can change it.
 
-Constraints: `end_at > start_at`; `fixed_slot_id` must belong to the same place; `rotation_order` unique per place among rotating guards.
+Constraints: `end_at > start_at`; `fixed_slot_id` must belong to the same place; `rotation_order` unique per place among rotating guards. Database triggers (`users_sync_names`, `places_normalize_name`) enforce lowercase normalization on write.
 
-Local SQLite mirrors these tables (read-only) plus a `sync_state` table (last synced timestamp). Local alarm settings are stored locally per device.
+Local SQLite (Drift `schemaVersion = 2`) mirrors these tables (read-only snapshot) plus `sync_states` (last synced timestamp). Local `alarm_settings` (default `lead_minutes = 10`) are stored locally per device.
 
 ## 6. Permissions Matrix
 
@@ -245,7 +250,7 @@ Enforced on the server with row-level security. Client-side checks only hide con
 | Post announcement to a place | Yes | Yes | No |
 | Own alarm settings | Yes | Yes | Yes (local) |
 
-The GA has every capability in every place. Only a GA can create users and reset passwords. A user who is both GA and guard has no reduced rights.
+The GA has every capability in every place. Only a GA can create users and reset passwords. A user who is both GA and guard has no reduced rights. On the client, role capabilities and initial route decisions MUST go through one centralized capability policy (`Permissions`) and declarative guard widget (`RoleGate`), never duplicated role-flag checks scattered across widgets.
 
 ## 7. External Interfaces
 
@@ -281,35 +286,45 @@ This section is part of the requirements. Every contribution MUST comply.
 
 ### 9.2 Clean Architecture
 
-Feature-first structure; each feature has three layers:
+Feature-first structure (`auth`, `places`, `schedule`, `members`, `announcements`, `alarms`, `sync`, `settings`; administrative screens fold into `places`, `members`, and `settings` rather than a separate `admin` feature). Each feature has three layers and strict subdirectories:
 
-```
+```text
 lib/
-  core/            # Clock abstraction, Result/Failure types, shared utils
+  app/                             # router, shell, composition root (di/)
+  core/                            # Clock, ConnectivityMonitor, CommunityTime, Result/Failure, Drift DB, theme, shared widgets
   features/<feature>/
-    domain/        # entities, repository interfaces, use cases (pure Dart)
-    data/          # remote + local data sources, DTO models, repository implementations
-    presentation/  # screens, widgets, state management
+    data/
+      datasources/                 # remote (Supabase) + local (Drift) data sources
+      models/                      # DTOs, JSON/row serializers & mappers
+      repositories/                # repository implementations
+    domain/                        # pure Dart, one class per file
+      entities/                    # immutable entities, value objects, domain services, Permissions
+      repositories/                # abstract repository contracts
+      usecases/                    # single-responsibility application interactors
+    presentation/
+      blocs/                       # full Bloc<Event, State> modules (event, state, bloc files)
+      pages/                       # route-level screens
+      widgets/                     # feature-local reusable UI components + RoleGate
 ```
 
 Rules:
 
 - Dependencies point inward only: presentation -> domain <- data.
-- `domain` MUST NOT import Flutter, Drift, Supabase or any plugin. It contains entities, repository interfaces and use cases.
-- Repository interfaces live in `domain`; implementations live in `data`. Data models (DTOs, DB rows) are mapped to entities at the boundary.
-- Presentation talks only to use cases, never directly to data sources.
-- Business logic is pure and injectable. At minimum these are standalone domain components: `RotationGenerator` (BR-1 to BR-3), `DutyResolver` (BR-4), `AffectedGuardsCalculator` (AFF-3), and `AlarmPlanner` (ALM-1).
+- `domain` MUST NOT import Flutter, Drift, Supabase or any plugin, and follows a strict one-class-per-file rule across `entities/`, `repositories/`, and `usecases/`.
+- Repository interfaces live in `domain/repositories/`; implementations live in `data/repositories/`. Data models (DTOs, DB rows) are mapped to entities at the `data` boundary.
+- Presentation interacts only with BLoCs/use cases, never directly with repositories or data sources (`get_it` resolves BLoCs at route/screen boundaries; widgets never call `sl<UseCase>()` directly).
+- Business logic is pure and injectable. At minimum these are standalone domain components: `RotationGenerator` (BR-1 to BR-3), `DutyResolver` (BR-4), `Permissions` (Section 6), `WatchGuardHome` (DUT-1), `AffectedGuardsCalculator` (AFF-3), `AlarmPlanner` (ALM-1), and `NameCasing` (USR-1).
 - Current time is obtained only through an injected `Clock`, never `DateTime.now()` directly, so time-dependent logic is testable.
-- Dependency injection and the state-management library are chosen once in the architecture notes and used consistently; state objects live in `presentation` only.
+- State management uses full `Bloc<Event, State>` (`flutter_bloc`, no Cubits); events, states, and BLoCs live under `presentation/blocs/` only.
 
 ### 9.3 Test-Driven Development
 
 - Every requirement is implemented test-first: write a failing test (red), make it pass with the simplest code (green), then refactor.
-- Test pyramid: many unit tests (domain, mappers, use cases with fake repositories), fewer repository tests (fake data sources and in-memory Drift), widget tests for key screens, a small set of integration tests for critical flows.
+- Test pyramid: `test/` mirrors `lib/` feature-for-feature and layer-for-layer (unit tests for domain entities/use cases with mocked repositories, data/repository tests with mocked data sources and in-memory Drift, BLoC tests via `bloc_test`, widget tests for screens and routing guards), plus `integration_test/` and SQL security tests.
 - Test names or comments reference requirement IDs (e.g. `ROT-2`).
 - Database security is tested too: RLS policies are covered by SQL tests (e.g. pgTAP via the Supabase CLI), including a test that a coordinator cannot edit another place and a guard cannot edit anything.
-- Targets enforced in CI: at least 95% line coverage in `domain`, at least 80% overall; `flutter analyze` clean; formatting enforced.
-- A change is Done only when: tests are written first and pass, analysis is clean, the requirement ID is traceable, and this SRS is updated if behavior changed.
+- Targets enforced in CI: at least 95% line coverage in `domain`, at least 80% overall (excluding generated `**/*.g.dart` files); `flutter analyze` clean; `dart format` enforced.
+- A change is Done only when: tests are written first and pass, analysis is clean, the requirement ID is traceable, and this SRS is updated if behavior or architecture constraints changed.
 
 ### 9.4 Rules for coding agents
 
@@ -337,6 +352,11 @@ Rules:
 14. **Guard from another place:** Given Dawit belongs to Market, when the North Gate coordinator adds him to a North Gate shift, then he appears in that shift with his home place shown, sees it under My shifts with the place name, and gets the alarm.
 15. **Double booking:** Given Dawit is on duty at Market 05:00-07:00, when a coordinator adds him to a North Gate shift at 05:00-07:00, then the app warns before saving, and saving is still allowed.
 16. **Removal warning:** Given Daniel has 4 upcoming shifts, when a coordinator removes him from the place, then the app shows that count first, the shifts stay assigned, and Daniel appears in the affected-guards list with a Call button.
+17. **Paired rotation from today's shifts:** Given Abebe and Kebede are assigned together to Slot 1 today (`06:00 PM - 10:00 PM`), when Generate runs, both move together to Slot 2 tomorrow and continue cycling in tandem.
+18. **Unavailable dormant guard:** Given Abebe has upcoming shifts and GA marks him Unavailable (`is_active = false`), his existing shifts remain visible in muted/strikethrough dormant style with `'Unavailable'`, the affected-guards reminder lists him if he has upcoming shifts, and future rotations and guard pickers exclude him.
+19. **Guard home summary:** Given Abebe watches Place A tonight alongside Dawit while Mulugeta works the matching watch at Place B tonight, opening the home tab shows Abebe's shift, Dawit as his companion with a Call button, and Mulugeta under other places on that watch today only.
+20. **Deduplicated affected guards:** Given Generate or an edit modifies 3 shifts for Abebe, the affected-guards reminder shows Abebe once with a summary of his changed shifts and one Call button.
+21. **Predictable initial password & consistent casing:** Given GA creates a smartphone user `abebe` `kebede` with phone `0911223344`, stored DB text is lowercase, the UI renders `Abebe Kebede`, and the initial password defaults to `abebe3344`.
 
 ## 11. Release Plan
 

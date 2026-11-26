@@ -1,8 +1,11 @@
 // POST /functions/v1/create-user   (general admin only: USR-1, AUTH-3, AUTH-5)
-// Body: { name, phone, has_smartphone, password?, is_general_admin? }
+// Body: { first_name?, last_name?, name?, phone, has_smartphone, password?, is_general_admin? }
 // - Smartphone users and general admins get a login (password required, min 6 characters).
 // - Basic-phone guards get only a users row (no login).
 import { authEmail, corsHeaders, json, normalizePhone, requireGeneralAdmin } from "../_shared/auth.ts";
+
+const normalizeName = (raw: unknown): string =>
+  typeof raw === "string" ? raw.trim().replace(/\s+/g, " ").toLowerCase() : "";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -19,13 +22,21 @@ Deno.serve(async (req) => {
     return json({ error: "Invalid JSON" }, 400);
   }
 
-  const name = typeof body.name === "string" ? body.name.trim() : "";
+  let firstName = normalizeName(body.first_name);
+  let lastName = normalizeName(body.last_name);
+  const rawName = normalizeName(body.name);
+  if (!firstName && !lastName && rawName) {
+    const parts = rawName.split(" ");
+    firstName = parts[0] ?? "";
+    lastName = parts.slice(1).join(" ");
+  }
+  const name = [firstName, lastName].filter(Boolean).join(" ").trim() || rawName;
   const phone = normalizePhone(body.phone);
   const hasSmartphone = body.has_smartphone === true;
   const isGeneralAdmin = body.is_general_admin === true;
   const password = typeof body.password === "string" ? body.password : "";
 
-  if (!name) return json({ error: "Name is required" }, 400);
+  if (!firstName && !name) return json({ error: "First name is required" }, 400);
   if (!phone) return json({ error: "Phone must be 6 to 15 digits" }, 400);
   if (isGeneralAdmin && !hasSmartphone) {
     return json({ error: "A general admin must have a smartphone" }, 400);
@@ -50,6 +61,8 @@ Deno.serve(async (req) => {
   const { data: row, error: insertError } = await admin
     .from("users")
     .insert({
+      first_name: firstName,
+      last_name: lastName,
       name,
       phone,
       has_smartphone: hasSmartphone,

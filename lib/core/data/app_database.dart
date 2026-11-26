@@ -7,6 +7,8 @@ part 'app_database.g.dart'; // generated: dart run build_runner build --delete-c
 @DataClassName('UserRow')
 class Users extends Table {
   TextColumn get id => text()();
+  TextColumn get firstName => text().withDefault(const Constant(''))();
+  TextColumn get lastName => text().withDefault(const Constant(''))();
   TextColumn get name => text()();
   TextColumn get phone => text()();
   BoolColumn get isGeneralAdmin => boolean()();
@@ -108,7 +110,7 @@ class SyncStates extends Table {
 class AlarmSettings extends Table {
   IntColumn get id => integer().withDefault(const Constant(1))();
   BoolColumn get enabled => boolean().withDefault(const Constant(true))();
-  IntColumn get leadMinutes => integer().withDefault(const Constant(30))();
+  IntColumn get leadMinutes => integer().withDefault(const Constant(10))();
   TextColumn get disabledShiftIds =>
       text().withDefault(const Constant('[]'))(); // JSON list
   @override
@@ -133,7 +135,17 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(users, users.firstName);
+        await m.addColumn(users, users.lastName);
+      }
+    },
+  );
 
   /// AUTH-6: logout clears the snapshot (alarm settings stay, they belong to the phone).
   Future<void> clearSnapshot() => transaction(() async {

@@ -1,0 +1,28 @@
+import 'package:equatable/equatable.dart';
+
+sealed class ScheduleEvent extends Equatable {
+  const ScheduleEvent();
+  @override
+  List<Object?> get props => [];
+}
+
+class ScheduleStarted extends ScheduleEvent {
+  const ScheduleStarted(this.placeId);
+  final String placeId;
+  @override
+  List<Object?> get props => [placeId];
+}
+
+class ScheduleDaysMoved extends ScheduleEvent {
+  const ScheduleDaysMoved(this.days);
+  final int days;
+  @override
+  List<Object?> get props => [days];
+}
+
+class ScheduleNightSelected extends ScheduleEvent {
+  const ScheduleNightSelected(this.night);
+  final DateTime night;
+  @override
+  List<Object?> get props => [night];
+}

@@ -17,7 +17,7 @@ abstract interface class CommunityTime {
 class TimezoneCommunityTime implements CommunityTime {
   TimezoneCommunityTime(this.zoneName);
 
-  /// TODO: update from the synced app_settings.time_zone after each sync.
+  /// Kept in sync with app_settings.time_zone after each snapshot sync.
   String zoneName;
 
   tz.Location get _loc => tz.getLocation(zoneName);
