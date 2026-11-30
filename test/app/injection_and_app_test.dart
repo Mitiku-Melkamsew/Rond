@@ -10,7 +10,7 @@ import 'package:rond/core/data/app_database.dart';
 import 'package:rond/core/l10n/app_strings.dart';
 import 'package:rond/core/result/result.dart';
 import 'package:rond/core/time/community_time.dart';
-import 'package:rond/features/alarms/data/datasources/alarm_notification_datasource.dart';
+import 'package:rond/features/alarms/data/datasources/native_alarm_datasource.dart';
 import 'package:rond/features/alarms/domain/repositories/alarm_permissions.dart';
 import 'package:rond/features/alarms/domain/usecases/watch_account.dart';
 import 'package:rond/features/alarms/domain/usecases/watch_alarm_settings.dart';
@@ -103,7 +103,7 @@ class _MockConnectivity extends Mock implements ConnectivityMonitor {}
 
 class _MockAlarmPermissions extends Mock implements AlarmPermissions {}
 
-class _MockAlarmApi extends Mock implements AlarmNotificationApi {}
+class _MockAlarmApi extends Mock implements NativeAlarmApi {}
 
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
     implements AuthBloc {}
@@ -137,7 +137,6 @@ void main() {
       when(
         () => connectivity.onChanged,
       ).thenAnswer((_) => const Stream.empty());
-      when(() => api.initialize()).thenAnswer((_) async {});
       when(() => api.cancelAll()).thenAnswer((_) async {});
 
       await configureDependencies(
@@ -146,7 +145,7 @@ void main() {
         connectivity: connectivity,
         clock: FakeClock(DateTime.utc(2026, 11, 26, 10)),
         alarmPermissions: perms,
-        notificationApi: api,
+        nativeAlarmApi: api,
       );
 
       expect(

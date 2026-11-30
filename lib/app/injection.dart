@@ -8,7 +8,7 @@ import '../core/clock/clock.dart';
 import '../core/connectivity/connectivity_monitor.dart';
 import '../core/data/app_database.dart';
 import '../core/time/community_time.dart';
-import '../features/alarms/data/datasources/alarm_notification_datasource.dart';
+import '../features/alarms/data/datasources/native_alarm_datasource.dart';
 import '../features/alarms/domain/repositories/alarm_permissions.dart';
 import '../features/settings/domain/repositories/settings_repository.dart';
 import 'di/alarms_di.dart';
@@ -32,7 +32,7 @@ Future<void> configureDependencies({
   ConnectivityMonitor? connectivity,
   Clock? clock,
   AlarmPermissions? alarmPermissions,
-  AlarmNotificationApi? notificationApi,
+  NativeAlarmApi? nativeAlarmApi,
 }) async {
   await _timeZoneSub?.cancel();
   registerCoreDependencies(
@@ -45,7 +45,7 @@ Future<void> configureDependencies({
   registerAlarmsDependencies(
     sl,
     alarmPermissions: alarmPermissions,
-    notificationApi: notificationApi,
+    nativeAlarmApi: nativeAlarmApi,
   );
   registerSyncDependencies(sl);
   registerAuthDependencies(sl);

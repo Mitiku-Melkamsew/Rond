@@ -11,7 +11,7 @@ import 'package:rond/core/result/failure.dart';
 import 'package:rond/core/result/result.dart';
 import 'package:rond/core/time/community_time.dart';
 import 'package:rond/core/util/stream_listenable.dart';
-import 'package:rond/features/alarms/data/datasources/alarm_notification_datasource.dart';
+import 'package:rond/features/alarms/data/datasources/native_alarm_datasource.dart';
 import 'package:rond/features/alarms/domain/entities/alarm_settings_data.dart';
 import 'package:rond/features/alarms/domain/repositories/alarm_permissions.dart';
 import 'package:rond/features/alarms/domain/repositories/alarm_settings_repository.dart';
@@ -137,7 +137,7 @@ void main() {
       await ctrl.close();
       expect(hits, 1);
 
-      // Re-running configureDependencies twice covers _timeZoneSub?.cancel(), default FlutterLocalAlarmNotificationApi,
+      // Re-running configureDependencies twice covers _timeZoneSub?.cancel(), default MethodChannelNativeAlarmApi,
       // and SnapshotLocalDataSource.onTimeZone callback.
       await sl.reset();
       final db = AppDatabase(NativeDatabase.memory());
@@ -167,7 +167,7 @@ void main() {
         clock: FakeClock(DateTime.utc(2026, 11, 26)),
         alarmPermissions: _MockPerms(),
       );
-      expect(FlutterLocalAlarmNotificationApi(), isNotNull);
+      expect(MethodChannelNativeAlarmApi(), isNotNull);
 
       await sl<SnapshotLocalDataSource>().replaceFromJson(const {
         'synced_at': '2026-11-26T00:00:00Z',

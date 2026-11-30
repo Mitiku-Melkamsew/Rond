@@ -1,10 +1,10 @@
 import 'package:get_it/get_it.dart';
 
-import '../../features/alarms/data/datasources/alarm_notification_datasource.dart';
 import '../../features/alarms/data/datasources/alarm_permissions_datasource.dart';
 import '../../features/alarms/data/datasources/alarm_settings_local_datasource.dart';
+import '../../features/alarms/data/datasources/native_alarm_datasource.dart';
 import '../../features/alarms/data/repositories/alarm_settings_repository_impl.dart';
-import '../../features/alarms/data/repositories/local_notification_alarm_scheduler.dart';
+import '../../features/alarms/data/repositories/native_alarm_scheduler.dart';
 import '../../features/alarms/domain/entities/alarm_planner.dart';
 import '../../features/alarms/domain/repositories/alarm_permissions.dart';
 import '../../features/alarms/domain/repositories/alarm_scheduler.dart';
@@ -22,18 +22,15 @@ import '../../features/alarms/presentation/blocs/my_shifts_bloc.dart';
 void registerAlarmsDependencies(
   GetIt sl, {
   AlarmPermissions? alarmPermissions,
-  AlarmNotificationApi? notificationApi,
+  NativeAlarmApi? nativeAlarmApi,
 }) {
+  final api = nativeAlarmApi ?? MethodChannelNativeAlarmApi();
   sl
     ..registerSingleton<AlarmPermissions>(
-      alarmPermissions ?? const DeviceAlarmPermissions(),
+      alarmPermissions ??
+          DeviceAlarmPermissions(const PlatformPermissionGateway(), api),
     )
-    ..registerSingleton<AlarmScheduler>(
-      LocalNotificationAlarmScheduler(
-        notificationApi ?? FlutterLocalAlarmNotificationApi(),
-        clock: sl(),
-      ),
-    )
+    ..registerSingleton<AlarmScheduler>(NativeAlarmScheduler(api, clock: sl()))
     ..registerLazySingleton<AlarmSettingsLocalDataSource>(
       () => DriftAlarmSettingsLocalDataSource(sl()),
     )

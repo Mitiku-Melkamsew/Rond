@@ -102,7 +102,8 @@ class _AlarmGuideViewState extends State<_AlarmGuideView>
         ),
         _Step(
           title: 'Battery: Unrestricted',
-          text: 'Stops the phone from closing Rond at night.',
+          text:
+              'Stops the phone from closing Rond when cleared or after reboot. On Xiaomi, Tecno, Infinix, or Oppo phones, also turn on Auto-start in phone Settings.',
           granted: s.status.batteryUnrestricted,
           actionLabel: 'Open settings',
           onPressed: () => context.read<AlarmGuideBloc>().add(

@@ -1,64 +1,63 @@
-import 'dart:typed_data';
-
 import 'package:flutter/services.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:rond/features/alarms/data/datasources/alarm_notification_datasource.dart';
 import 'package:rond/features/alarms/data/datasources/alarm_permissions_datasource.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
-import 'package:timezone/timezone.dart' as tz;
+import 'package:rond/features/alarms/data/datasources/native_alarm_datasource.dart';
 
 class _MockPermissionGateway extends Mock implements PermissionGateway {}
 
-class _MockFlutterLocalNotificationsPlugin extends Mock
-    implements FlutterLocalNotificationsPlugin {}
-
-class _MockAndroidNotifications extends Mock
-    implements AndroidFlutterLocalNotificationsPlugin {}
+class _MockNativeAlarmApi extends Mock implements NativeAlarmApi {}
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   setUpAll(() {
-    tzdata.initializeTimeZones();
     registerFallbackValue(Permission.notification);
-    registerFallbackValue(
-      const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-      ),
-    );
-    registerFallbackValue(const AndroidNotificationChannel('id', 'name'));
-    registerFallbackValue(tz.TZDateTime.utc(2026, 11, 25));
-    registerFallbackValue(const NotificationDetails());
-    registerFallbackValue(AndroidScheduleMode.exactAllowWhileIdle);
   });
 
   group('DeviceAlarmPermissions', () {
     late _MockPermissionGateway gateway;
+    late _MockNativeAlarmApi nativeApi;
     late DeviceAlarmPermissions perms;
 
     setUp(() {
       gateway = _MockPermissionGateway();
-      perms = DeviceAlarmPermissions(gateway);
+      nativeApi = _MockNativeAlarmApi();
+      perms = DeviceAlarmPermissions(gateway, nativeApi);
     });
 
     test(
-      'checkStatus reads all 3 permissions and handles exceptions',
+      'checkStatus reads all 3 permissions and falls back to nativeApi when plugin throws',
       () async {
         when(
           () => gateway.isGranted(Permission.scheduleExactAlarm),
+        ).thenThrow(MissingPluginException());
+        when(
+          () => nativeApi.canScheduleExactAlarms(),
         ).thenAnswer((_) async => true);
         when(
           () => gateway.isGranted(Permission.notification),
-        ).thenThrow(MissingPluginException());
+        ).thenAnswer((_) async => true);
         when(
           () => gateway.isGranted(Permission.ignoreBatteryOptimizations),
         ).thenThrow(Exception('boom'));
+        when(
+          () => nativeApi.isIgnoringBatteryOptimizations(),
+        ).thenAnswer((_) async => false);
 
         final status = await perms.checkStatus();
         expect(status.exactAlarm, isTrue);
-        expect(status.notifications, isNull);
-        expect(status.batteryUnrestricted, isNull);
+        expect(status.notifications, isTrue);
+        expect(status.batteryUnrestricted, isFalse);
+
+        when(
+          () => nativeApi.isIgnoringBatteryOptimizations(),
+        ).thenThrow(Exception('native err'));
+        final permsNoNative = DeviceAlarmPermissions(gateway);
+        final nullStatus = await permsNoNative.checkStatus();
+        expect(nullStatus.exactAlarm, isNull);
+        expect(nullStatus.batteryUnrestricted, isNull);
       },
     );
 
@@ -68,16 +67,23 @@ void main() {
         when(
           () => gateway.request(Permission.scheduleExactAlarm),
         ).thenAnswer((_) async => false);
+        when(() => nativeApi.openExactAlarmSettings()).thenAnswer((_) async {});
         when(
           () => gateway.request(Permission.notification),
         ).thenAnswer((_) async => true);
+        when(
+          () => nativeApi.openBatteryOptimizationSettings(),
+        ).thenAnswer((_) async {});
         when(() => gateway.openSettings()).thenAnswer((_) async => true);
 
         await perms.requestExactAlarm();
+        verify(() => nativeApi.openExactAlarmSettings()).called(1);
+
+        // Without nativeApi, falls back to gateway.openSettings().
+        await DeviceAlarmPermissions(gateway).requestExactAlarm();
         verify(() => gateway.openSettings()).called(1);
 
         await perms.requestNotifications();
-        verifyNever(() => gateway.openSettings());
 
         when(
           () => gateway.request(Permission.notification),
@@ -87,9 +93,11 @@ void main() {
         when(
           () => gateway.request(Permission.scheduleExactAlarm),
         ).thenThrow(Exception('unexpected'));
+        when(
+          () => nativeApi.openBatteryOptimizationSettings(),
+        ).thenThrow(Exception('native battery err'));
         when(() => gateway.openSettings()).thenThrow(Exception('settings err'));
         await perms.requestExactAlarm();
-
         await perms.openBatterySettings();
 
         when(
@@ -106,7 +114,7 @@ void main() {
         ).thenAnswer((_) async => true);
         await perms.ensureForTest();
         verify(() => gateway.request(Permission.notification)).called(3);
-        verify(() => gateway.request(Permission.scheduleExactAlarm)).called(3);
+        verify(() => gateway.request(Permission.scheduleExactAlarm)).called(4);
 
         when(
           () => gateway.isGranted(any()),
@@ -116,74 +124,50 @@ void main() {
     );
   });
 
-  group('FlutterLocalAlarmNotificationApi', () {
+  group('MethodChannelNativeAlarmApi', () {
     test(
-      'initializes once with Android channel, cancels, and schedules',
+      'forwards all 6 methods across the com.rond.rond/alarms channel',
       () async {
-        final plugin = _MockFlutterLocalNotificationsPlugin();
-        final android = _MockAndroidNotifications();
+        final calls = <MethodCall>[];
+        const channel = MethodChannel('com.rond.rond/alarms');
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async {
+              calls.add(call);
+              if (call.method == 'canScheduleExactAlarms') return true;
+              if (call.method == 'isIgnoringBatteryOptimizations') return false;
+              return null;
+            });
+        addTearDown(
+          () => TestDefaultBinaryMessengerBinding
+              .instance
+              .defaultBinaryMessenger
+              .setMockMethodCallHandler(channel, null),
+        );
 
-        when(
-          () => plugin.initialize(settings: any(named: 'settings')),
-        ).thenAnswer((_) async => true);
-        when(
-          () => plugin
-              .resolvePlatformSpecificImplementation<
-                AndroidFlutterLocalNotificationsPlugin
-              >(),
-        ).thenReturn(android);
-        when(
-          () => android.createNotificationChannel(any()),
-        ).thenAnswer((_) async {});
-        when(() => plugin.cancelAll()).thenAnswer((_) async {});
-        when(
-          () => plugin.zonedSchedule(
-            id: any(named: 'id'),
-            title: any(named: 'title'),
-            body: any(named: 'body'),
-            scheduledDate: any(named: 'scheduledDate'),
-            notificationDetails: any(named: 'notificationDetails'),
-            androidScheduleMode: any(named: 'androidScheduleMode'),
-          ),
-        ).thenAnswer((_) async {});
-
-        final api = FlutterLocalAlarmNotificationApi(plugin);
-        await api.initialize();
-        await api.initialize(); // idempotent second call
+        final api = MethodChannelNativeAlarmApi();
         await api.cancelAll();
-        final whenAt = tz.TZDateTime.utc(2026, 11, 26, 2);
-        await api.schedule(
-          id: 42,
-          title: 'Shift',
-          body: 'Market',
-          scheduledAtUtc: whenAt,
-          mode: AndroidScheduleMode.exactAllowWhileIdle,
-        );
+        await api.scheduleAll([
+          {
+            'id': 42,
+            'shiftId': 's1',
+            'triggerAtMillis': 1234567890,
+            'title': 'Shift',
+            'body': 'Market',
+          },
+        ]);
+        expect(await api.canScheduleExactAlarms(), isTrue);
+        expect(await api.isIgnoringBatteryOptimizations(), isFalse);
+        await api.openBatteryOptimizationSettings();
+        await api.openExactAlarmSettings();
 
-        verify(
-          () => plugin.initialize(settings: any(named: 'settings')),
-        ).called(1);
-        verify(() => android.createNotificationChannel(any())).called(1);
-        verify(() => plugin.cancelAll()).called(1);
-        final captured =
-            verify(
-                  () => plugin.zonedSchedule(
-                    id: 42,
-                    title: 'Shift',
-                    body: 'Market',
-                    scheduledDate: whenAt,
-                    notificationDetails: captureAny(
-                      named: 'notificationDetails',
-                    ),
-                    androidScheduleMode:
-                        AndroidScheduleMode.exactAllowWhileIdle,
-                  ),
-                ).captured.single
-                as NotificationDetails;
-        expect(
-          captured.android?.additionalFlags,
-          Int32List.fromList(const [4]),
-        );
+        expect(calls.map((c) => c.method).toList(), [
+          'cancelAll',
+          'scheduleAll',
+          'canScheduleExactAlarms',
+          'isIgnoringBatteryOptimizations',
+          'openBatteryOptimizationSettings',
+          'openExactAlarmSettings',
+        ]);
       },
     );
   });
