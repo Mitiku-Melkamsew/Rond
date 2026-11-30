@@ -1,0 +1,91 @@
+package com.rond.rond.alarms
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class AlarmRecord(
+    val id: Int,
+    val shiftId: String,
+    val triggerAtMillis: Long,
+    val title: String,
+    val body: String,
+)
+
+object AlarmStore {
+    private const val PREFS_NAME = "rond_native_alarms"
+    private const val KEY_ALARMS = "scheduled_alarms_v1"
+    private const val GRACE_MILLIS = 60_000L
+
+    fun load(context: Context): List<AlarmRecord> {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = prefs.getString(KEY_ALARMS, null) ?: return emptyList()
+        return try {
+            val array = JSONArray(raw)
+            val result = ArrayList<AlarmRecord>(array.length())
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                val id = obj.optInt("id", 0)
+                val triggerAtMillis = obj.optLong("triggerAtMillis", 0L)
+                val title = obj.optString("title", "")
+                if (id == 0 || triggerAtMillis <= 0L || title.isEmpty()) continue
+                result.add(
+                    AlarmRecord(
+                        id = id,
+                        shiftId = obj.optString("shiftId", ""),
+                        triggerAtMillis = triggerAtMillis,
+                        title = title,
+                        body = obj.optString("body", ""),
+                    ),
+                )
+            }
+            result
+        } catch (_: Throwable) {
+            emptyList()
+        }
+    }
+
+    fun save(context: Context, records: List<AlarmRecord>) {
+        val array = JSONArray()
+        for (item in records) {
+            array.put(
+                JSONObject().apply {
+                    put("id", item.id)
+                    put("shiftId", item.shiftId)
+                    put("triggerAtMillis", item.triggerAtMillis)
+                    put("title", item.title)
+                    put("body", item.body)
+                },
+            )
+        }
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putString(KEY_ALARMS, array.toString()).commit()
+    }
+
+    fun upsertAll(context: Context, incoming: List<AlarmRecord>, nowMillis: Long): List<AlarmRecord> {
+        val byId = LinkedHashMap<Int, AlarmRecord>()
+        for (existing in load(context)) {
+            if (existing.triggerAtMillis > nowMillis - GRACE_MILLIS) {
+                byId[existing.id] = existing
+            }
+        }
+        for (item in incoming) {
+            if (item.triggerAtMillis > nowMillis - GRACE_MILLIS) {
+                byId[item.id] = item
+            }
+        }
+        val merged = byId.values.toList()
+        save(context, merged)
+        return merged
+    }
+
+    fun removeById(context: Context, id: Int) {
+        val remaining = load(context).filterNot { it.id == id }
+        save(context, remaining)
+    }
+
+    fun clear(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().remove(KEY_ALARMS).commit()
+    }
+}

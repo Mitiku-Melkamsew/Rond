@@ -1,0 +1,41 @@
+import 'package:flutter/services.dart';
+
+/// Platform boundary for the native Android AlarmClock engine (`com.rond.rond/alarms`).
+abstract interface class NativeAlarmApi {
+  Future<void> cancelAll();
+  Future<void> scheduleAll(List<Map<String, Object>> alarms);
+  Future<bool?> canScheduleExactAlarms();
+  Future<bool?> isIgnoringBatteryOptimizations();
+  Future<void> openBatteryOptimizationSettings();
+  Future<void> openExactAlarmSettings();
+}
+
+class MethodChannelNativeAlarmApi implements NativeAlarmApi {
+  MethodChannelNativeAlarmApi([MethodChannel? channel])
+    : _channel = channel ?? const MethodChannel('com.rond.rond/alarms');
+
+  final MethodChannel _channel;
+
+  @override
+  Future<void> cancelAll() => _channel.invokeMethod<void>('cancelAll');
+
+  @override
+  Future<void> scheduleAll(List<Map<String, Object>> alarms) =>
+      _channel.invokeMethod<void>('scheduleAll', alarms);
+
+  @override
+  Future<bool?> canScheduleExactAlarms() =>
+      _channel.invokeMethod<bool>('canScheduleExactAlarms');
+
+  @override
+  Future<bool?> isIgnoringBatteryOptimizations() =>
+      _channel.invokeMethod<bool>('isIgnoringBatteryOptimizations');
+
+  @override
+  Future<void> openBatteryOptimizationSettings() =>
+      _channel.invokeMethod<void>('openBatteryOptimizationSettings');
+
+  @override
+  Future<void> openExactAlarmSettings() =>
+      _channel.invokeMethod<void>('openExactAlarmSettings');
+}
