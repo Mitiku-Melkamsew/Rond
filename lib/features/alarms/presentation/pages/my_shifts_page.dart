@@ -5,13 +5,19 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/injection.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
 import '../../../../core/time/community_time_format.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
+import '../../../../core/widgets/app_tile.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/gap.dart';
+import '../../../../core/widgets/grouped_card.dart';
+import '../../../../core/widgets/guard_avatar.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/skeleton_card.dart';
+import '../../../../core/widgets/status_icon_circle.dart';
 import '../blocs/my_shifts_bloc.dart';
 import '../blocs/my_shifts_event.dart';
 import '../blocs/my_shifts_state.dart';
@@ -49,54 +55,49 @@ class _MyShiftsView extends StatelessWidget {
         headingTrailing: IconButton(
           tooltip: 'Account',
           onPressed: () => context.push('/account'),
-          icon: const Icon(Icons.account_circle_outlined),
+          icon: Icon(
+            Icons.account_circle_outlined,
+            color: context.colors.muted,
+          ),
         ),
         children: [
           if (alarm != null)
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        alarm.enabled
-                            ? Icons.alarm_on_outlined
-                            : Icons.alarm_off_outlined,
-                        color: alarm.enabled
-                            ? context.scheme.primary
-                            : context.colors.muted,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          alarm.enabled
-                              ? 'Alarms ring ${alarm.leadMinutes} min before watch'
-                              : 'Alarms paused on this phone',
-                          style: context.text.titleMedium,
-                        ),
-                      ),
-                      DropdownButton<int>(
-                        value:
-                            [5, 10, 15, 30, 45, 60].contains(alarm.leadMinutes)
-                            ? alarm.leadMinutes
-                            : 10,
-                        underline: const SizedBox.shrink(),
-                        items: [
-                          for (final m in [5, 10, 15, 30, 45, 60])
-                            DropdownMenuItem(value: m, child: Text('$m min')),
-                        ],
-                        onChanged: (m) {
-                          if (m != null) {
-                            context.read<MyShiftsBloc>().add(
-                              MyShiftsLeadMinutesChanged(m),
-                            );
-                          }
-                        },
-                      ),
-                    ],
+            GroupedCard(
+              children: [
+                AppTile(
+                  leading: StatusIconCircle(
+                    icon: alarm.enabled
+                        ? Icons.alarm_on_outlined
+                        : Icons.alarm_off_outlined,
+                    tone: alarm.enabled ? Tone.accent : Tone.neutral,
                   ),
-                  Row(
+                  title: alarm.enabled
+                      ? 'Alarms ring ${alarm.leadMinutes} min before watch'
+                      : 'Alarms paused on this phone',
+                  trailing: DropdownButton<int>(
+                    value: [5, 10, 15, 30, 45, 60].contains(alarm.leadMinutes)
+                        ? alarm.leadMinutes
+                        : 10,
+                    underline: const SizedBox.shrink(),
+                    items: [
+                      for (final m in [5, 10, 15, 30, 45, 60])
+                        DropdownMenuItem(value: m, child: Text('$m min')),
+                    ],
+                    onChanged: (m) {
+                      if (m != null) {
+                        context.read<MyShiftsBloc>().add(
+                          MyShiftsLeadMinutesChanged(m),
+                        );
+                      }
+                    },
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xs,
+                  ),
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       TextButton.icon(
@@ -112,8 +113,8 @@ class _MyShiftsView extends StatelessWidget {
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             )
           else
             InfoBanner(
@@ -136,6 +137,11 @@ class _MyShiftsView extends StatelessWidget {
             ),
           for (final s in shifts)
             AppCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
+              ),
+              onTap: () => context.push('/my-shifts/${s.shift.id}'),
               child: Row(
                 children: [
                   Expanded(
@@ -143,46 +149,44 @@ class _MyShiftsView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(s.placeName, style: context.text.titleMedium),
+                        const SizedBox(height: 2),
                         Text(
                           time.dayRange(s.shift.start, s.shift.end),
                           style: context.text.bodyMedium?.copyWith(
                             color: context.colors.muted,
                           ),
                         ),
-                        if (s.companions.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Text.rich(
-                              TextSpan(
-                                text: 'With: ',
-                                style: context.text.bodySmall?.copyWith(
-                                  color: context.colors.muted,
-                                ),
-                                children: [
-                                  for (
-                                    var i = 0;
-                                    i < s.companions.length;
-                                    i++
-                                  ) ...[
-                                    if (i > 0) const TextSpan(text: ', '),
-                                    TextSpan(
-                                      text: s.companions[i].isActive
-                                          ? s.companions[i].displayName
-                                          : '${s.companions[i].displayName} (unavailable)',
-                                      style: TextStyle(
-                                        color: s.companions[i].isActive
-                                            ? context.text.bodySmall?.color
+                        if (s.companions.isNotEmpty) ...[
+                          Gap.sm,
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              for (final c in s.companions)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    GuardAvatar(name: c.displayName, size: 22),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      c.isActive
+                                          ? c.displayName
+                                          : '${c.displayName} (unavailable)',
+                                      style: context.text.bodySmall?.copyWith(
+                                        color: c.isActive
+                                            ? context.scheme.onSurface
                                             : context.colors.muted,
-                                        decoration: s.companions[i].isActive
+                                        decoration: c.isActive
                                             ? null
                                             : TextDecoration.lineThrough,
                                       ),
                                     ),
                                   ],
-                                ],
-                              ),
-                            ),
+                                ),
+                            ],
                           ),
+                        ],
                       ],
                     ),
                   ),

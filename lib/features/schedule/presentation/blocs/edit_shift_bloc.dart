@@ -34,6 +34,8 @@ class EditShiftBloc extends Bloc<EditShiftEvent, EditShiftState> {
     on<EditShiftGuardRemoved>(_onGuardRemoved);
     on<EditShiftSaved>(_onSaved);
     on<EditShiftDeleted>(_onDeleted);
+    on<EditShiftQuickReplaced>(_onQuickReplaced);
+    on<EditShiftGuardsRestored>(_onRestored);
   }
 
   final WatchEditShiftData _watch;
@@ -267,5 +269,42 @@ class EditShiftBloc extends Bloc<EditShiftEvent, EditShiftState> {
       time: _time,
     );
     emit(state.copyWith(saving: false, affected: rows));
+  }
+
+  Future<void> _onQuickReplaced(
+    EditShiftQuickReplaced event,
+    Emitter<EditShiftState> emit,
+  ) async {
+    final original = state.data?.shift;
+    if (original == null || state.saving || state.readOnly) return;
+    final nextGuards = [...state.guardIds];
+    if (event.removeGuardId != null) {
+      nextGuards.remove(event.removeGuardId);
+    }
+    if (event.addGuardId != null && !nextGuards.contains(event.addGuardId)) {
+      nextGuards.add(event.addGuardId!);
+    }
+    emit(state.copyWith(guardIds: nextGuards, clearError: true));
+    await _onSaved(const EditShiftSaved(), emit);
+  }
+
+  Future<void> _onRestored(
+    EditShiftGuardsRestored event,
+    Emitter<EditShiftState> emit,
+  ) async {
+    final original = state.data?.shift;
+    if (original == null || state.saving || state.readOnly) return;
+    emit(state.copyWith(saving: true, clearError: true));
+    final result = await _save(
+      shiftId: state.shiftId,
+      start: state.start!,
+      end: state.end!,
+      guardIds: event.guardIds,
+    );
+    if (result is Err<void>) {
+      emit(state.copyWith(saving: false, error: failureText(result.failure)));
+      return;
+    }
+    emit(state.copyWith(saving: false, guardIds: event.guardIds));
   }
 }

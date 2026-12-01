@@ -3,16 +3,18 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/injection.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
+import '../../../../core/widgets/app_sheet.dart';
+import '../../../../core/widgets/app_tile.dart';
 import '../../../../core/widgets/gap.dart';
-import '../../../../core/widgets/status_chip.dart';
+import '../../../../core/widgets/grouped_card.dart';
+import '../../../../core/widgets/status_icon_circle.dart';
 import '../../domain/repositories/alarm_permissions.dart';
 import '../blocs/alarm_guide_bloc.dart';
 import '../blocs/alarm_guide_event.dart';
 import '../blocs/alarm_guide_state.dart';
 
-/// Alarms only ring if Android allows them. Requests permissions and guides battery settings (ALM-2).
+/// Alarms setup checklist matching the clean 4-row card design (ALM-2).
 class AlarmGuidePage extends StatelessWidget {
   const AlarmGuidePage({super.key, this.permissions});
   final AlarmPermissions? permissions;
@@ -56,6 +58,66 @@ class _AlarmGuideViewState extends State<_AlarmGuideView>
     }
   }
 
+  (String label, VoidCallback action) _primaryAction(
+    BuildContext context,
+    AlarmGuideState s,
+  ) {
+    final bloc = context.read<AlarmGuideBloc>();
+    if (s.status.exactAlarm == false) {
+      return (
+        'Allow exact alarms',
+        () => bloc.add(const AlarmGuideExactAlarmRequested()),
+      );
+    }
+    if (s.status.notifications == false) {
+      return (
+        'Allow notifications',
+        () => bloc.add(const AlarmGuideNotificationsRequested()),
+      );
+    }
+    if (s.status.batteryUnrestricted != true) {
+      return (
+        'Fix battery setting',
+        () => bloc.add(const AlarmGuideBatterySettingsRequested()),
+      );
+    }
+    return (
+      'Send a test alarm',
+      () => bloc.add(const AlarmGuideTestAlarmScheduled()),
+    );
+  }
+
+  void _showAutostartSheet(BuildContext context) {
+    final bloc = context.read<AlarmGuideBloc>();
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => AppSheet(
+        title: 'Autostart on your phone',
+        subtitle:
+            'Tecno, Infinix, Xiaomi, and Oppo phones block cleared-app alarms unless Autostart is allowed.',
+        children: [
+          Text(
+            '1. Tap Open app settings below.\n'
+            '2. Turn on Autostart / Background launch.\n'
+            '3. Set Battery to Unrestricted.',
+            style: context.text.bodyMedium?.copyWith(
+              color: context.colors.muted,
+              height: 1.5,
+            ),
+          ),
+          Gap.lg,
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              bloc.add(const AlarmGuideBatterySettingsRequested());
+            },
+            child: const Text('Open app settings'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(
     BuildContext context,
@@ -69,88 +131,82 @@ class _AlarmGuideViewState extends State<_AlarmGuideView>
         context.read<AlarmGuideBloc>().add(const AlarmGuideFeedbackCleared());
       }
     },
-    builder: (context, s) => AppPage(
-      title: 'Make alarms reliable',
-      bottom: FilledButton(
-        onPressed: () => context.read<AlarmGuideBloc>().add(
-          const AlarmGuideTestAlarmScheduled(),
-        ),
-        child: const Text('Test alarm in 1 minute'),
-      ),
-      children: [
-        Text(
-          'Alarms ring only if Android allows them. Allow each permission below, then tap Test alarm.',
-          style: context.text.bodyLarge?.copyWith(color: context.colors.muted),
-        ),
-        _Step(
-          title: 'Allow exact alarms',
-          text: 'Lets Rond ring at the exact shift reminder time.',
-          granted: s.status.exactAlarm,
-          actionLabel: 'Allow',
-          onPressed: () => context.read<AlarmGuideBloc>().add(
-            const AlarmGuideExactAlarmRequested(),
-          ),
-        ),
-        _Step(
-          title: 'Allow notifications',
-          text: 'Shows the shift and place on the alarm alert.',
-          granted: s.status.notifications,
-          actionLabel: 'Allow',
-          onPressed: () => context.read<AlarmGuideBloc>().add(
-            const AlarmGuideNotificationsRequested(),
-          ),
-        ),
-        _Step(
-          title: 'Battery: Unrestricted',
-          text:
-              'Stops the phone from closing Rond when cleared or after reboot. On Xiaomi, Tecno, Infinix, or Oppo phones, also turn on Auto-start in phone Settings.',
-          granted: s.status.batteryUnrestricted,
-          actionLabel: 'Open settings',
-          onPressed: () => context.read<AlarmGuideBloc>().add(
-            const AlarmGuideBatterySettingsRequested(),
-          ),
-        ),
-      ],
-    ),
-  );
-}
+    builder: (context, s) {
+      final bloc = context.read<AlarmGuideBloc>();
+      final (primaryLabel, onPrimary) = _primaryAction(context, s);
 
-class _Step extends StatelessWidget {
-  const _Step({
-    required this.title,
-    required this.text,
-    required this.granted,
-    required this.actionLabel,
-    required this.onPressed,
-  });
+      Widget checkBadge(bool? granted) => StatusIconCircle(
+        icon: granted == true ? Icons.check : Icons.warning_amber_rounded,
+        tone: granted == true ? Tone.success : Tone.warning,
+      );
 
-  final String title;
-  final String text;
-  final bool? granted;
-  final String actionLabel;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => AppCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+      return AppPage(
+        title: 'Alarms',
+        bottom: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: Text(title, style: context.text.titleMedium)),
-            if (granted == true)
-              const StatusChip('Allowed', tone: Tone.success)
-            else if (granted == false)
-              const StatusChip('Needed', tone: Tone.warning),
+            FilledButton(onPressed: onPrimary, child: Text(primaryLabel)),
+            if (primaryLabel != 'Send a test alarm') ...[
+              Gap.xs,
+              TextButton(
+                onPressed: () => bloc.add(const AlarmGuideTestAlarmScheduled()),
+                child: const Text('Send a test alarm'),
+              ),
+            ],
           ],
         ),
-        Text(
-          text,
-          style: context.text.bodyMedium?.copyWith(color: context.colors.muted),
-        ),
-        Gap.md,
-        OutlinedButton(onPressed: onPressed, child: Text(actionLabel)),
-      ],
-    ),
+        children: [
+          Text(
+            'Alarms keep ringing after you clear the app, as long as these are on.',
+            style: context.text.bodyLarge?.copyWith(
+              color: context.colors.muted,
+            ),
+          ),
+          GroupedCard(
+            children: [
+              AppTile(
+                leading: checkBadge(s.status.exactAlarm),
+                title: 'Exact alarms',
+                subtitle: 'Rings at the exact minute',
+                showChevron: s.status.exactAlarm != true,
+                onTap: () => bloc.add(const AlarmGuideExactAlarmRequested()),
+              ),
+              AppTile(
+                leading: checkBadge(s.status.notifications),
+                title: 'Notifications',
+                subtitle: 'Shows your shift on the lock screen',
+                showChevron: s.status.notifications != true,
+                onTap: () => bloc.add(const AlarmGuideNotificationsRequested()),
+              ),
+              AppTile(
+                leading: checkBadge(s.status.batteryUnrestricted),
+                title: 'Battery',
+                subtitle: 'Set to Unrestricted',
+                showChevron: s.status.batteryUnrestricted != true,
+                onTap: () =>
+                    bloc.add(const AlarmGuideBatterySettingsRequested()),
+              ),
+              AppTile(
+                leading: const StatusIconCircle(
+                  icon: Icons.warning_amber_rounded,
+                  tone: Tone.warning,
+                ),
+                title: 'Autostart',
+                subtitle: 'Tecno, Infinix, Xiaomi, Oppo',
+                showChevron: true,
+                onTap: () => _showAutostartSheet(context),
+              ),
+            ],
+          ),
+          Text(
+            'Never use Force stop. It cancels every alarm.',
+            style: context.text.bodyMedium?.copyWith(
+              color: context.colors.muted,
+            ),
+          ),
+        ],
+      );
+    },
   );
 }

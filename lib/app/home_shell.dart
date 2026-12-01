@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/l10n/app_strings.dart';
+import '../core/theme/app_colors.dart';
 import '../features/auth/domain/entities/permissions.dart';
 import '../features/auth/presentation/blocs/auth_bloc.dart';
 import '../features/auth/presentation/blocs/auth_state.dart';
@@ -35,35 +36,40 @@ class _HomeShellState extends State<HomeShell> {
     final selected = (!canManage && idx > 2) ? 0 : idx;
     return Scaffold(
       body: widget.shell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: selected,
-        onDestinationSelected: (i) => widget.shell.goBranch(
-          i,
-          initialLocation: i == widget.shell.currentIndex,
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: context.colors.outline)),
         ),
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: AppStrings.places,
+        child: NavigationBar(
+          selectedIndex: selected,
+          onDestinationSelected: (i) => widget.shell.goBranch(
+            i,
+            initialLocation: i == widget.shell.currentIndex,
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.calendar_today_outlined),
-            selectedIcon: Icon(Icons.calendar_today),
-            label: AppStrings.myShifts,
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.notifications_outlined),
-            selectedIcon: Icon(Icons.notifications),
-            label: AppStrings.news,
-          ),
-          if (canManage)
+          destinations: [
             const NavigationDestination(
-              icon: Icon(Icons.settings_outlined),
-              selectedIcon: Icon(Icons.settings),
-              label: AppStrings.manage,
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: AppStrings.places,
             ),
-        ],
+            const NavigationDestination(
+              icon: Icon(Icons.calendar_today_outlined),
+              selectedIcon: Icon(Icons.calendar_today),
+              label: AppStrings.myShifts,
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.notifications_outlined),
+              selectedIcon: Icon(Icons.notifications),
+              label: AppStrings.news,
+            ),
+            if (canManage)
+              const NavigationDestination(
+                icon: Icon(Icons.menu),
+                selectedIcon: Icon(Icons.menu),
+                label: 'More',
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -49,3 +49,18 @@ class EditShiftSaved extends EditShiftEvent {
 class EditShiftDeleted extends EditShiftEvent {
   const EditShiftDeleted();
 }
+
+class EditShiftQuickReplaced extends EditShiftEvent {
+  const EditShiftQuickReplaced({this.removeGuardId, this.addGuardId});
+  final String? removeGuardId;
+  final String? addGuardId;
+  @override
+  List<Object?> get props => [removeGuardId, addGuardId];
+}
+
+class EditShiftGuardsRestored extends EditShiftEvent {
+  const EditShiftGuardsRestored(this.guardIds);
+  final List<String> guardIds;
+  @override
+  List<Object?> get props => [guardIds];
+}

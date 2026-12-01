@@ -155,7 +155,7 @@ void main() {
       await tester.pumpWidget(wrap(const PlacesPage()));
       await tester.pumpAndSettle();
 
-      expect(find.text('North Gate'), findsOneWidget);
+      expect(find.text('North Gate · on duty now'), findsOneWidget);
       expect(find.text('Daniel T.'), findsOneWidget);
       expect(find.byTooltip('Call Daniel T.'), findsOneWidget);
     },
@@ -383,11 +383,11 @@ void main() {
       await tester.pumpWidget(wrap(const PlacesPage()));
       await tester.pumpAndSettle();
 
-      expect(find.text('My watch today'), findsOneWidget);
+      expect(find.text('North Gate'), findsOneWidget);
+      expect(find.text('With you'), findsOneWidget);
       expect(find.text('Mulugeta Abebe'), findsOneWidget);
       expect(find.text('Unavailable'), findsOneWidget);
-      expect(find.text('Other places on this watch today'), findsOneWidget);
-      expect(find.text('East Gate'), findsOneWidget);
+      expect(find.text('Other places'), findsOneWidget);
       expect(find.text('Frew Tadesse'), findsOneWidget);
     },
   );

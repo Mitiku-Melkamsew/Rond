@@ -5,13 +5,14 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/injection.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
+import '../../../../core/widgets/app_tile.dart';
 import '../../../../core/widgets/empty_state.dart';
-import '../../../../core/widgets/menu_row.dart';
+import '../../../../core/widgets/grouped_card.dart';
 import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/skeleton_card.dart';
 import '../../../../core/widgets/status_chip.dart';
+import '../../../../core/widgets/status_icon_circle.dart';
 import '../../../auth/domain/entities/permissions.dart';
 import '../../../auth/presentation/blocs/auth_bloc.dart';
 import '../../../auth/presentation/blocs/auth_state.dart';
@@ -53,7 +54,10 @@ class ManagePage extends StatelessWidget {
                 IconButton(
                   tooltip: 'Account',
                   onPressed: () => context.push('/account'),
-                  icon: const Icon(Icons.account_circle_outlined),
+                  icon: Icon(
+                    Icons.account_circle_outlined,
+                    color: context.colors.muted,
+                  ),
                 ),
               ],
             ),
@@ -84,20 +88,41 @@ class ManagePage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const SectionLabel('General admin'),
-                    MenuRow(
-                      'Users',
-                      subtitle: 'Add guards & coordinators, reset passwords',
-                      onTap: () => context.push('/manage/users'),
-                    ),
-                    MenuRow(
-                      'Community time zone',
-                      subtitle: 'Set shared time zone for shifts & alarms',
-                      onTap: () => context.push('/manage/time-zone'),
-                    ),
-                    MenuRow(
-                      'Post announcement',
-                      subtitle: 'Broadcast notice to all places',
-                      onTap: () => context.push('/announcement/edit'),
+                    const SizedBox(height: 8),
+                    GroupedCard(
+                      children: [
+                        AppTile(
+                          leading: const StatusIconCircle(
+                            icon: Icons.people_outline,
+                            tone: Tone.accent,
+                          ),
+                          title: 'Users',
+                          subtitle:
+                              'Add guards & coordinators, reset passwords',
+                          showChevron: true,
+                          onTap: () => context.push('/manage/users'),
+                        ),
+                        AppTile(
+                          leading: const StatusIconCircle(
+                            icon: Icons.schedule_outlined,
+                            tone: Tone.accent,
+                          ),
+                          title: 'Community time zone',
+                          subtitle: 'Set shared time zone for shifts & alarms',
+                          showChevron: true,
+                          onTap: () => context.push('/manage/time-zone'),
+                        ),
+                        AppTile(
+                          leading: const StatusIconCircle(
+                            icon: Icons.campaign_outlined,
+                            tone: Tone.accent,
+                          ),
+                          title: 'Post announcement',
+                          subtitle: 'Broadcast notice to all places',
+                          showChevron: true,
+                          onTap: () => context.push('/announcement/edit'),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -117,35 +142,49 @@ class ManagePage extends StatelessWidget {
                   ),
                 )
               else
-                for (final item in managed)
-                  AppCard(
-                    onTap: () => context.push('/manage/place/${item.place.id}'),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.place.displayName,
-                                style: context.text.titleMedium,
-                              ),
-                              Text(
-                                '${item.slotCount} ${item.slotCount == 1 ? 'slot' : 'slots'} · '
-                                '${item.coordinators.isEmpty ? 'No coordinator yet' : 'Coordinator: ${item.coordinators.map((c) => c.displayName).join(', ')}'}',
-                                style: context.text.bodyMedium?.copyWith(
-                                  color: item.coordinators.isEmpty
-                                      ? context.colors.warning
-                                      : context.colors.muted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(Icons.chevron_right, color: context.colors.muted),
-                      ],
+                GroupedCard(
+                  children: [
+                    for (final item in managed)
+                      AppTile(
+                        title: item.place.displayName,
+                        subtitle:
+                            '${item.slotCount} ${item.slotCount == 1 ? 'slot' : 'slots'} · '
+                            '${item.coordinators.isEmpty ? 'No coordinator yet' : 'Coordinator: ${item.coordinators.map((c) => c.displayName).join(', ')}'}',
+                        subtitleTone: item.coordinators.isEmpty
+                            ? Tone.warning
+                            : null,
+                        showChevron: true,
+                        onTap: () =>
+                            context.push('/manage/place/${item.place.id}'),
+                      ),
+                  ],
+                ),
+              const SectionLabel('Settings & alarms'),
+              GroupedCard(
+                children: [
+                  AppTile(
+                    leading: const StatusIconCircle(
+                      icon: Icons.account_circle_outlined,
+                      tone: Tone.accent,
                     ),
+                    title: 'Account',
+                    subtitle: 'Name, phone, and password',
+                    showChevron: true,
+                    onTap: () => context.push('/account'),
                   ),
+                  AppTile(
+                    leading: const StatusIconCircle(
+                      icon: Icons.alarm_outlined,
+                      tone: Tone.accent,
+                    ),
+                    title: 'Alarms checklist',
+                    subtitle:
+                        'Ensure alarms ring reliably after app is cleared',
+                    showChevron: true,
+                    onTap: () => context.push('/alarm-guide'),
+                  ),
+                ],
+              ),
             ],
           );
         },

@@ -6,11 +6,13 @@ import '../../../../app/injection.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
+import '../../../../core/widgets/app_tile.dart';
 import '../../../../core/widgets/gap.dart';
+import '../../../../core/widgets/grouped_card.dart';
 import '../../../../core/widgets/info_banner.dart';
-import '../../../../core/widgets/menu_row.dart';
 import '../../../../core/widgets/skeleton_card.dart';
 import '../../../../core/widgets/status_chip.dart';
+import '../../../../core/widgets/status_icon_circle.dart';
 import '../../../auth/domain/entities/permissions.dart';
 import '../../../auth/presentation/blocs/auth_bloc.dart';
 import '../../../auth/presentation/blocs/auth_state.dart';
@@ -175,27 +177,53 @@ class _ManagePlaceView extends StatelessWidget {
                   child: const Text('View'),
                 ),
               ),
-            MenuRow(
-              'Schedule & shifts',
-              subtitle: 'View night by night, fix gaps, edit shifts',
-              onTap: () => context.push('/manage/place/$placeId/schedule'),
-            ),
-            MenuRow(
-              'Members & guards',
-              subtitle: '$guardCount guards · order, fixed slots, coordinators',
-              onTap: () => context.push('/manage/place/$placeId/members'),
-            ),
-            MenuRow(
-              'Slots & rotation',
-              subtitle: slots.isEmpty
-                  ? 'Add night watch slots'
-                  : '${slots.length} slots (${slots.map(slotLabel).take(2).join(' · ')}${slots.length > 2 ? '…' : ''})',
-              onTap: () => context.push('/manage/place/$placeId/rotation'),
-            ),
-            MenuRow(
-              'Post announcement',
-              subtitle: 'Send a notice to guards of ${place.displayName}',
-              onTap: () => context.push('/manage/place/$placeId/announcement'),
+            GroupedCard(
+              children: [
+                AppTile(
+                  leading: const StatusIconCircle(
+                    icon: Icons.calendar_today_outlined,
+                    tone: Tone.accent,
+                  ),
+                  title: 'Schedule & shifts',
+                  subtitle: 'View night by night, fix gaps, edit shifts',
+                  showChevron: true,
+                  onTap: () => context.push('/manage/place/$placeId/schedule'),
+                ),
+                AppTile(
+                  leading: const StatusIconCircle(
+                    icon: Icons.groups_outlined,
+                    tone: Tone.accent,
+                  ),
+                  title: 'Members & guards',
+                  subtitle:
+                      '$guardCount guards · order, fixed slots, coordinators',
+                  showChevron: true,
+                  onTap: () => context.push('/manage/place/$placeId/members'),
+                ),
+                AppTile(
+                  leading: const StatusIconCircle(
+                    icon: Icons.loop_outlined,
+                    tone: Tone.accent,
+                  ),
+                  title: 'Slots & rotation',
+                  subtitle: slots.isEmpty
+                      ? 'Add night watch slots'
+                      : '${slots.length} slots (${slots.map(slotLabel).take(2).join(' · ')}${slots.length > 2 ? '…' : ''})',
+                  showChevron: true,
+                  onTap: () => context.push('/manage/place/$placeId/rotation'),
+                ),
+                AppTile(
+                  leading: const StatusIconCircle(
+                    icon: Icons.campaign_outlined,
+                    tone: Tone.accent,
+                  ),
+                  title: 'Post announcement',
+                  subtitle: 'Send a notice to guards of ${place.displayName}',
+                  showChevron: true,
+                  onTap: () =>
+                      context.push('/manage/place/$placeId/announcement'),
+                ),
+              ],
             ),
           ],
         );

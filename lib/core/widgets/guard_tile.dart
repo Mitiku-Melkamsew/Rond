@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../text/name_casing.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_tokens.dart';
+import 'app_tile.dart';
 import 'call_button.dart';
-import 'gap.dart';
-import 'status_chip.dart';
+import 'guard_avatar.dart';
 
-/// A person with a phone number and a Call button. [badge] marks e.g. "from Market" (SHF-8).
+/// A person row built on [AppTile]: pastel avatar, formatted name, phone/subtitle, and [CallButton].
 class GuardTile extends StatelessWidget {
   const GuardTile({
     super.key,
@@ -16,56 +15,39 @@ class GuardTile extends StatelessWidget {
     this.subtitle,
     this.badge,
     this.dormant = false,
+    this.inverse = false,
     this.trailing,
+    this.onTap,
+    this.padding = const EdgeInsets.symmetric(vertical: 6),
   });
+
   final String name;
   final String phone;
   final String? subtitle;
   final String? badge;
   final bool dormant;
+  final bool inverse;
   final Widget? trailing;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
     final formattedName = NameCasing.titleCase(name);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.xs,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      formattedName,
-                      style: context.text.titleMedium?.copyWith(
-                        color: dormant ? context.colors.muted : null,
-                        decoration: dormant ? TextDecoration.lineThrough : null,
-                      ),
-                    ),
-                    if (dormant)
-                      const StatusChip('Unavailable', tone: Tone.neutral),
-                    if (badge != null) StatusChip(badge!, tone: Tone.accent),
-                  ],
-                ),
-                Text(
-                  subtitle == null ? phone : '$phone · $subtitle',
-                  style: context.text.bodyMedium?.copyWith(
-                    color: context.colors.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Gap.sm,
-          trailing ?? CallButton(name: formattedName, phone: phone),
-        ],
-      ),
+    final subText = subtitle == null ? phone : '$phone · $subtitle';
+    return AppTile(
+      padding: padding,
+      onTap: onTap,
+      leading: GuardAvatar(name: formattedName, inverse: inverse),
+      title: formattedName,
+      subtitle: subText,
+      badge: badge,
+      badgeTone: Tone.accent,
+      dormant: dormant,
+      inverse: inverse,
+      trailing:
+          trailing ??
+          CallButton(name: formattedName, phone: phone, inverse: inverse),
     );
   }
 }

@@ -4,24 +4,37 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
 import '../../../../core/time/community_time_format.dart';
 import '../../../../core/time/time_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/gap.dart';
+import '../../../../core/widgets/guard_tile.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/skeleton_card.dart';
+import '../../../auth/domain/entities/permissions.dart';
+import '../../../auth/presentation/blocs/auth_bloc.dart';
+import '../../../auth/presentation/blocs/auth_state.dart';
+import '../../../members/domain/entities/app_user.dart';
 import '../../../sync/presentation/blocs/sync_status_bloc.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
 import '../../../sync/presentation/widgets/sync_chip.dart';
+import '../../domain/entities/night_view.dart';
 import '../../domain/entities/shift.dart';
+import '../../domain/entities/time_range.dart';
+import '../blocs/edit_shift_bloc.dart';
 import '../blocs/schedule_bloc.dart';
 import '../blocs/schedule_event.dart';
 import '../blocs/schedule_state.dart';
+import '../widgets/quick_done_sheet.dart';
+import '../widgets/quick_replace_sheet.dart';
 import '../widgets/shift_card.dart';
 
-/// SHF-1..7: a place's schedule by night. Editing is online only.
+/// SHF-1..7: place schedule timeline with quick guard replacement and Done/Undo sheets.
 class SchedulePage extends StatelessWidget {
   const SchedulePage({super.key, required this.placeId});
   final String placeId;
@@ -37,14 +50,90 @@ class _View extends StatelessWidget {
   const _View({required this.placeId});
   final String placeId;
 
-  void _open(BuildContext context, Shift s) {
-    if (!ensureOnline(context)) return;
-    context.push('/manage/place/$placeId/shift/${s.id}');
+  Future<void> _openQuickSheet(
+    BuildContext context,
+    Shift s, {
+    AppUser? guard,
+    required bool canManage,
+  }) async {
+    final online = context.read<SyncStatusBloc>().state.isOnline;
+    final ended = !s.end.isAfter(DateTime.now().toUtc());
+    if (!canManage || !online || ended || !sl.isRegistered<EditShiftBloc>()) {
+      if (guard != null) {
+        await showModalBottomSheet<void>(
+          context: context,
+          builder: (_) => AppSheet(
+            title: guard.displayName,
+            subtitle: !canManage
+                ? 'Tap phone to call.'
+                : ended
+                ? 'This shift has ended.'
+                : 'Connect to edit or replace guards.',
+            children: [
+              GuardTile(
+                name: guard.displayName,
+                phone: guard.phone,
+                dormant: !guard.isActive,
+              ),
+              if (canManage && online && !ended) ...[
+                Gap.sm,
+                OutlinedButton(
+                  onPressed: () {
+                    final router = GoRouter.of(context);
+                    Navigator.pop(context);
+                    router.push('/manage/place/$placeId/shift/${s.id}');
+                  },
+                  child: const Text('Open full editor'),
+                ),
+              ],
+            ],
+          ),
+        );
+        return;
+      }
+      if (!ensureOnline(context)) return;
+      await context.push('/manage/place/$placeId/shift/${s.id}');
+      return;
+    }
+
+    final outcome = await showQuickReplaceSheet(
+      context,
+      placeId: placeId,
+      shift: s,
+      replacing: guard,
+    );
+    if (outcome != null && context.mounted) {
+      await showQuickDoneSheet(context, outcome);
+    }
+  }
+
+  List<_TimelineEntry> _buildEntries(NightView view) {
+    final entries = <_TimelineEntry>[
+      for (final sv in view.shifts)
+        _TimelineEntry(start: sv.shift.start, shiftView: sv),
+    ];
+    for (final gap in view.uncovered) {
+      final hasMatchingEmptyShift = view.shifts.any(
+        (sv) =>
+            sv.guards.isEmpty &&
+            !sv.shift.start.isAfter(gap.start) &&
+            !sv.shift.end.isBefore(gap.end),
+      );
+      if (!hasMatchingEmptyShift) {
+        entries.add(_TimelineEntry(start: gap.start, gap: gap));
+      }
+    }
+    entries.sort((a, b) => a.start.compareTo(b.start));
+    return entries;
   }
 
   @override
   Widget build(BuildContext context) {
     final time = context.read<CommunityTime>();
+    final auth = context.watch<AuthBloc?>()?.state;
+    final canManage =
+        auth is! Authenticated ||
+        sl<Permissions>().canEditShift(auth.user, placeId);
     return BlocBuilder<ScheduleBloc, ScheduleState>(
       builder: (context, s) {
         if (s.error != null) {
@@ -62,9 +151,14 @@ class _View extends StatelessWidget {
           for (final u in s.upcomingUncovered)
             if (u.night != s.night) u,
         ];
+        final timeline = _buildEntries(view);
+
         return AppPage(
-          title: '${s.place?.displayName ?? ''} schedule',
-          actions: const [SyncChip(), SizedBox(width: 12)],
+          title: s.place?.displayName ?? 'Schedule',
+          actions: const [
+            SyncChip(),
+            SizedBox(width: AppSpacing.md),
+          ],
           children: [
             Row(
               children: [
@@ -75,6 +169,7 @@ class _View extends StatelessWidget {
                 ),
                 Expanded(
                   child: InkWell(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     onTap: () async {
                       final picked = await showDatePicker(
                         context: context,
@@ -99,12 +194,14 @@ class _View extends StatelessWidget {
                           Text(
                             TimeFormatter.day(s.night),
                             textAlign: TextAlign.center,
-                            style: context.text.titleLarge,
+                            style: context.text.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                           const SizedBox(width: 4),
                           Icon(
                             Icons.calendar_today_outlined,
-                            size: 16,
+                            size: 15,
                             color: context.colors.muted,
                           ),
                         ],
@@ -120,26 +217,98 @@ class _View extends StatelessWidget {
               ],
             ),
             const OfflineBanner(),
-            for (final gap in view.uncovered)
-              InfoBanner(
-                'No guard ${time.range(gap.start, gap.end)}',
-                trailing: view.shifts.isEmpty
-                    ? null
-                    : TextButton(
-                        onPressed: () {
-                          final before =
-                              view.shifts
-                                  .where(
-                                    (v) => !v.shift.start.isAfter(gap.start),
-                                  )
-                                  .lastOrNull ??
-                              view.shifts.firstOrNull;
-                          if (before != null) _open(context, before.shift);
-                        },
-                        child: const Text('Fix'),
-                      ),
+            if (view.shifts.isEmpty)
+              SizedBox(
+                height: 220,
+                child: EmptyState(
+                  icon: Icons.calendar_today_outlined,
+                  title: 'No shifts for this night',
+                  message: canManage
+                      ? (s.hasSlots
+                            ? 'Tap Generate next 30 days below to schedule this place.'
+                            : 'Set up slots in Rotation setup, then generate.')
+                      : 'No shifts are scheduled for this night.',
+                ),
+              )
+            else ...[
+              for (final item in timeline)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 56,
+                      child: TimeRailStamp(utc: item.start, time: time),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: item.shiftView != null
+                          ? ShiftCard(
+                              item.shiftView!,
+                              time,
+                              () {
+                                if (canManage) {
+                                  _openQuickSheet(
+                                    context,
+                                    item.shiftView!.shift,
+                                    canManage: canManage,
+                                  );
+                                }
+                              },
+                              showAddGuard: canManage,
+                              onGuardTap: (g) => _openQuickSheet(
+                                context,
+                                item.shiftView!.shift,
+                                guard: g,
+                                canManage: canManage,
+                              ),
+                              onAddGuard: canManage
+                                  ? () => _openQuickSheet(
+                                      context,
+                                      item.shiftView!.shift,
+                                      canManage: canManage,
+                                    )
+                                  : null,
+                            )
+                          : GapTimelineCard(
+                              rangeText: time.range(
+                                item.gap!.start,
+                                item.gap!.end,
+                              ),
+                              onAddGuard: !canManage || view.shifts.isEmpty
+                                  ? null
+                                  : () {
+                                      final before =
+                                          view.shifts
+                                              .where(
+                                                (v) => !v.shift.start.isAfter(
+                                                  item.gap!.start,
+                                                ),
+                                              )
+                                              .lastOrNull ??
+                                          view.shifts.firstOrNull;
+                                      if (before != null) {
+                                        _openQuickSheet(
+                                          context,
+                                          before.shift,
+                                          canManage: canManage,
+                                        );
+                                      }
+                                    },
+                            ),
+                    ),
+                  ],
+                ),
+              Text(
+                canManage
+                    ? 'Tap a guard to call or replace.'
+                    : 'Tap a guard to call.',
+                textAlign: TextAlign.center,
+                style: context.text.bodySmall?.copyWith(
+                  color: context.colors.muted,
+                ),
               ),
-            if (otherGaps.isNotEmpty)
+            ],
+            if (canManage && otherGaps.isNotEmpty)
               AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,6 +330,7 @@ class _View extends StatelessWidget {
                           u.shiftId != null ? 'Edit' : 'View',
                           style: context.text.bodyMedium?.copyWith(
                             color: context.scheme.primary,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         onTap: () {
@@ -177,42 +347,41 @@ class _View extends StatelessWidget {
                   ],
                 ),
               )
-            else if (s.ungeneratedNights > 0 && view.shifts.isNotEmpty)
+            else if (canManage &&
+                s.ungeneratedNights > 0 &&
+                view.shifts.isNotEmpty)
               InfoBanner(
                 '${s.ungeneratedNights} upcoming ${s.ungeneratedNights == 1 ? 'night has' : 'nights have'} no schedule yet.',
                 tone: Tone.accent,
                 icon: Icons.calendar_month_outlined,
               ),
-            if (view.shifts.isEmpty)
-              SizedBox(
-                height: 220,
-                child: EmptyState(
-                  icon: Icons.calendar_today_outlined,
-                  title: 'No shifts for this night',
-                  message: s.hasSlots
-                      ? 'Tap Generate next 30 days below to schedule this place.'
-                      : 'Set up slots in Rotation setup, then generate.',
+            if (canManage) ...[
+              OutlinedButton(
+                onPressed: () =>
+                    context.push('/manage/place/$placeId/rotation'),
+                child: const Text('Rotation setup'),
+              ),
+              OnlineBuilder(
+                builder: (_, online) => FilledButton(
+                  onPressed: online && s.hasSlots
+                      ? () => context.push(
+                          '/manage/place/$placeId/rotation/preview',
+                        )
+                      : null,
+                  child: const Text('Generate next 30 days'),
                 ),
               ),
-            for (final v in view.shifts)
-              ShiftCard(v, time, () => _open(context, v.shift)),
-            OutlinedButton(
-              onPressed: () => context.push('/manage/place/$placeId/rotation'),
-              child: const Text('Rotation setup'),
-            ),
-            OnlineBuilder(
-              builder: (_, online) => FilledButton(
-                onPressed: online && s.hasSlots
-                    ? () => context.push(
-                        '/manage/place/$placeId/rotation/preview',
-                      )
-                    : null,
-                child: const Text('Generate next 30 days'),
-              ),
-            ),
+            ],
           ],
         );
       },
     );
   }
+}
+
+class _TimelineEntry {
+  const _TimelineEntry({required this.start, this.shiftView, this.gap});
+  final DateTime start;
+  final ShiftView? shiftView;
+  final TimeRange? gap;
 }

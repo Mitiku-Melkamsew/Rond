@@ -21,20 +21,25 @@ class InfoBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.md,
+      ),
       decoration: BoxDecoration(
         color: c.container(tone),
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: c.tone(tone)),
       ),
       child: Row(
         children: [
-          Icon(icon, color: c.tone(tone)),
+          Icon(icon, color: c.tone(tone), size: AppSizes.icon),
           Gap.md,
           Expanded(
             child: Text(
               message,
-              style: context.text.bodyMedium?.copyWith(color: c.tone(tone)),
+              style: context.text.bodyMedium?.copyWith(
+                color: c.tone(tone),
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
           ?trailing,

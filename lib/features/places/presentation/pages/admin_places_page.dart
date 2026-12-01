@@ -4,9 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
+import '../../../../core/widgets/app_tile.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/grouped_card.dart';
 import '../../../../core/widgets/skeleton_card.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
@@ -66,45 +67,36 @@ class _AdminPlacesView extends StatelessWidget {
                 title: 'No places yet',
                 message: 'Add the first place.',
               ),
-            ),
-          for (final i in s.items)
-            AppCard(
-              onTap: () => context.push('/manage/place/${i.place.id}'),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+            )
+          else
+            GroupedCard(
+              children: [
+                for (final i in s.items)
+                  AppTile(
+                    onTap: () => context.push('/manage/place/${i.place.id}'),
+                    title: i.place.displayName,
+                    subtitle: i.coordinators.isEmpty
+                        ? 'No coordinator yet'
+                        : 'Coordinator: ${i.coordinators.map((u) => u.displayName).join(', ')}',
+                    subtitleTone: i.coordinators.isEmpty ? Tone.warning : null,
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          i.place.displayName,
-                          style: context.text.titleMedium,
-                        ),
-                        Text(
-                          i.coordinators.isEmpty
-                              ? 'No coordinator yet'
-                              : 'Coordinator: ${i.coordinators.map((u) => u.displayName).join(', ')}',
-                          style: context.text.bodyMedium?.copyWith(
-                            color: i.coordinators.isEmpty
-                                ? context.colors.warning
-                                : context.colors.muted,
+                        StatusChip('${i.slotCount} slots', tone: Tone.neutral),
+                        PlaceActionsMenu(
+                          place: i.place,
+                          onRename: (name) =>
+                              context.read<AdminPlacesBloc>().add(
+                                AdminPlaceRenamed(id: i.place.id, name: name),
+                              ),
+                          onDelete: () => context.read<AdminPlacesBloc>().add(
+                            AdminPlaceDeleted(i.place.id),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  StatusChip('${i.slotCount} slots', tone: Tone.neutral),
-                  PlaceActionsMenu(
-                    place: i.place,
-                    onRename: (name) => context.read<AdminPlacesBloc>().add(
-                      AdminPlaceRenamed(id: i.place.id, name: name),
-                    ),
-                    onDelete: () => context.read<AdminPlacesBloc>().add(
-                      AdminPlaceDeleted(i.place.id),
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
         ],
       );

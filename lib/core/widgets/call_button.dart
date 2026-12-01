@@ -4,11 +4,18 @@ import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_tokens.dart';
 
-/// CAL-1: opens the phone dialer with the number filled in. Works offline.
+/// CAL-1: circular soft-blue call action button (or white circle on blue hero cards).
 class CallButton extends StatelessWidget {
-  const CallButton({super.key, required this.name, required this.phone});
+  const CallButton({
+    super.key,
+    required this.name,
+    required this.phone,
+    this.inverse = false,
+  });
+
   final String name;
   final String phone;
+  final bool inverse;
 
   @override
   Widget build(BuildContext context) {
@@ -16,12 +23,13 @@ class CallButton extends StatelessWidget {
     return IconButton.filled(
       tooltip: 'Call $name',
       style: IconButton.styleFrom(
-        backgroundColor: c.success,
-        foregroundColor: onColor(c.success),
+        backgroundColor: inverse ? Colors.white : c.accentSoft,
+        foregroundColor: c.accent,
         minimumSize: const Size.square(AppSizes.iconButton),
+        shape: const CircleBorder(),
       ),
       onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
-      icon: const Icon(Icons.phone, size: AppSizes.icon),
+      icon: const Icon(Icons.phone_outlined, size: AppSizes.icon),
     );
   }
 }

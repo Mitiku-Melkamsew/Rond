@@ -249,13 +249,14 @@ void main() {
 
       final r1 = await pumpRouted(tester, const SchedulePage(placeId: 'p1'));
       expect(find.text('Edited'), findsOneWidget);
-      expect(find.textContaining('(unavailable)'), findsOneWidget);
+      expect(find.text('Unavailable'), findsOneWidget);
+      expect(find.text('Nobody'), findsNWidgets(2));
       await tester.tap(find.byTooltip('Previous night'));
       await tester.tap(find.byTooltip('Next night'));
       verify(() => sb.add(const ScheduleDaysMoved(-1))).called(1);
       verify(() => sb.add(const ScheduleDaysMoved(1))).called(1);
 
-      await tester.tap(find.text('Fix'));
+      await tester.tap(find.text('Add guard').first);
       await tester.pumpAndSettle();
       expect(find.text('ShiftRoute'), findsOneWidget);
       r1.dispose();

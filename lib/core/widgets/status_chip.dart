@@ -10,20 +10,22 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = context.colors.tone(tone);
+    final c = context.colors;
+    final fg = c.tone(tone);
+    final bg = c.container(tone);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
-        vertical: 2,
+        vertical: 4,
       ),
       decoration: BoxDecoration(
+        color: bg,
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: color),
       ),
       child: Text(
         label,
         style: context.text.bodySmall?.copyWith(
-          color: color,
+          color: fg,
           fontWeight: FontWeight.w600,
         ),
       ),

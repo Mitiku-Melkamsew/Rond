@@ -5,6 +5,7 @@ import '../../../../app/injection.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/gap.dart';
 import '../../../../core/widgets/info_banner.dart';
@@ -76,37 +77,49 @@ class _LoginViewState extends State<_LoginView> {
                       InfoBanner(state.error!, tone: Tone.danger),
                       Gap.lg,
                     ],
-                    AppTextField(
-                      label: AppStrings.phoneNumber,
-                      controller: _phone,
-                      keyboard: TextInputType.phone,
-                    ),
-                    Gap.lg,
-                    AppTextField(
-                      label: AppStrings.password,
-                      controller: _password,
-                      obscure: true,
-                    ),
-                    Gap.lg,
-                    FilledButton(
-                      onPressed: state.submitting || !online
-                          ? null
-                          : () => context.read<LoginBloc>().add(
-                              LoginSubmitted(
-                                phone: _phone.text,
-                                password: _password.text,
-                              ),
-                            ),
-                      child: state.submitting
-                          ? const SizedBox.square(
-                              dimension: AppSizes.icon,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text(AppStrings.login),
+                    AppCard(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          AppTextField(
+                            label: AppStrings.phoneNumber,
+                            controller: _phone,
+                            keyboard: TextInputType.phone,
+                          ),
+                          Gap.md,
+                          AppTextField(
+                            label: AppStrings.password,
+                            controller: _password,
+                            obscure: true,
+                          ),
+                          Gap.lg,
+                          FilledButton(
+                            onPressed: state.submitting || !online
+                                ? null
+                                : () => context.read<LoginBloc>().add(
+                                    LoginSubmitted(
+                                      phone: _phone.text,
+                                      password: _password.text,
+                                    ),
+                                  ),
+                            child: state.submitting
+                                ? const SizedBox.square(
+                                    dimension: AppSizes.icon,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Text(AppStrings.login),
+                          ),
+                        ],
+                      ),
                     ),
                     Gap.lg,
                     Text(
                       AppStrings.accountsCreatedByAdmin,
+                      textAlign: TextAlign.center,
                       style: context.text.bodyMedium?.copyWith(
                         color: context.colors.muted,
                       ),

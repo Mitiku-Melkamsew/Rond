@@ -652,13 +652,13 @@ void main() {
         hasSmartphone: false,
         isActive: false,
       );
-      final night = DateTime.utc(2026, 11, 25);
+      final night = DateTime.utc(2030, 11, 25);
       final sh = Shift(
         id: 'sh1',
         placeId: 'p1',
         nightDate: night,
-        start: DateTime.utc(2026, 11, 25, 19),
-        end: DateTime.utc(2026, 11, 25, 22),
+        start: DateTime.utc(2030, 11, 25, 19),
+        end: DateTime.utc(2030, 11, 25, 22),
         source: ShiftSource.generated,
         guardIds: const ['u1'],
       );
@@ -697,8 +697,8 @@ void main() {
             ],
             uncovered: [
               TimeRange(
-                DateTime.utc(2026, 11, 25, 15),
-                DateTime.utc(2026, 11, 25, 18),
+                DateTime.utc(2030, 11, 25, 15),
+                DateTime.utc(2030, 11, 25, 18),
               ),
             ],
           ),
@@ -706,8 +706,8 @@ void main() {
             UncoveredNotice(
               night: night.add(const Duration(days: 1)),
               range: TimeRange(
-                DateTime.utc(2026, 11, 26, 15),
-                DateTime.utc(2026, 11, 26, 18),
+                DateTime.utc(2030, 11, 26, 15),
+                DateTime.utc(2030, 11, 26, 18),
               ),
               shiftId: 'sh2',
             ),
@@ -783,13 +783,15 @@ void main() {
       }
       r1.dispose();
 
-      // 2. SchedulePage: date picker, Fix, Edit upcoming, View upcoming offline, Generate next 30 days
+      // 2. SchedulePage: date picker, Add guard quick sheet -> Edit times, Edit upcoming, View upcoming offline, Generate next 30 days
       final r2 = await pushPage(tester, const SchedulePage(placeId: 'p1'));
       await tester.tap(find.byIcon(Icons.calendar_today_outlined));
       await tester.pumpAndSettle();
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Fix'));
+      await tester.tap(find.text('Add guard'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit times or delete shift'));
       await tester.pumpAndSettle();
       r2.pop();
       await tester.pumpAndSettle();

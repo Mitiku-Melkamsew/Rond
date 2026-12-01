@@ -7,11 +7,14 @@ class SectionLabel extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: context.text.bodySmall?.copyWith(
-      color: context.colors.muted,
-      fontWeight: FontWeight.w600,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 4),
+    child: Text(
+      text,
+      style: context.text.bodyMedium?.copyWith(
+        color: context.colors.muted,
+        fontWeight: FontWeight.w600,
+      ),
     ),
   );
 }

@@ -9,6 +9,7 @@ import '../../../../core/time/community_time.dart';
 import '../../../../core/time/community_time_format.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/grouped_card.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/skeleton_card.dart';
@@ -26,8 +27,7 @@ import '../blocs/places_state.dart';
 import '../widgets/guard_home_section.dart';
 import '../widgets/place_duty_card.dart';
 
-/// DUT-1: home screen. Guards see their upcoming shifts, today's companions,
-/// and other places on the same watch today, followed by all places on duty now.
+/// DUT-1: home screen. Guards see their hero watch card, Call next, and Other places.
 class PlacesPage extends StatelessWidget {
   const PlacesPage({super.key});
 
@@ -57,6 +57,13 @@ class _PlacesView extends StatelessWidget {
           );
         }
         final home = s.guardHome;
+        final todayPlaceId = home?.todayShift?.shift.placeId;
+        final listedPlaces = [
+          for (final p in s.places)
+            if (p.place.id != todayPlaceId) p,
+        ];
+        final showSectionLabel = home?.todayShift != null;
+
         return AppPage(
           heading: AppStrings.places,
           headingTrailing: Row(
@@ -66,7 +73,10 @@ class _PlacesView extends StatelessWidget {
               IconButton(
                 tooltip: 'Account',
                 onPressed: () => context.push('/account'),
-                icon: const Icon(Icons.account_circle_outlined),
+                icon: Icon(
+                  Icons.account_circle_outlined,
+                  color: context.colors.muted,
+                ),
               ),
             ],
           ),
@@ -83,8 +93,8 @@ class _PlacesView extends StatelessWidget {
               context.read<SyncStatusBloc>().add(const SyncRefreshRequested()),
           children: [
             const _SyncFailedBanner(),
-            if (home != null) GuardHomeSection(home),
-            if (s.places.isEmpty)
+            if (home != null) GuardHomeSection(home, duties: s.places),
+            if (s.places.isEmpty && home?.todayShift == null)
               const SizedBox(
                 height: 320,
                 child: EmptyState(
@@ -93,11 +103,13 @@ class _PlacesView extends StatelessWidget {
                   message: AppStrings.noPlacesHint,
                 ),
               )
-            else ...[
-              if (home != null &&
-                  (home.todayShift != null || home.upcomingShifts.isNotEmpty))
-                const SectionLabel('All places right now'),
-              for (final p in s.places) PlaceDutyCard(p),
+            else if (listedPlaces.isNotEmpty) ...[
+              SectionLabel(
+                showSectionLabel ? 'Other places' : 'All places right now',
+              ),
+              GroupedCard(
+                children: [for (final p in listedPlaces) PlaceDutyRow(p)],
+              ),
             ],
           ],
         );
@@ -119,14 +131,8 @@ class _SyncFailedBanner extends StatelessWidget {
             ? 'no earlier data'
             : 'data from ${time.clock(s.lastSyncedAt!)}';
         return InfoBanner(
-          'Could not sync. Showing $when.',
+          'Could not refresh ($when). Tap Updated above to retry.',
           tone: Tone.danger,
-          trailing: TextButton(
-            onPressed: () => context.read<SyncStatusBloc>().add(
-              const SyncRefreshRequested(),
-            ),
-            child: const Text('Try again'),
-          ),
         );
       },
     );

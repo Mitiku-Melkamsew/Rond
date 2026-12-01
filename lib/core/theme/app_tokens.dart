@@ -4,23 +4,24 @@ abstract final class AppSpacing {
 }
 
 abstract final class AppRadius {
-  static const double sm = 8, md = 12, lg = 16, xl = 20, pill = 999;
+  static const double sm = 8, md = 12, lg = 16, xl = 22, pill = 999;
 }
 
 abstract final class AppSizes {
   static const double minTap =
-      48; // minimum touch target for buttons and fields
-  static const double iconButton = 44;
-  static const double icon = 22;
+      50; // minimum touch target for buttons and fields
+  static const double iconButton = 40;
+  static const double avatar = 40;
+  static const double icon = 20;
   static const double iconLarge = 40;
-  static const double pagePadding = 16;
-  static const double border = 1.5;
+  static const double pagePadding = 20;
+  static const double border = 1.0;
   static const double maxContentWidth = 560;
 }
 
 abstract final class AppFont {
-  static const double display = 40,
-      title = 26,
+  static const double display = 34,
+      title = 28,
       heading = 20,
       bodyLarge = 16,
       body = 14,

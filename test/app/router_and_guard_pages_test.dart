@@ -24,6 +24,7 @@ import 'package:rond/features/alarms/presentation/blocs/alarm_guide_bloc.dart';
 import 'package:rond/features/alarms/presentation/blocs/my_shifts_bloc.dart';
 import 'package:rond/features/alarms/presentation/pages/alarm_guide_page.dart';
 import 'package:rond/features/alarms/presentation/pages/my_shifts_page.dart';
+import 'package:rond/features/alarms/presentation/pages/shift_detail_page.dart';
 import 'package:rond/features/announcements/domain/entities/announcement.dart';
 import 'package:rond/features/announcements/domain/entities/feed_item.dart';
 import 'package:rond/features/announcements/domain/usecases/delete_announcement.dart';
@@ -322,6 +323,7 @@ void main() {
         find.textContaining('Mulugeta Abebe (unavailable)'),
         findsOneWidget,
       );
+      expect(find.byTooltip('Account'), findsOneWidget);
       await tester.tap(find.text('Turn off'));
       verify(
         () => saveAlarm(const AlarmSettingsData(enabled: false)),
@@ -329,10 +331,23 @@ void main() {
       await tester.tap(find.byType(Switch).last);
       verify(() => toggleShift('sh1', on: false)).called(1);
 
+      await tester.pumpWidget(wrap(const ShiftDetailPage(shiftId: 'sh1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Market'), findsOneWidget);
+      expect(find.text('With you'), findsOneWidget);
+      expect(find.text('Mulugeta Abebe'), findsOneWidget);
+      await tester.tap(find.byType(Switch));
+      verify(() => toggleShift('sh1', on: false)).called(1);
+
+      await tester.pumpWidget(wrap(const ShiftDetailPage(shiftId: 'missing')));
+      await tester.pumpAndSettle();
+      expect(find.text('Shift not found'), findsOneWidget);
+
       await tester.pumpWidget(wrap(const NewsPage()));
       await tester.pumpAndSettle();
       expect(find.text('Torch'), findsOneWidget);
       expect(find.text('All places'), findsOneWidget);
+      expect(find.byTooltip('Account'), findsOneWidget);
 
       await tester.pumpWidget(wrap(const AccountPage()));
       await tester.pumpAndSettle();
@@ -359,23 +374,27 @@ void main() {
 
       await tester.pumpWidget(wrap(const AlarmGuidePage()));
       await tester.pumpAndSettle();
+      expect(find.text('Exact alarms'), findsOneWidget);
+      expect(find.text('Notifications'), findsOneWidget);
+      expect(find.text('Battery'), findsOneWidget);
+      expect(find.text('Autostart'), findsOneWidget);
       expect(find.text('Allow exact alarms'), findsOneWidget);
-      expect(find.text('Allow notifications'), findsOneWidget);
-      expect(find.text('Allowed'), findsOneWidget);
-      expect(find.text('Needed'), findsNWidgets(2));
-      await tester.tap(find.text('Allow').first);
+      await tester.tap(find.text('Exact alarms'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Allow').last);
+      await tester.tap(find.text('Notifications'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Open settings'));
+      await tester.tap(find.text('Battery'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Open settings'));
+      await tester.tap(find.text('Autostart'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Test alarm in 1 minute'));
+      expect(find.text('Autostart on your phone'), findsOneWidget);
+      await tester.tap(find.text('Open app settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Send a test alarm'));
       await tester.pumpAndSettle();
       verify(() => alarmPerms.requestExactAlarm()).called(1);
       verify(() => alarmPerms.requestNotifications()).called(1);
-      verify(() => alarmPerms.openBatterySettings()).called(1);
+      verify(() => alarmPerms.openBatterySettings()).called(2);
       verify(() => alarmPerms.ensureForTest()).called(1);
       verify(() => testAlarm()).called(1);
     },

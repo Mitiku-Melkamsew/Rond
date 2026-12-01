@@ -11,7 +11,9 @@ import '../../../../core/time/community_time.dart';
 import '../../../../core/time/community_time_format.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/grouped_card.dart';
 import '../../../../core/widgets/guard_tile.dart';
 import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/skeleton_card.dart';
@@ -85,6 +87,10 @@ class _PlaceDetailView extends StatelessWidget {
             ? null
             : 'from ${NameCasing.titleCase(g.fromPlace!)}',
         dormant: !g.user.isActive,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
       );
 
       return AppPage(
@@ -93,7 +99,7 @@ class _PlaceDetailView extends StatelessWidget {
           if (canManage)
             TextButton.icon(
               onPressed: () => context.push('/manage/place/$placeId'),
-              icon: const Icon(Icons.tune),
+              icon: const Icon(Icons.tune, size: 18),
               label: const Text('Manage'),
             ),
           const SyncChip(),
@@ -103,32 +109,46 @@ class _PlaceDetailView extends StatelessWidget {
             context.read<SyncStatusBloc>().add(const SyncRefreshRequested()),
         children: [
           const SectionLabel(AppStrings.onDutyNow),
-          AppCard(
-            child: duty.onDuty.isEmpty
-                ? Text(
+          if (duty.onDuty.isEmpty)
+            AppCard(
+              child: Row(
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: duty.offDuty
+                          ? context.colors.muted
+                          : context.colors.danger,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Text(
                     duty.offDuty ? 'Off duty' : AppStrings.noGuardOnDuty,
                     style: context.text.titleMedium?.copyWith(
                       color: duty.offDuty
                           ? context.colors.muted
                           : context.colors.danger,
                     ),
-                  )
-                : Column(children: [for (final g in duty.onDuty) tile(g)]),
-          ),
-          if (duty.nextShift != null) ...[
-            SectionLabel(
-              '${AppStrings.nextShift} · ${time.range(duty.nextShift!.start, duty.nextShift!.end)}',
-            ),
-            AppCard(
-              child: Column(
-                children: [
-                  for (final g in duty.nextGuards) tile(g, withTime: false),
+                  ),
                 ],
               ),
+            )
+          else
+            GroupedCard(children: [for (final g in duty.onDuty) tile(g)]),
+          if (duty.nextShift != null) ...[
+            SectionLabel(
+              'Call next · ${time.range(duty.nextShift!.start, duty.nextShift!.end)}',
+            ),
+            GroupedCard(
+              children: [
+                for (final g in duty.nextGuards) tile(g, withTime: false),
+              ],
             ),
             if (duty.nextGuards.isNotEmpty)
               OutlinedButton.icon(
-                icon: const Icon(Icons.phone),
+                icon: const Icon(Icons.phone_outlined),
                 label: const Text(AppStrings.callNextShift),
                 onPressed: () => _showNextGuards(context, duty, tile),
               ),
@@ -141,6 +161,7 @@ class _PlaceDetailView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(a.title, style: context.text.titleMedium),
+                    const SizedBox(height: AppSpacing.xs),
                     Text(
                       a.body,
                       style: context.text.bodyMedium?.copyWith(
@@ -164,20 +185,10 @@ class _PlaceDetailView extends StatelessWidget {
     final time = context.read<CommunityTime>();
     showModalBottomSheet<void>(
       context: context,
-      builder: (_) => Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              '${AppStrings.nextShift} · ${time.range(duty.nextShift!.start, duty.nextShift!.end)}',
-              style: context.text.titleLarge,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            for (final g in duty.nextGuards) tile(g, withTime: false),
-          ],
-        ),
+      builder: (_) => AppSheet(
+        title: AppStrings.nextShift,
+        subtitle: time.range(duty.nextShift!.start, duty.nextShift!.end),
+        children: [for (final g in duty.nextGuards) tile(g, withTime: false)],
       ),
     );
   }

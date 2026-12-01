@@ -4,9 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
+import '../../../../core/widgets/app_tile.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
+import '../../../../core/widgets/grouped_card.dart';
+import '../../../../core/widgets/guard_avatar.dart';
 import '../../../../core/widgets/prompt_dialog.dart';
 import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/skeleton_card.dart';
@@ -50,7 +54,10 @@ class _AccountView extends StatelessWidget {
       if (s.loading) {
         return const AppPage(
           title: 'Account',
-          actions: [SyncChip(), SizedBox(width: 12)],
+          actions: [
+            SyncChip(),
+            SizedBox(width: AppSpacing.md),
+          ],
           children: [SkeletonList()],
         );
       }
@@ -62,67 +69,61 @@ class _AccountView extends StatelessWidget {
           : 10;
       return AppPage(
         title: 'Account',
-        actions: const [SyncChip(), SizedBox(width: 12)],
+        actions: const [
+          SyncChip(),
+          SizedBox(width: AppSpacing.md),
+        ],
         children: [
           AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(data.user.displayName, style: context.text.titleLarge),
-                Text(
-                  data.user.phone,
-                  style: context.text.bodyMedium?.copyWith(
-                    color: context.colors.muted,
-                  ),
-                ),
-              ],
+            padding: EdgeInsets.zero,
+            child: AppTile(
+              leading: GuardAvatar(name: data.user.displayName, size: 48),
+              title: data.user.displayName,
+              subtitle: data.user.phone,
             ),
           ),
           const SectionLabel('Alarms'),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                SwitchListTile(
-                  title: const Text('Alarms on'),
+          GroupedCard(
+            children: [
+              AppTile(
+                title: 'Alarms on',
+                trailing: Switch(
                   value: alarm.enabled,
                   onChanged: (v) =>
                       context.read<AccountBloc>().add(AccountAlarmsToggled(v)),
                 ),
-                ListTile(
-                  title: const Text('Ring before my shift'),
-                  trailing: DropdownButton<int>(
-                    value: lead,
-                    items: [
-                      for (final m in [5, 10, 15, 30, 45, 60])
-                        DropdownMenuItem(value: m, child: Text('$m min')),
-                    ],
-                    onChanged: (m) {
-                      if (m != null) {
-                        context.read<AccountBloc>().add(
-                          AccountLeadMinutesChanged(m),
-                        );
-                      }
-                    },
-                  ),
+              ),
+              AppTile(
+                title: 'Ring before my shift',
+                trailing: DropdownButton<int>(
+                  value: lead,
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    for (final m in [5, 10, 15, 30, 45, 60])
+                      DropdownMenuItem(value: m, child: Text('$m min')),
+                  ],
+                  onChanged: (m) {
+                    if (m != null) {
+                      context.read<AccountBloc>().add(
+                        AccountLeadMinutesChanged(m),
+                      );
+                    }
+                  },
                 ),
-                ListTile(
-                  title: const Text('Alarm setup guide'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/alarm-guide'),
-                ),
-              ],
-            ),
+              ),
+              AppTile(
+                title: 'Alarm setup guide',
+                showChevron: true,
+                onTap: () => context.push('/alarm-guide'),
+              ),
+            ],
           ),
           OutlinedButton(
             onPressed: s.busy ? null : () => _changePassword(context),
             child: const Text('Change password'),
           ),
-          OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: context.colors.danger,
-              side: BorderSide(color: context.colors.danger),
-            ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: context.colors.danger),
             onPressed: () => _logout(context),
             child: const Text('Log out'),
           ),

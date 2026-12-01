@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
+import '../../../../core/widgets/guard_avatar.dart';
 import '../../../../core/widgets/skeleton_card.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../../auth/domain/entities/permissions.dart';
@@ -103,6 +104,8 @@ class _MembersView extends StatelessWidget {
                 return AppCard(
                   child: Row(
                     children: [
+                      GuardAvatar(name: item.user.displayName),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

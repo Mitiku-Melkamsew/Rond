@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../core/util/stream_listenable.dart';
 import '../features/alarms/presentation/pages/alarm_guide_page.dart';
 import '../features/alarms/presentation/pages/my_shifts_page.dart';
+import '../features/alarms/presentation/pages/shift_detail_page.dart';
 import '../features/announcements/domain/entities/announcement.dart';
 import '../features/announcements/presentation/pages/new_announcement_page.dart';
 import '../features/announcements/presentation/pages/news_page.dart';
@@ -96,6 +97,13 @@ GoRouter buildRouter(
             GoRoute(
               path: '/my-shifts',
               builder: (_, _) => const MyShiftsPage(),
+              routes: [
+                GoRoute(
+                  path: ':shiftId',
+                  builder: (_, s) =>
+                      ShiftDetailPage(shiftId: s.pathParameters['shiftId']!),
+                ),
+              ],
             ),
           ],
         ),

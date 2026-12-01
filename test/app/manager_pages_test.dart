@@ -778,7 +778,7 @@ void main() {
 
       await tester.pumpWidget(wrap(const SchedulePage(placeId: 'p1')));
       await tester.pumpAndSettle();
-      expect(find.text('Market schedule'), findsOneWidget);
+      expect(find.text('Market'), findsOneWidget);
       expect(find.text('1 uncovered period in next 30 days'), findsOneWidget);
 
       await tester.pumpWidget(

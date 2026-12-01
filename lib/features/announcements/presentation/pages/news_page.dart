@@ -12,6 +12,7 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/gap.dart';
 import '../../../../core/widgets/skeleton_card.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
@@ -57,6 +58,14 @@ class _NewsView extends StatelessWidget {
       final time = context.read<CommunityTime>();
       return AppPage(
         heading: AppStrings.announcements,
+        headingTrailing: IconButton(
+          tooltip: 'Account',
+          onPressed: () => context.push('/account'),
+          icon: Icon(
+            Icons.account_circle_outlined,
+            color: context.colors.muted,
+          ),
+        ),
         children: [
           if (s.items.isEmpty)
             const SizedBox(
@@ -101,12 +110,14 @@ class _NewsView extends StatelessWidget {
                         ),
                     ],
                   ),
+                  Gap.xs,
                   Text(
                     item.announcement.body,
                     style: context.text.bodyMedium?.copyWith(
                       color: context.colors.muted,
                     ),
                   ),
+                  Gap.sm,
                   Text(
                     '${time.day(item.announcement.createdAt)}, ${time.clock(item.announcement.createdAt)}',
                     style: context.text.bodySmall?.copyWith(

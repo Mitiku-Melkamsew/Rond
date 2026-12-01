@@ -5,13 +5,62 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/text/name_casing.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
 import '../../../../core/time/community_time_format.dart';
 import '../../../../core/widgets/app_card.dart';
-import '../../../../core/widgets/gap.dart';
+import '../../../../core/widgets/app_tile.dart';
+import '../../../../core/widgets/call_button.dart';
+import '../../../../core/widgets/guard_avatar.dart';
 import '../../../../core/widgets/guard_tile.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../domain/entities/place_duty.dart';
+
+/// Compact place row inside a grouped list on the Places home screen, matching the clean mockup.
+class PlaceDutyRow extends StatelessWidget {
+  const PlaceDutyRow(this.duty, {super.key});
+  final PlaceDuty duty;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    if (duty.onDuty.isNotEmpty) {
+      final first = duty.onDuty.first;
+      final extra = duty.onDuty.length - 1;
+      final title = extra > 0
+          ? '${first.user.displayName} +$extra'
+          : first.user.displayName;
+      return AppTile(
+        onTap: () => context.push('/places/${duty.place.id}'),
+        leading: GuardAvatar(name: first.user.displayName),
+        title: title,
+        subtitle: '${duty.place.displayName} · on duty now',
+        dormant: !first.user.isActive,
+        trailing: CallButton(
+          name: first.user.displayName,
+          phone: first.user.phone,
+        ),
+      );
+    }
+
+    final dotColor = duty.offDuty ? c.muted : c.danger;
+    return AppTile(
+      onTap: () => context.push('/places/${duty.place.id}'),
+      leading: SizedBox(
+        width: AppSizes.avatar,
+        child: Center(
+          child: Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+          ),
+        ),
+      ),
+      title: duty.place.displayName,
+      subtitle: duty.offDuty ? 'Off duty' : 'Nobody on duty',
+    );
+  }
+}
 
 class PlaceDutyCard extends StatelessWidget {
   const PlaceDutyCard(this.duty, {super.key});
@@ -22,7 +71,7 @@ class PlaceDutyCard extends StatelessWidget {
     final time = context.read<CommunityTime>();
     final covered = duty.onDuty.isNotEmpty;
     return AppCard(
-      onTap: () => context.go('/places/${duty.place.id}'),
+      onTap: () => context.push('/places/${duty.place.id}'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -45,7 +94,7 @@ class PlaceDutyCard extends StatelessWidget {
               ),
             ],
           ),
-          Gap.sm,
+          const SizedBox(height: AppSpacing.sm),
           if (covered)
             for (final g in duty.onDuty)
               GuardTile(

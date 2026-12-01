@@ -7,6 +7,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/app_tile.dart';
+import '../../../../core/widgets/grouped_card.dart';
+import '../../../../core/widgets/guard_avatar.dart';
 import '../../../../core/widgets/skeleton_card.dart';
 import '../blocs/add_guard_bloc.dart';
 import '../blocs/add_guard_event.dart';
@@ -53,45 +56,36 @@ class _AddGuardView extends StatelessWidget {
               ),
               AppTextField(
                 label: 'Search by name or number',
+                asSearch: true,
                 onChanged: (v) =>
                     context.read<AddGuardBloc>().add(AddGuardQueryChanged(v)),
               ),
               if (rows.isEmpty)
-                Text(
-                  'Nobody found.',
-                  style: context.text.bodyMedium?.copyWith(
-                    color: context.colors.muted,
-                  ),
-                ),
-              for (final row in rows)
                 AppCard(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              row.user.displayName,
-                              style: context.text.titleMedium,
-                            ),
-                            Text(
-                              row.homePlace.isEmpty
-                                  ? row.user.phone
-                                  : '${row.homePlace} · ${row.user.phone}',
-                              style: context.text.bodyMedium?.copyWith(
-                                color: context.colors.muted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => context.pop(row.user.id),
-                        child: const Text('Add'),
-                      ),
-                    ],
+                  child: Text(
+                    'Nobody found.',
+                    style: context.text.bodyMedium?.copyWith(
+                      color: context.colors.muted,
+                    ),
                   ),
+                )
+              else
+                GroupedCard(
+                  children: [
+                    for (final row in rows)
+                      AppTile(
+                        leading: GuardAvatar(name: row.user.displayName),
+                        title: row.user.displayName,
+                        subtitle: row.homePlace.isEmpty
+                            ? row.user.phone
+                            : '${row.homePlace} · ${row.user.phone}',
+                        trailing: TextButton(
+                          onPressed: () => context.pop(row.user.id),
+                          child: const Text('Add'),
+                        ),
+                        onTap: () => context.pop(row.user.id),
+                      ),
+                  ],
                 ),
               Text(
                 'The guard sees this shift in My shifts and gets the alarm.',

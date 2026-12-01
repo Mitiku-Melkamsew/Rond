@@ -7,31 +7,55 @@ enum Tone { accent, success, warning, danger, neutral }
 
 /// Picks readable text for any background color automatically.
 Color onColor(Color c) =>
-    c.computeLuminance() > 0.45 ? const Color(0xFF111111) : Colors.white;
+    c.computeLuminance() > 0.45 ? AppPalette.textPrimary : Colors.white;
 
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
     required this.accent,
+    required this.accentSoft,
     required this.success,
+    required this.successSoft,
     required this.warning,
+    required this.warningSoft,
     required this.danger,
+    required this.dangerSoft,
+    required this.dangerBorder,
     required this.muted,
     required this.outline,
     required this.surface,
+    required this.surfaceSubtle,
   });
 
   factory AppColors.fromPalette() => const AppColors(
     accent: AppPalette.primary,
+    accentSoft: AppPalette.primarySoft,
     success: AppPalette.success,
+    successSoft: AppPalette.successSoft,
     warning: AppPalette.warning,
+    warningSoft: AppPalette.warningSoft,
     danger: AppPalette.danger,
+    dangerSoft: AppPalette.dangerSoft,
+    dangerBorder: AppPalette.dangerBorder,
     muted: AppPalette.textMuted,
     outline: AppPalette.outline,
     surface: AppPalette.surface,
+    surfaceSubtle: AppPalette.surfaceSubtle,
   );
 
-  final Color accent, success, warning, danger, muted, outline, surface;
+  final Color accent,
+      accentSoft,
+      success,
+      successSoft,
+      warning,
+      warningSoft,
+      danger,
+      dangerSoft,
+      dangerBorder,
+      muted,
+      outline,
+      surface,
+      surfaceSubtle;
 
   Color tone(Tone t) => switch (t) {
     Tone.accent => accent,
@@ -41,8 +65,22 @@ class AppColors extends ThemeExtension<AppColors> {
     Tone.neutral => muted,
   };
 
-  /// Soft background tinted with the tone color (banners, highlights).
-  Color container(Tone t) => Color.alphaBlend(tone(t).withAlpha(46), surface);
+  /// Soft pastel background container for status chips, banners, and status icons.
+  Color container(Tone t) => switch (t) {
+    Tone.accent => accentSoft,
+    Tone.success => successSoft,
+    Tone.warning => warningSoft,
+    Tone.danger => dangerSoft,
+    Tone.neutral => surfaceSubtle,
+  };
+
+  (Color bg, Color fg) avatarTone(String seed) {
+    var hash = 0;
+    for (final code in seed.trim().toLowerCase().codeUnits) {
+      hash = (hash * 31 + code) & 0x7FFFFFFF;
+    }
+    return AppPalette.avatarTones[hash % AppPalette.avatarTones.length];
+  }
 
   @override
   AppColors copyWith() => this;

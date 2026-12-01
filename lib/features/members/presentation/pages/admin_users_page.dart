@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
+import '../../../../core/widgets/guard_avatar.dart';
 import '../../../../core/widgets/prompt_dialog.dart';
 import '../../../../core/widgets/skeleton_card.dart';
 import '../../../../core/widgets/status_chip.dart';
@@ -72,6 +73,7 @@ class _AdminUsersView extends StatelessWidget {
           const OfflineBanner(),
           AppTextField(
             label: 'Search by name or phone',
+            asSearch: true,
             onChanged: (v) =>
                 context.read<AdminUsersBloc>().add(AdminUsersQueryChanged(v)),
           ),
@@ -110,6 +112,8 @@ class _AdminUsersView extends StatelessWidget {
               onTap: () => _editUser(context, i.user),
               child: Row(
                 children: [
+                  GuardAvatar(name: i.user.displayName),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

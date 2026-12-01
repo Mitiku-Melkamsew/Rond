@@ -13,7 +13,10 @@ class AppTextField extends StatefulWidget {
     this.onChanged,
     this.hint,
     this.helper,
+    this.prefixIcon,
+    this.asSearch = false,
   });
+
   final String label;
   final TextEditingController? controller;
   final bool obscure;
@@ -24,6 +27,8 @@ class AppTextField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final String? hint;
   final String? helper;
+  final IconData? prefixIcon;
+  final bool asSearch;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -44,9 +49,12 @@ class _AppTextFieldState extends State<AppTextField> {
       minLines: widget.minLines,
       onChanged: widget.onChanged,
       decoration: InputDecoration(
-        labelText: widget.label,
-        hintText: widget.hint,
+        labelText: widget.asSearch ? null : widget.label,
+        hintText: widget.asSearch ? widget.label : widget.hint,
         helperText: widget.helper,
+        prefixIcon: widget.prefixIcon != null
+            ? Icon(widget.prefixIcon)
+            : (widget.asSearch ? const Icon(Icons.search) : null),
         suffixIcon: widget.obscure
             ? IconButton(
                 tooltip: _revealed ? 'Hide password' : 'Show password',

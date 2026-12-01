@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/app_tile.dart';
+import '../../../../core/widgets/grouped_card.dart';
+import '../../../../core/widgets/guard_avatar.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/skeleton_card.dart';
 import '../../../auth/domain/entities/permissions.dart';
@@ -66,6 +68,7 @@ class _AddMemberView extends StatelessWidget {
             if (s.error != null) InfoBanner(s.error!, tone: Tone.danger),
             AppTextField(
               label: 'Search users',
+              asSearch: true,
               onChanged: (v) =>
                   context.read<AddMemberBloc>().add(AddMemberSearchChanged(v)),
             ),
@@ -75,36 +78,26 @@ class _AddMemberView extends StatelessWidget {
                 style: context.text.bodyMedium?.copyWith(
                   color: context.colors.muted,
                 ),
-              ),
-            for (final u in shown)
-              AppCard(
-                onTap: () => context.read<AddMemberBloc>().add(
-                  AddMemberUserToggled(u.id),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(u.displayName, style: context.text.titleMedium),
-                          Text(
-                            u.phone,
-                            style: context.text.bodyMedium?.copyWith(
-                              color: context.colors.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Checkbox(
-                      value: s.selectedIds.contains(u.id),
-                      onChanged: (_) => context.read<AddMemberBloc>().add(
+              )
+            else
+              GroupedCard(
+                children: [
+                  for (final u in shown)
+                    AppTile(
+                      onTap: () => context.read<AddMemberBloc>().add(
                         AddMemberUserToggled(u.id),
                       ),
+                      leading: GuardAvatar(name: u.displayName),
+                      title: u.displayName,
+                      subtitle: u.phone,
+                      trailing: Checkbox(
+                        value: s.selectedIds.contains(u.id),
+                        onChanged: (_) => context.read<AddMemberBloc>().add(
+                          AddMemberUserToggled(u.id),
+                        ),
+                      ),
                     ),
-                  ],
-                ),
+                ],
               ),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
