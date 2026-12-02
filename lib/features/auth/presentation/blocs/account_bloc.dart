@@ -15,6 +15,8 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
     on<AccountStarted>(_onStarted);
     on<AccountAlarmsToggled>(_onAlarmsToggled);
     on<AccountLeadMinutesChanged>(_onLeadMinutesChanged);
+    on<AccountEthiopianClockToggled>(_onEthiopianClockToggled);
+    on<AccountEthiopianCalendarToggled>(_onEthiopianCalendarToggled);
     on<AccountPasswordSubmitted>(_onPasswordSubmitted);
     on<AccountFeedbackCleared>(_onFeedbackCleared);
   }
@@ -46,6 +48,26 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
     final alarm = state.data?.alarm;
     if (alarm == null) return;
     await _saveAlarmSettings(alarm.copyWith(leadMinutes: event.minutes));
+  }
+
+  Future<void> _onEthiopianClockToggled(
+    AccountEthiopianClockToggled event,
+    Emitter<AccountState> emit,
+  ) async {
+    final alarm = state.data?.alarm;
+    if (alarm == null) return;
+    await _saveAlarmSettings(alarm.copyWith(useEthiopianClock: event.enabled));
+  }
+
+  Future<void> _onEthiopianCalendarToggled(
+    AccountEthiopianCalendarToggled event,
+    Emitter<AccountState> emit,
+  ) async {
+    final alarm = state.data?.alarm;
+    if (alarm == null) return;
+    await _saveAlarmSettings(
+      alarm.copyWith(useEthiopianCalendar: event.enabled),
+    );
   }
 
   Future<void> _onPasswordSubmitted(

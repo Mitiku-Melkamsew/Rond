@@ -79,12 +79,7 @@ class SnapshotPayload {
   }
 
   static PlacesCompanion _place(Map<String, dynamic> r) =>
-      PlacesCompanion.insert(
-        id: r['id'] as String,
-        name: r['name'] as String,
-        guardsPerSlot: r['guards_per_slot'] as int,
-        rotationAnchorDate: r['rotation_anchor_date'] as String,
-      );
+      PlacesCompanion.insert(id: r['id'] as String, name: r['name'] as String);
 
   static PlaceSlotsCompanion _slot(Map<String, dynamic> r) =>
       PlaceSlotsCompanion.insert(
@@ -112,7 +107,6 @@ class SnapshotPayload {
         id: r['id'] as String,
         placeId: r['place_id'] as String,
         slotId: Value(r['slot_id'] as String?),
-        nightDate: Value(r['night_date'] as String?),
         startAt: _ts(r['start_at']),
         endAt: _ts(r['end_at']),
         source: r['source'] as String,

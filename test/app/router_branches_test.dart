@@ -71,22 +71,21 @@ import 'package:rond/features/places/domain/usecases/watch_place_admin_items.dar
 import 'package:rond/features/places/domain/usecases/watch_place_detail.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_duties.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_slots.dart';
-import 'package:rond/features/places/presentation/blocs/admin_places_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/place_detail_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/place_form_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/places_bloc.dart';
 import 'package:rond/features/schedule/domain/entities/night_view.dart';
 import 'package:rond/features/schedule/domain/entities/rotation_preview.dart';
-import 'package:rond/features/schedule/domain/entities/schedule_data.dart';
 import 'package:rond/features/schedule/domain/entities/time_range.dart';
 import 'package:rond/features/schedule/domain/usecases/save_rotation_lineup.dart';
-import 'package:rond/features/schedule/domain/usecases/watch_guard_picker.dart';
 import 'package:rond/features/schedule/domain/usecases/watch_schedule_data.dart';
-import 'package:rond/features/schedule/presentation/blocs/add_guard_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/edit_shift_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/edit_shift_event.dart';
 import 'package:rond/features/schedule/presentation/blocs/edit_shift_state.dart';
+import 'package:rond/features/schedule/presentation/blocs/night_editor_bloc.dart';
+import 'package:rond/features/schedule/presentation/blocs/night_editor_event.dart';
+import 'package:rond/features/schedule/presentation/blocs/night_editor_state.dart';
 import 'package:rond/features/schedule/presentation/blocs/rotation_preview_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/rotation_preview_event.dart';
 import 'package:rond/features/schedule/presentation/blocs/rotation_preview_state.dart';
@@ -94,6 +93,7 @@ import 'package:rond/features/schedule/presentation/blocs/rotation_setup_bloc.da
 import 'package:rond/features/schedule/presentation/blocs/schedule_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/schedule_event.dart';
 import 'package:rond/features/schedule/presentation/blocs/schedule_state.dart';
+import 'package:rond/features/schedule/presentation/pages/night_editor_page.dart';
 import 'package:rond/features/settings/domain/usecases/set_time_zone.dart';
 import 'package:rond/features/settings/domain/usecases/watch_time_zone.dart';
 import 'package:rond/features/settings/presentation/blocs/manage_dashboard_bloc.dart';
@@ -123,6 +123,9 @@ class _MockEditShiftBloc extends MockBloc<EditShiftEvent, EditShiftState>
 class _MockPreviewBloc
     extends MockBloc<RotationPreviewEvent, RotationPreviewState>
     implements RotationPreviewBloc {}
+
+class _MockNightEditorBloc extends MockBloc<NightEditorEvent, NightEditorState>
+    implements NightEditorBloc {}
 
 class _MockWatchDuties extends Mock implements WatchPlaceDuties {}
 
@@ -169,8 +172,6 @@ class _MockWatchMembers extends Mock implements WatchMembers {}
 class _MockWatchAddable extends Mock implements WatchAddableUsers {}
 
 class _MockWatchSched extends Mock implements WatchScheduleData {}
-
-class _MockWatchPicker extends Mock implements WatchGuardPicker {}
 
 class _MockCreatePlace extends Mock implements CreatePlace {}
 
@@ -290,16 +291,9 @@ void main() {
       final watchSummary = _MockWatchSummary();
       when(() => watchSummary(any())).thenAnswer((_) => Stream.value(null));
       final watchPlace = _MockWatchPlace();
-      when(() => watchPlace(any())).thenAnswer(
-        (_) => Stream.value(
-          Place(
-            id: 'p1',
-            name: 'Market',
-            guardsPerSlot: 1,
-            rotationAnchorDate: DateTime.utc(2026, 11, 1),
-          ),
-        ),
-      );
+      when(
+        () => watchPlace(any()),
+      ).thenAnswer((_) => Stream.value(Place(id: 'p1', name: 'Market')));
       final watchSlots = _MockWatchSlots();
       when(() => watchSlots(any())).thenAnswer((_) => Stream.value(const []));
       final watchMembers = _MockWatchMembers();
@@ -310,10 +304,6 @@ void main() {
       when(() => watchAddable(any())).thenAnswer((_) => Stream.value(const []));
       final watchSched = _MockWatchSched();
       when(() => watchSched(any())).thenAnswer((_) => Stream.value(null));
-      final watchPicker = _MockWatchPicker();
-      when(
-        () => watchPicker(any()),
-      ).thenAnswer((_) => Stream.value(const GuardPickerData([], [])));
       final schedBloc = _MockScheduleBloc();
       when(
         () => schedBloc.state,
@@ -368,15 +358,8 @@ void main() {
             _MockDeletePlace(),
           ),
         )
-        ..registerFactory<AdminPlacesBloc>(
-          () => AdminPlacesBloc(
-            watchPlaceAdmin,
-            _MockUpdatePlace(),
-            _MockDeletePlace(),
-          ),
-        )
         ..registerFactory<PlaceFormBloc>(
-          () => PlaceFormBloc(_MockCreatePlace(), nights, clock),
+          () => PlaceFormBloc(_MockCreatePlace()),
         )
         ..registerFactory<AdminUsersBloc>(
           () =>
@@ -409,7 +392,6 @@ void main() {
         )
         ..registerFactory<ScheduleBloc>(() => schedBloc)
         ..registerFactory<EditShiftBloc>(() => editShiftBloc)
-        ..registerFactory<AddGuardBloc>(() => AddGuardBloc(watchPicker))
         ..registerFactory<RotationSetupBloc>(
           () => RotationSetupBloc(
             watchPlace,
@@ -424,7 +406,17 @@ void main() {
             clock,
           ),
         )
-        ..registerFactory<RotationPreviewBloc>(() => previewBloc);
+        ..registerFactory<RotationPreviewBloc>(() => previewBloc)
+        ..registerFactoryParam<NightEditorBloc, String, DateTime>((
+          placeId,
+          night,
+        ) {
+          final b = _MockNightEditorBloc();
+          when(
+            () => b.state,
+          ).thenReturn(NightEditorState(placeId: placeId, night: night));
+          return b;
+        });
 
       final router = buildRouter(authBloc);
       await tester.pumpWidget(
@@ -445,11 +437,15 @@ void main() {
       await tester.pump();
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-      // Coordinator is redirected from GA-only routes to /places.
+      // Coordinator is redirected from GA-only routes and uncoordinated places to /places.
       when(() => authBloc.state).thenReturn(const Authenticated(coord));
       authCtrl.add(const Authenticated(coord));
       await tester.pumpAndSettle();
       router.go('/manage/users');
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.places), findsWidgets);
+
+      router.go('/manage/place/p2');
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.places), findsWidgets);
 
@@ -472,13 +468,10 @@ void main() {
         '/announcement/edit',
         '/manage/place/p1',
         '/manage/place/p1/schedule',
-        '/manage/place/p1/shift/sh1',
-        '/manage/place/p1/add-guard',
         '/manage/place/p1/members',
         '/manage/place/p1/members/add',
         '/manage/place/p1/rotation',
         '/manage/place/p1/announcement',
-        '/manage/places',
         '/manage/places/add',
         '/manage/users',
         '/manage/users/add',
@@ -489,9 +482,27 @@ void main() {
       }
       router.go('/manage/place/p1/rotation/preview', extra: const {'u1': 0});
       await tester.pump();
+      router.go('/manage/place/p1/night?date=2026-12-02');
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<NightEditorPage>(find.byType(NightEditorPage)).night,
+        DateTime.utc(2026, 12, 2),
+      );
 
       router.dispose();
       await sl.reset();
     },
   );
+
+  test('parseNightRouteDate preserves calendar date across timezones', () {
+    expect(parseNightRouteDate('2026-12-02'), DateTime.utc(2026, 12, 2));
+    expect(
+      parseNightRouteDate('2026-12-02T00:00:00Z'),
+      DateTime.utc(2026, 12, 2),
+    );
+    expect(
+      parseNightRouteDate(null, DateTime(2026, 12, 2, 1, 30)),
+      DateTime.utc(2026, 12, 2),
+    );
+  });
 }

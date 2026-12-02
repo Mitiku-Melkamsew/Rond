@@ -1,4 +1,4 @@
-import 'package:flutter_test/flutter_test.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:rond/core/result/failure.dart';
 import 'package:rond/core/result/result.dart';
@@ -131,7 +131,6 @@ void main() {
           id: 'sh1',
           placeId: 'p1',
           slotId: 's1',
-          nightDate: tonight,
           start: time.instantFor(
             nightDate: tonight,
             timeOfDay: const Duration(hours: 21),

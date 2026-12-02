@@ -118,6 +118,31 @@ class _AccountView extends StatelessWidget {
               ),
             ],
           ),
+          const SectionLabel('Time & calendar'),
+          GroupedCard(
+            children: [
+              AppTile(
+                title: 'Ethiopian clock',
+                subtitle: 'Show Ethiopian hours (e.g. 9:00 Night for 3:00 AM)',
+                trailing: Switch(
+                  value: alarm.useEthiopianClock,
+                  onChanged: (v) => context.read<AccountBloc>().add(
+                    AccountEthiopianClockToggled(v),
+                  ),
+                ),
+              ),
+              AppTile(
+                title: 'Ethiopian calendar',
+                subtitle: 'Show 13-month Ethiopian dates (Meskerem–Pagume)',
+                trailing: Switch(
+                  value: alarm.useEthiopianCalendar,
+                  onChanged: (v) => context.read<AccountBloc>().add(
+                    AccountEthiopianCalendarToggled(v),
+                  ),
+                ),
+              ),
+            ],
+          ),
           OutlinedButton(
             onPressed: s.busy ? null : () => _changePassword(context),
             child: const Text('Change password'),

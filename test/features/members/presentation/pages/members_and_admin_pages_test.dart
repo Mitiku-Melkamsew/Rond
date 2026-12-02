@@ -258,12 +258,12 @@ void main() {
       ).clearSnackBars();
       await tester.pumpAndSettle();
 
-      // Set fixed slot sheet
+      // Set fixed shift sheet
       await tester.tap(find.byType(PopupMenuButton<String>).first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Set fixed slot'));
+      await tester.tap(find.text('Set fixed shift'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Rotating (moves one slot each night)'));
+      await tester.tap(find.text('Rotating (moves one shift each night)'));
       await tester.pumpAndSettle();
       verify(() => upd(any())).called(1);
 

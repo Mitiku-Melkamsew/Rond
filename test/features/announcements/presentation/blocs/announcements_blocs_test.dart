@@ -73,16 +73,9 @@ void main() {
       final watchPlace = _MockWatchPlace();
       final post = _MockPostAnn();
       final update = _MockUpdateAnn();
-      when(() => watchPlace('p1')).thenAnswer(
-        (_) => Stream.value(
-          Place(
-            id: 'p1',
-            name: 'north gate',
-            guardsPerSlot: 1,
-            rotationAnchorDate: DateTime.utc(2026, 11, 1),
-          ),
-        ),
-      );
+      when(
+        () => watchPlace('p1'),
+      ).thenAnswer((_) => Stream.value(Place(id: 'p1', name: 'north gate')));
       when(
         () => post(placeId: null, title: 'T', body: 'B'),
       ).thenAnswer((_) async => const Ok<void>(null));

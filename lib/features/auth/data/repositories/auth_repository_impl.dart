@@ -8,9 +8,15 @@ import '../datasources/auth_local_datasource.dart';
 import '../datasources/auth_remote_datasource.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
-  AuthRepositoryImpl(this._remote, this._local);
+  AuthRepositoryImpl(
+    this._remote,
+    this._local, {
+    Future<void> Function()? onSignOut,
+  }) : _onSignOut = onSignOut;
+
   final AuthRemoteDataSource _remote;
   final AuthLocalDataSource _local;
+  final Future<void> Function()? _onSignOut;
 
   @override
   Future<Result<void>> signIn({
@@ -39,6 +45,9 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> signOut() async {
     try {
       await _remote.signOutLocal();
+    } catch (_) {}
+    try {
+      await _onSignOut?.call();
     } catch (_) {}
     await _local.clearSnapshot(); // AUTH-6
   }

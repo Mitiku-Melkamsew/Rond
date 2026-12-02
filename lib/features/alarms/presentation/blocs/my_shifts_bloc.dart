@@ -2,7 +2,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/alarm_settings_data.dart';
 import '../../domain/entities/my_shift.dart';
+import '../../domain/entities/offline_alarm_override.dart';
+import '../../domain/repositories/alarm_settings_repository.dart';
+import '../../domain/usecases/delete_offline_alarm_override.dart';
 import '../../domain/usecases/save_alarm_settings.dart';
+import '../../domain/usecases/save_offline_alarm_override.dart';
 import '../../domain/usecases/toggle_shift_alarm.dart';
 import '../../domain/usecases/watch_alarm_settings.dart';
 import '../../domain/usecases/watch_my_shifts.dart';
@@ -14,18 +18,29 @@ class MyShiftsBloc extends Bloc<MyShiftsEvent, MyShiftsState> {
     this._watchMyShifts,
     this._watchAlarmSettings,
     this._saveAlarmSettings,
-    this._toggleShiftAlarm,
-  ) : super(const MyShiftsState()) {
+    this._toggleShiftAlarm, {
+    AlarmSettingsRepository? settingsRepo,
+    SaveOfflineAlarmOverride? saveOverride,
+    DeleteOfflineAlarmOverride? deleteOverride,
+  }) : _settingsRepo = settingsRepo,
+       _saveOverride = saveOverride,
+       _deleteOverride = deleteOverride,
+       super(const MyShiftsState()) {
     on<MyShiftsStarted>(_onStarted);
     on<MyShiftsGlobalToggled>(_onGlobalToggled);
     on<MyShiftsLeadMinutesChanged>(_onLeadMinutesChanged);
     on<MyShiftsShiftAlarmToggled>(_onShiftAlarmToggled);
+    on<MyShiftsOfflineAlarmSaved>(_onOfflineSaved);
+    on<MyShiftsOfflineAlarmDeleted>(_onOfflineDeleted);
   }
 
   final WatchMyShifts _watchMyShifts;
   final WatchAlarmSettings _watchAlarmSettings;
   final SaveAlarmSettings _saveAlarmSettings;
   final ToggleShiftAlarm _toggleShiftAlarm;
+  final AlarmSettingsRepository? _settingsRepo;
+  final SaveOfflineAlarmOverride? _saveOverride;
+  final DeleteOfflineAlarmOverride? _deleteOverride;
 
   Future<void> _onStarted(MyShiftsStarted event, Emitter<MyShiftsState> emit) =>
       Future.wait([
@@ -37,6 +52,11 @@ class MyShiftsBloc extends Bloc<MyShiftsEvent, MyShiftsState> {
           _watchAlarmSettings(),
           onData: (settings) => state.copyWith(settings: settings),
         ),
+        if (_settingsRepo != null)
+          emit.forEach<List<OfflineAlarmOverride>>(
+            _settingsRepo.watchOverrides(),
+            onData: (overrides) => state.copyWith(overrides: overrides),
+          ),
       ]);
 
   Future<void> _onGlobalToggled(
@@ -61,4 +81,18 @@ class MyShiftsBloc extends Bloc<MyShiftsEvent, MyShiftsState> {
     MyShiftsShiftAlarmToggled event,
     Emitter<MyShiftsState> emit,
   ) => _toggleShiftAlarm(event.shiftId, on: event.on);
+
+  Future<void> _onOfflineSaved(
+    MyShiftsOfflineAlarmSaved event,
+    Emitter<MyShiftsState> emit,
+  ) async {
+    await _saveOverride?.call(event.item);
+  }
+
+  Future<void> _onOfflineDeleted(
+    MyShiftsOfflineAlarmDeleted event,
+    Emitter<MyShiftsState> emit,
+  ) async {
+    await _deleteOverride?.call(event.id);
+  }
 }

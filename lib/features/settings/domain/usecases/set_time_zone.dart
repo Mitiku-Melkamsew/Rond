@@ -15,7 +15,9 @@ class SetTimeZone {
     final z = zoneName.trim();
     if (!_isValidZone(z)) {
       return const Err<void>(
-        ValidationFailure('Unknown time zone. Use a name like Africa/Nairobi'),
+        ValidationFailure(
+          'Unknown time zone. Use a name like Africa/Addis_Ababa',
+        ),
       );
     }
     return resyncAfter(_sync, await _repo.setTimeZone(z));

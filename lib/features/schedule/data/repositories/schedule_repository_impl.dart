@@ -45,6 +45,7 @@ class ScheduleRepositoryImpl implements ScheduleRepository {
     required DateTime from,
     required DateTime to,
     required List<GeneratedShift> shifts,
+    bool overwriteManual = false,
   }) async {
     try {
       await _remote.replaceGeneratedShifts(
@@ -52,6 +53,7 @@ class ScheduleRepositoryImpl implements ScheduleRepository {
         from: from,
         to: to,
         shifts: shifts,
+        overwriteManual: overwriteManual,
       );
       return const Ok<void>(null);
     } catch (e) {

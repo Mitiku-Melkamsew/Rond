@@ -10,27 +10,15 @@ class UpdatePlace {
   final PlacesRepository _repo;
   final SyncSnapshot _sync;
 
-  Future<Result<void>> call({
-    required String id,
-    String? name,
-    int? guardsPerSlot,
-    DateTime? anchorDate,
-  }) async {
+  Future<Result<void>> call({required String id, String? name}) async {
     if (name != null && name.trim().isEmpty) {
       return const Err<void>(ValidationFailure('Place name is required'));
-    }
-    if (guardsPerSlot != null && guardsPerSlot < 1) {
-      return const Err<void>(
-        ValidationFailure('Guards per slot must be at least 1'),
-      );
     }
     return resyncAfter(
       _sync,
       await _repo.updatePlace(
         id: id,
         name: name == null ? null : NameCasing.normalizeForDb(name),
-        guardsPerSlot: guardsPerSlot,
-        anchorDate: anchorDate,
       ),
     );
   }

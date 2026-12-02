@@ -13,13 +13,9 @@ import '../../../../core/widgets/grouped_card.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/skeleton_card.dart';
-import '../../../auth/domain/entities/permissions.dart';
-import '../../../auth/presentation/blocs/auth_bloc.dart';
-import '../../../auth/presentation/blocs/auth_state.dart';
 import '../../../sync/presentation/blocs/sync_status_bloc.dart';
 import '../../../sync/presentation/blocs/sync_status_event.dart';
 import '../../../sync/presentation/blocs/sync_status_state.dart';
-import '../../../sync/presentation/widgets/online_builder.dart';
 import '../../../sync/presentation/widgets/sync_chip.dart';
 import '../blocs/places_bloc.dart';
 import '../blocs/places_event.dart';
@@ -43,10 +39,6 @@ class _PlacesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthBloc>().state;
-    final canAddPlace =
-        auth is Authenticated && sl<Permissions>().canManagePlaces(auth.user);
-
     return BlocBuilder<PlacesBloc, PlacesState>(
       builder: (context, s) {
         if (s.loading) {
@@ -80,15 +72,6 @@ class _PlacesView extends StatelessWidget {
               ),
             ],
           ),
-          floatingActionButton: canAddPlace
-              ? FloatingActionButton.extended(
-                  onPressed: () => ensureOnline(context)
-                      ? context.push('/manage/places/add')
-                      : null,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add place'),
-                )
-              : null,
           onRefresh: () async =>
               context.read<SyncStatusBloc>().add(const SyncRefreshRequested()),
           children: [
@@ -131,7 +114,7 @@ class _SyncFailedBanner extends StatelessWidget {
             ? 'no earlier data'
             : 'data from ${time.clock(s.lastSyncedAt!)}';
         return InfoBanner(
-          'Could not refresh ($when). Tap Updated above to retry.',
+          'Could not refresh (${s.failure!.message}; $when). Tap Sync failed above to retry.',
           tone: Tone.danger,
         );
       },

@@ -129,19 +129,10 @@ void main() {
         DriftPlacesLocalDataSource(db),
         SupabasePlacesRemoteDataSource(client),
       );
-      final created = await places.createPlace(
-        name: 'Market',
-        guardsPerSlot: 2,
-        anchorDate: DateTime.utc(2026, 11, 25),
-      );
+      final created = await places.createPlace(name: 'Market');
       expect((created as Ok<String>).value, 'row-1');
       expect(
-        await places.updatePlace(
-          id: 'p1',
-          name: 'North',
-          guardsPerSlot: 1,
-          anchorDate: DateTime.utc(2026, 11, 26),
-        ),
+        await places.updatePlace(id: 'p1', name: 'North'),
         isA<Ok<void>>(),
       );
       expect(await places.deletePlace('p1'), isA<Ok<void>>());
@@ -287,7 +278,6 @@ void main() {
           shifts: [
             GeneratedShift(
               slotId: 'sl1',
-              nightDate: DateTime.utc(2026, 11, 25),
               start: DateTime.utc(2026, 11, 26, 2),
               end: DateTime.utc(2026, 11, 26, 4),
               guardIds: const ['u1'],

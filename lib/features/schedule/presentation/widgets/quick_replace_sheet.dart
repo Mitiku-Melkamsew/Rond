@@ -224,7 +224,6 @@ class _QuickReplaceSheetState extends State<QuickReplaceSheet> {
                   title,
                   style: context.text.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
-                    fontSize: 22,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -339,14 +338,20 @@ class _QuickReplaceSheetState extends State<QuickReplaceSheet> {
                 ),
               TextButton(
                 onPressed: () {
+                  final time = context.read<CommunityTime>();
+                  final localShift = time.toLocal(
+                    widget.shift.start.subtract(const Duration(hours: 12)),
+                  );
+                  final nightDate =
+                      '${localShift.year.toString().padLeft(4, '0')}-${localShift.month.toString().padLeft(2, '0')}-${localShift.day.toString().padLeft(2, '0')}';
                   final router = GoRouter.of(context);
                   Navigator.pop(context);
                   router.push(
-                    '/manage/place/${widget.placeId}/shift/${widget.shift.id}',
+                    '/manage/place/${widget.placeId}/night?date=$nightDate',
                   );
                 },
                 style: TextButton.styleFrom(foregroundColor: c.muted),
-                child: const Text('Edit times or delete shift'),
+                child: const Text('Edit night shifts & times'),
               ),
             ],
           ),

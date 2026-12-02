@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
+import '../../../../core/clock/clock.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
@@ -11,11 +12,13 @@ import '../../../../core/time/time_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_sheet.dart';
+import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/gap.dart';
 import '../../../../core/widgets/guard_tile.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/skeleton_card.dart';
+import '../../../../core/widgets/time_pickers.dart';
 import '../../../auth/domain/entities/permissions.dart';
 import '../../../auth/presentation/blocs/auth_bloc.dart';
 import '../../../auth/presentation/blocs/auth_state.dart';
@@ -50,6 +53,17 @@ class _View extends StatelessWidget {
   const _View({required this.placeId});
   final String placeId;
 
+  String _nightRouteForDate(DateTime date) {
+    final ymd =
+        '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    return '/manage/place/$placeId/night?date=$ymd';
+  }
+
+  String _nightRoute(CommunityTime time, DateTime utc) {
+    final anchor = time.toLocal(utc.subtract(const Duration(hours: 12)));
+    return _nightRouteForDate(anchor);
+  }
+
   Future<void> _openQuickSheet(
     BuildContext context,
     Shift s, {
@@ -57,7 +71,10 @@ class _View extends StatelessWidget {
     required bool canManage,
   }) async {
     final online = context.read<SyncStatusBloc>().state.isOnline;
-    final ended = !s.end.isAfter(DateTime.now().toUtc());
+    final now = sl.isRegistered<Clock>()
+        ? sl<Clock>().now()
+        : DateTime.now().toUtc();
+    final ended = !s.end.isAfter(now);
     if (!canManage || !online || ended || !sl.isRegistered<EditShiftBloc>()) {
       if (guard != null) {
         await showModalBottomSheet<void>(
@@ -80,10 +97,11 @@ class _View extends StatelessWidget {
                 OutlinedButton(
                   onPressed: () {
                     final router = GoRouter.of(context);
+                    final time = context.read<CommunityTime>();
                     Navigator.pop(context);
-                    router.push('/manage/place/$placeId/shift/${s.id}');
+                    router.push(_nightRoute(time, s.start));
                   },
-                  child: const Text('Open full editor'),
+                  child: const Text('Edit night'),
                 ),
               ],
             ],
@@ -92,7 +110,7 @@ class _View extends StatelessWidget {
         return;
       }
       if (!ensureOnline(context)) return;
-      await context.push('/manage/place/$placeId/shift/${s.id}');
+      await context.push(_nightRoute(context.read<CommunityTime>(), s.start));
       return;
     }
 
@@ -132,9 +150,17 @@ class _View extends StatelessWidget {
     final time = context.read<CommunityTime>();
     final auth = context.watch<AuthBloc?>()?.state;
     final canManage =
-        auth is! Authenticated ||
+        auth is Authenticated &&
         sl<Permissions>().canEditShift(auth.user, placeId);
-    return BlocBuilder<ScheduleBloc, ScheduleState>(
+    return BlocConsumer<ScheduleBloc, ScheduleState>(
+      listenWhen: (a, b) => b.feedback != null && a.feedback != b.feedback,
+      listener: (context, s) {
+        if (s.feedback != null) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(s.feedback!)));
+        }
+      },
       builder: (context, s) {
         if (s.error != null) {
           return AppPage(
@@ -171,8 +197,8 @@ class _View extends StatelessWidget {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(AppRadius.md),
                     onTap: () async {
-                      final picked = await showDatePicker(
-                        context: context,
+                      final picked = await showAppDatePicker(
+                        context,
                         initialDate: s.night,
                         firstDate: DateTime(2020),
                         lastDate: DateTime(2100),
@@ -226,7 +252,7 @@ class _View extends StatelessWidget {
                   message: canManage
                       ? (s.hasSlots
                             ? 'Tap Generate next 30 days below to schedule this place.'
-                            : 'Set up slots in Rotation setup, then generate.')
+                            : 'Set up default shifts first, then generate.')
                       : 'No shifts are scheduled for this night.',
                 ),
               )
@@ -336,9 +362,7 @@ class _View extends StatelessWidget {
                         onTap: () {
                           if (u.shiftId != null &&
                               context.read<SyncStatusBloc>().state.isOnline) {
-                            context.push(
-                              '/manage/place/$placeId/shift/${u.shiftId}',
-                            );
+                            context.push(_nightRoute(time, u.range.start));
                           } else {
                             bloc.add(ScheduleNightSelected(u.night));
                           }
@@ -355,23 +379,60 @@ class _View extends StatelessWidget {
                 tone: Tone.accent,
                 icon: Icons.calendar_month_outlined,
               ),
-            if (canManage) ...[
-              OutlinedButton(
-                onPressed: () =>
-                    context.push('/manage/place/$placeId/rotation'),
-                child: const Text('Rotation setup'),
-              ),
+            if (canManage && view.shifts.isNotEmpty)
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () =>
+                          context.push(_nightRouteForDate(s.night)),
+                      child: const Text('Edit night'),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: OnlineBuilder(
+                      builder: (_, online) => OutlinedButton(
+                        onPressed: s.resetting || !online || !s.hasSlots
+                            ? null
+                            : () async {
+                                final ok = await confirmDialog(
+                                  context,
+                                  title: 'Back to default?',
+                                  message:
+                                      'Reset this night and coming nights back to the default shifts and rotation order.',
+                                  confirmLabel: 'Reset to default',
+                                );
+                                if (ok && context.mounted) {
+                                  bloc.add(
+                                    ScheduleNightResetRequested(
+                                      placeId: placeId,
+                                      fromNight: s.night,
+                                    ),
+                                  );
+                                }
+                              },
+                        child: const Text('Back to default'),
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            else if (canManage)
               OnlineBuilder(
                 builder: (_, online) => FilledButton(
-                  onPressed: online && s.hasSlots
-                      ? () => context.push(
-                          '/manage/place/$placeId/rotation/preview',
-                        )
-                      : null,
-                  child: const Text('Generate next 30 days'),
+                  onPressed: !online
+                      ? null
+                      : () => context.push(
+                          s.hasSlots
+                              ? '/manage/place/$placeId/rotation/preview'
+                              : '/manage/place/$placeId/rotation',
+                        ),
+                  child: Text(
+                    s.hasSlots ? 'Generate next 30 days' : 'Default schedule',
+                  ),
                 ),
               ),
-            ],
           ],
         );
       },

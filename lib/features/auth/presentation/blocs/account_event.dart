@@ -34,3 +34,17 @@ class AccountPasswordSubmitted extends AccountEvent {
 class AccountFeedbackCleared extends AccountEvent {
   const AccountFeedbackCleared();
 }
+
+class AccountEthiopianClockToggled extends AccountEvent {
+  const AccountEthiopianClockToggled(this.enabled);
+  final bool enabled;
+  @override
+  List<Object?> get props => [enabled];
+}
+
+class AccountEthiopianCalendarToggled extends AccountEvent {
+  const AccountEthiopianCalendarToggled(this.enabled);
+  final bool enabled;
+  @override
+  List<Object?> get props => [enabled];
+}

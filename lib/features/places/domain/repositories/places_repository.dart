@@ -8,18 +8,9 @@ abstract interface class PlacesRepository {
   Stream<List<Slot>> watchAllSlots();
 
   // Online-only writes (SHF-5). Enforced server-side via RLS.
-  Future<Result<String>> createPlace({
-    required String name,
-    required int guardsPerSlot,
-    required DateTime anchorDate,
-  });
+  Future<Result<String>> createPlace({required String name});
 
-  Future<Result<void>> updatePlace({
-    required String id,
-    String? name,
-    int? guardsPerSlot,
-    DateTime? anchorDate,
-  });
+  Future<Result<void>> updatePlace({required String id, String? name});
 
   Future<Result<void>> deletePlace(String id);
 

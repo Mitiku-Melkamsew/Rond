@@ -80,7 +80,7 @@ class WatchGuardHome {
             ),
       ]..sort((a, b) => a.shift.start.compareTo(b.shift.start));
 
-      DateTime shiftNight(Shift s) => s.nightDate ?? _nights.nightOf(s.start);
+      DateTime shiftNight(Shift s) => _nights.nightOf(s.start);
       final targetNight = _nights.activeOrUpcomingNight(now, slots);
 
       final todayMatch =

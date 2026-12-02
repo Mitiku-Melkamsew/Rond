@@ -42,7 +42,7 @@ class SaveSlot {
       )) {
         return const Err<void>(
           ValidationFailure(
-            'Slots of one place must not overlap on the same night',
+            'Shifts of one place must not overlap on the same night',
           ),
         );
       }

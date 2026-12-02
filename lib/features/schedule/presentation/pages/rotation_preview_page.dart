@@ -59,14 +59,14 @@ class _View extends StatelessWidget {
       builder: (context, s) {
         if (s.loading) {
           return const AppPage(
-            title: 'Preview rotation',
+            title: 'Preview schedule',
             children: [SkeletonList()],
           );
         }
         final p = s.preview;
         if (p == null) {
           return AppPage(
-            title: 'Preview rotation',
+            title: 'Preview schedule',
             children: [
               InfoBanner(
                 s.error ?? 'Could not build the preview',
@@ -76,7 +76,7 @@ class _View extends StatelessWidget {
           );
         }
         return AppPage(
-          title: 'Preview rotation',
+          title: 'Preview schedule',
           bottom: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

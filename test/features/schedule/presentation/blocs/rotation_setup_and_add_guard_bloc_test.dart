@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:rond/core/result/failure.dart';
@@ -25,15 +24,11 @@ import 'package:rond/features/schedule/domain/entities/schedule_data.dart';
 import 'package:rond/features/schedule/domain/entities/shift.dart';
 import 'package:rond/features/schedule/domain/entities/time_range.dart';
 import 'package:rond/features/schedule/domain/usecases/apply_rotation.dart';
-import 'package:rond/features/schedule/domain/usecases/delete_shift.dart';
 import 'package:rond/features/schedule/domain/usecases/preview_rotation.dart';
 import 'package:rond/features/schedule/domain/usecases/save_rotation_lineup.dart';
 import 'package:rond/features/schedule/domain/usecases/save_shift.dart';
 import 'package:rond/features/schedule/domain/usecases/watch_edit_shift_data.dart';
-import 'package:rond/features/schedule/domain/usecases/watch_guard_picker.dart';
 import 'package:rond/features/schedule/domain/usecases/watch_schedule_data.dart';
-import 'package:rond/features/schedule/presentation/blocs/add_guard_bloc.dart';
-import 'package:rond/features/schedule/presentation/blocs/add_guard_event.dart';
 import 'package:rond/features/schedule/presentation/blocs/edit_shift_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/edit_shift_event.dart';
 import 'package:rond/features/schedule/presentation/blocs/rotation_preview_bloc.dart';
@@ -62,13 +57,9 @@ class _MockReorderSlots extends Mock implements ReorderSlots {}
 
 class _MockSaveLineup extends Mock implements SaveRotationLineup {}
 
-class _MockWatchPicker extends Mock implements WatchGuardPicker {}
-
 class _MockWatchEdit extends Mock implements WatchEditShiftData {}
 
 class _MockSaveShift extends Mock implements SaveShift {}
-
-class _MockDeleteShift extends Mock implements DeleteShift {}
 
 class _MockPreview extends Mock implements PreviewRotation {}
 
@@ -108,12 +99,7 @@ void main() {
     startDayOffset: 0,
     durationMinutes: 180,
   );
-  final place = Place(
-    id: 'p1',
-    name: 'Market',
-    guardsPerSlot: 1,
-    rotationAnchorDate: DateTime.utc(2026, 11, 1),
-  );
+  final place = Place(id: 'p1', name: 'Market');
 
   group('RotationSetupBloc', () {
     test(
@@ -278,52 +264,19 @@ void main() {
     );
   });
 
-  group('AddGuardBloc & schedule bloc remaining branches', () {
-    test(
-      'AddGuardBloc covers filters, source switching, and event props',
-      () async {
-        final wp = _MockWatchPicker();
-        when(() => wp('p1')).thenAnswer(
-          (_) => Stream.value(
-            const GuardPickerData([u1], [OtherGuard(u2, 'North')]),
-          ),
-        );
-
-        expect(const AddGuardStarted('p1').props, ['p1']);
-        expect(const AddGuardSourceChanged(true).props, [true]);
-        expect(const AddGuardQueryChanged('dan').props, ['dan']);
-        expect(const RotationPreviewStarted(placeId: 'p1').props, [
-          'p1',
-          const <String, int>{},
-        ]);
-        expect(const ScheduleStarted('p1').props, ['p1']);
-        expect(const ScheduleDaysMoved(1).props, [1]);
-        expect(ScheduleNightSelected(DateTime.utc(2026, 11, 26)).props, [
-          DateTime.utc(2026, 11, 26),
-        ]);
-        expect(const EditShiftStarted('s1').props, ['s1']);
-        expect(
-          const EditShiftStartPicked(TimeOfDay(hour: 18, minute: 0)).props,
-          [const TimeOfDay(hour: 18, minute: 0)],
-        );
-        expect(const EditShiftEndPicked(TimeOfDay(hour: 21, minute: 0)).props, [
-          const TimeOfDay(hour: 21, minute: 0),
-        ]);
-        expect(const EditShiftGuardAdded('u1').props, ['u1']);
-        expect(const EditShiftGuardRemoved('u1').props, ['u1']);
-
-        final bloc = AddGuardBloc(wp)..add(const AddGuardStarted('p1'));
-        await Future<void>.delayed(Duration.zero);
-        expect(bloc.state.filteredRows.single.user.id, 'u1');
-
-        bloc
-          ..add(const AddGuardSourceChanged(true))
-          ..add(const AddGuardQueryChanged('dan'));
-        await Future<void>.delayed(Duration.zero);
-        expect(bloc.state.filteredRows.single.homePlace, 'North');
-        await bloc.close();
-      },
-    );
+  group('schedule bloc remaining branches', () {
+    test('covers remaining event props', () {
+      expect(const RotationPreviewStarted(placeId: 'p1').props, [
+        'p1',
+        const <String, int>{},
+      ]);
+      expect(const ScheduleStarted('p1').props, ['p1']);
+      expect(const ScheduleDaysMoved(1).props, [1]);
+      expect(ScheduleNightSelected(DateTime.utc(2026, 11, 26)).props, [
+        DateTime.utc(2026, 11, 26),
+      ]);
+      expect(const EditShiftStarted('s1').props, ['s1']);
+    });
 
     test(
       'EditShiftBloc, RotationPreviewBloc, and ScheduleBloc cover error and edge branches',
@@ -343,10 +296,9 @@ void main() {
         expect(sb.state.data, isNull);
         await sb.close();
 
-        // EditShiftBloc covers null nightDate fallback, subsequent stream updates, save/delete errors, and stream error.
+        // EditShiftBloc covers subsequent stream updates, save errors, and stream error.
         final watchEdit = _MockWatchEdit();
         final saveShift = _MockSaveShift();
-        final deleteShift = _MockDeleteShift();
         final editCtrl = StreamController<EditShiftData>.broadcast();
         addTearDown(editCtrl.close);
         when(() => watchEdit('sh1')).thenAnswer((_) => editCtrl.stream);
@@ -357,9 +309,6 @@ void main() {
             end: any(named: 'end'),
             guardIds: any(named: 'guardIds'),
           ),
-        ).thenAnswer((_) async => const Err<void>(OfflineFailure()));
-        when(
-          () => deleteShift(any()),
         ).thenAnswer((_) async => const Err<void>(OfflineFailure()));
 
         final s1 = Shift(
@@ -373,7 +322,6 @@ void main() {
         final eb = EditShiftBloc(
           watchEdit,
           saveShift,
-          deleteShift,
           const OverlapChecker(),
           const AffectedGuardsCalculator(),
           time,
@@ -388,13 +336,7 @@ void main() {
           EditShiftData(s1, [s1], const [u1], const {'p1': 'Market'}, []),
         );
         await Future<void>.delayed(Duration.zero);
-        eb
-          ..add(const EditShiftStartPicked(TimeOfDay(hour: 22, minute: 0)))
-          ..add(const EditShiftSaved());
-        await Future<void>.delayed(Duration.zero);
-        expect(eb.state.error, isNotNull);
-
-        eb.add(const EditShiftDeleted());
+        eb.add(const EditShiftSaved());
         await Future<void>.delayed(Duration.zero);
         expect(eb.state.error, isNotNull);
 
@@ -413,6 +355,7 @@ void main() {
           previewUc,
           applyUc,
           const AffectedGuardsCalculator(),
+          NightViewBuilder(const CoverageChecker(), time),
           time,
           clock,
         )..add(const RotationPreviewStarted(placeId: 'err'));
@@ -420,7 +363,6 @@ void main() {
         expect(errPrev.state.error, isNotNull);
         await errPrev.close();
 
-        final night = DateTime.utc(2026, 11, 25);
         final start = DateTime.utc(2026, 11, 26, 2);
         final end = DateTime.utc(2026, 11, 26, 4);
         final prevData = RotationPreview(
@@ -429,7 +371,6 @@ void main() {
           shifts: [
             GeneratedShift(
               slotId: 's0',
-              nightDate: night,
               start: start,
               end: end,
               guardIds: const ['u1'],
@@ -440,7 +381,6 @@ void main() {
               id: 'man1',
               placeId: 'p1',
               slotId: 's0',
-              nightDate: night,
               start: start,
               end: end,
               source: ShiftSource.manual,
@@ -461,6 +401,7 @@ void main() {
           previewUc,
           applyUc,
           const AffectedGuardsCalculator(),
+          NightViewBuilder(const CoverageChecker(), time),
           time,
           clock,
         )..add(const RotationPreviewStarted(placeId: 'p1'));

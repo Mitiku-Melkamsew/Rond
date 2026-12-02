@@ -45,6 +45,9 @@ class _ManagePlaceView extends StatelessWidget {
     final auth = context.watch<AuthBloc>().state;
     final canManagePlaceMeta =
         auth is Authenticated && sl<Permissions>().canManagePlaces(auth.user);
+    final canManageThisPlace =
+        auth is Authenticated &&
+        sl<Permissions>().canManagePlace(auth.user, placeId);
 
     return BlocConsumer<ManagePlaceBloc, ManagePlaceState>(
       listener: (context, s) {
@@ -99,23 +102,25 @@ class _ManagePlaceView extends StatelessWidget {
                 ),
               ),
           ],
-          bottom: OnlineBuilder(
-            builder: (_, online) => FilledButton.icon(
-              icon: const Icon(Icons.auto_fix_high_outlined),
-              label: Text(
-                summary.generatedAny
-                    ? 'Generate next 30 days'
-                    : 'Set up lineup & generate',
-              ),
-              onPressed: online && slots.isNotEmpty
-                  ? () => context.push(
+          bottom: !canManageThisPlace
+              ? null
+              : OnlineBuilder(
+                  builder: (_, online) => FilledButton.icon(
+                    icon: const Icon(Icons.auto_fix_high_outlined),
+                    label: Text(
                       summary.generatedAny
-                          ? '/manage/place/$placeId/rotation/preview'
-                          : '/manage/place/$placeId/rotation',
-                    )
-                  : null,
-            ),
-          ),
+                          ? 'Generate next 30 days'
+                          : 'Set up default schedule',
+                    ),
+                    onPressed: online && slots.isNotEmpty
+                        ? () => context.push(
+                            summary.generatedAny
+                                ? '/manage/place/$placeId/rotation/preview'
+                                : '/manage/place/$placeId/rotation',
+                          )
+                        : null,
+                  ),
+                ),
           children: [
             const OfflineBanner(),
             AppCard(
@@ -131,7 +136,7 @@ class _ManagePlaceView extends StatelessWidget {
                         tone: guardCount == 0 ? Tone.warning : Tone.success,
                       ),
                       StatusChip(
-                        '${slots.length} ${slots.length == 1 ? 'slot' : 'slots'}',
+                        '${slots.length} ${slots.length == 1 ? 'default shift' : 'default shifts'}',
                         tone: slots.isEmpty ? Tone.warning : Tone.neutral,
                       ),
                     ],
@@ -150,81 +155,90 @@ class _ManagePlaceView extends StatelessWidget {
                 ],
               ),
             ),
-            if (guardCount == 0)
-              InfoBanner(
-                'Add guards to this place before generating the rotation.',
-                tone: Tone.accent,
-                icon: Icons.person_add_outlined,
-                trailing: TextButton(
-                  onPressed: () =>
-                      context.push('/manage/place/$placeId/members/add'),
-                  child: const Text('Add guard'),
-                ),
-              )
-            else if (slots.isNotEmpty && !summary.generatedAny)
+            if (!canManageThisPlace)
               const InfoBanner(
-                'No upcoming shifts generated yet. Tap Generate next 30 days below.',
-                tone: Tone.accent,
-                icon: Icons.calendar_month_outlined,
+                'You do not have management access for this place.',
+                tone: Tone.danger,
               )
-            else if (summary.uncoveredCount > 0)
-              InfoBanner(
-                '${summary.uncoveredCount} uncovered ${summary.uncoveredCount == 1 ? 'period' : 'periods'} in next 30 days.',
-                tone: Tone.warning,
-                trailing: TextButton(
-                  onPressed: () =>
-                      context.push('/manage/place/$placeId/schedule'),
-                  child: const Text('View'),
+            else ...[
+              if (guardCount == 0)
+                InfoBanner(
+                  'Add guards to this place before generating the rotation.',
+                  tone: Tone.accent,
+                  icon: Icons.person_add_outlined,
+                  trailing: TextButton(
+                    onPressed: () =>
+                        context.push('/manage/place/$placeId/members/add'),
+                    child: const Text('Add guard'),
+                  ),
+                )
+              else if (slots.isNotEmpty && !summary.generatedAny)
+                const InfoBanner(
+                  'No upcoming shifts generated yet. Tap Generate next 30 days below.',
+                  tone: Tone.accent,
+                  icon: Icons.calendar_month_outlined,
+                )
+              else if (summary.uncoveredCount > 0)
+                InfoBanner(
+                  '${summary.uncoveredCount} uncovered ${summary.uncoveredCount == 1 ? 'period' : 'periods'} in next 30 days.',
+                  tone: Tone.warning,
+                  trailing: TextButton(
+                    onPressed: () =>
+                        context.push('/manage/place/$placeId/schedule'),
+                    child: const Text('View'),
+                  ),
                 ),
+              GroupedCard(
+                children: [
+                  AppTile(
+                    leading: const StatusIconCircle(
+                      icon: Icons.calendar_today_outlined,
+                      tone: Tone.accent,
+                    ),
+                    title: 'Schedule & shifts',
+                    subtitle: 'View night by night, fix gaps, edit shifts',
+                    showChevron: true,
+                    onTap: () =>
+                        context.push('/manage/place/$placeId/schedule'),
+                  ),
+                  AppTile(
+                    leading: const StatusIconCircle(
+                      icon: Icons.groups_outlined,
+                      tone: Tone.accent,
+                    ),
+                    title: 'Members & guards',
+                    subtitle:
+                        '$guardCount guards · order, fixed shifts, coordinators',
+                    showChevron: true,
+                    onTap: () => context.push('/manage/place/$placeId/members'),
+                  ),
+                  AppTile(
+                    leading: const StatusIconCircle(
+                      icon: Icons.loop_outlined,
+                      tone: Tone.accent,
+                    ),
+                    title: 'Default schedule',
+                    subtitle: slots.isEmpty
+                        ? 'Set default nightly shifts'
+                        : '${slots.length} shifts (${slots.map(slotLabel).take(2).join(' · ')}${slots.length > 2 ? '…' : ''})',
+                    showChevron: true,
+                    onTap: () =>
+                        context.push('/manage/place/$placeId/rotation'),
+                  ),
+                  AppTile(
+                    leading: const StatusIconCircle(
+                      icon: Icons.campaign_outlined,
+                      tone: Tone.accent,
+                    ),
+                    title: 'Post announcement',
+                    subtitle: 'Send a notice to guards of ${place.displayName}',
+                    showChevron: true,
+                    onTap: () =>
+                        context.push('/manage/place/$placeId/announcement'),
+                  ),
+                ],
               ),
-            GroupedCard(
-              children: [
-                AppTile(
-                  leading: const StatusIconCircle(
-                    icon: Icons.calendar_today_outlined,
-                    tone: Tone.accent,
-                  ),
-                  title: 'Schedule & shifts',
-                  subtitle: 'View night by night, fix gaps, edit shifts',
-                  showChevron: true,
-                  onTap: () => context.push('/manage/place/$placeId/schedule'),
-                ),
-                AppTile(
-                  leading: const StatusIconCircle(
-                    icon: Icons.groups_outlined,
-                    tone: Tone.accent,
-                  ),
-                  title: 'Members & guards',
-                  subtitle:
-                      '$guardCount guards · order, fixed slots, coordinators',
-                  showChevron: true,
-                  onTap: () => context.push('/manage/place/$placeId/members'),
-                ),
-                AppTile(
-                  leading: const StatusIconCircle(
-                    icon: Icons.loop_outlined,
-                    tone: Tone.accent,
-                  ),
-                  title: 'Slots & rotation',
-                  subtitle: slots.isEmpty
-                      ? 'Add night watch slots'
-                      : '${slots.length} slots (${slots.map(slotLabel).take(2).join(' · ')}${slots.length > 2 ? '…' : ''})',
-                  showChevron: true,
-                  onTap: () => context.push('/manage/place/$placeId/rotation'),
-                ),
-                AppTile(
-                  leading: const StatusIconCircle(
-                    icon: Icons.campaign_outlined,
-                    tone: Tone.accent,
-                  ),
-                  title: 'Post announcement',
-                  subtitle: 'Send a notice to guards of ${place.displayName}',
-                  showChevron: true,
-                  onTap: () =>
-                      context.push('/manage/place/$placeId/announcement'),
-                ),
-              ],
-            ),
+            ],
           ],
         );
       },

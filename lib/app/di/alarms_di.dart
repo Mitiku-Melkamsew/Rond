@@ -9,8 +9,10 @@ import '../../features/alarms/domain/entities/alarm_planner.dart';
 import '../../features/alarms/domain/repositories/alarm_permissions.dart';
 import '../../features/alarms/domain/repositories/alarm_scheduler.dart';
 import '../../features/alarms/domain/repositories/alarm_settings_repository.dart';
+import '../../features/alarms/domain/usecases/delete_offline_alarm_override.dart';
 import '../../features/alarms/domain/usecases/reschedule_alarms.dart';
 import '../../features/alarms/domain/usecases/save_alarm_settings.dart';
+import '../../features/alarms/domain/usecases/save_offline_alarm_override.dart';
 import '../../features/alarms/domain/usecases/schedule_test_alarm.dart';
 import '../../features/alarms/domain/usecases/toggle_shift_alarm.dart';
 import '../../features/alarms/domain/usecases/watch_account.dart';
@@ -39,7 +41,17 @@ void registerAlarmsDependencies(
     )
     ..registerLazySingleton<AlarmPlanner>(() => const AlarmPlanner())
     ..registerLazySingleton<RescheduleAlarms>(
-      () => RescheduleAlarms(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl()),
+      () => RescheduleAlarms(
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        syncFormatterFromSettings: true,
+      ),
     )
     ..registerLazySingleton<WatchMyShifts>(
       () => WatchMyShifts(sl(), sl(), sl(), sl(), sl(), members: sl()),
@@ -48,6 +60,12 @@ void registerAlarmsDependencies(
     ..registerLazySingleton<SaveAlarmSettings>(
       () => SaveAlarmSettings(sl(), sl()),
     )
+    ..registerLazySingleton<SaveOfflineAlarmOverride>(
+      () => SaveOfflineAlarmOverride(sl(), sl()),
+    )
+    ..registerLazySingleton<DeleteOfflineAlarmOverride>(
+      () => DeleteOfflineAlarmOverride(sl(), sl()),
+    )
     ..registerLazySingleton<ToggleShiftAlarm>(
       () => ToggleShiftAlarm(sl(), sl()),
     )
@@ -55,6 +73,16 @@ void registerAlarmsDependencies(
     ..registerLazySingleton<ScheduleTestAlarm>(
       () => ScheduleTestAlarm(sl(), sl()),
     )
-    ..registerFactory<MyShiftsBloc>(() => MyShiftsBloc(sl(), sl(), sl(), sl()))
+    ..registerFactory<MyShiftsBloc>(
+      () => MyShiftsBloc(
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        settingsRepo: sl(),
+        saveOverride: sl(),
+        deleteOverride: sl(),
+      ),
+    )
     ..registerFactory<AlarmGuideBloc>(() => AlarmGuideBloc(sl(), sl()));
 }

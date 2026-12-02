@@ -93,24 +93,9 @@ void main() {
         isActive: true,
       );
 
-      final north = Place(
-        id: 'p1',
-        name: 'north gate',
-        guardsPerSlot: 2,
-        rotationAnchorDate: DateTime.utc(2026, 11, 1),
-      );
-      final market = Place(
-        id: 'p2',
-        name: 'market',
-        guardsPerSlot: 1,
-        rotationAnchorDate: DateTime.utc(2026, 11, 1),
-      );
-      final east = Place(
-        id: 'p3',
-        name: 'east gate',
-        guardsPerSlot: 1,
-        rotationAnchorDate: DateTime.utc(2026, 11, 1),
-      );
+      final north = Place(id: 'p1', name: 'north gate');
+      final market = Place(id: 'p2', name: 'market');
+      final east = Place(id: 'p3', name: 'east gate');
 
       // Tonight 10:00 PM - 12:00 AM EAT (19:00 - 21:00 UTC)
       final tonightStart = DateTime.utc(2026, 11, 25, 19);
@@ -122,7 +107,6 @@ void main() {
         Shift(
           id: 'my-tonight',
           placeId: 'p1',
-          nightDate: DateTime.utc(2026, 11, 25),
           start: tonightStart,
           end: tonightEnd,
           source: ShiftSource.generated,
@@ -132,7 +116,6 @@ void main() {
         Shift(
           id: 'market-tonight',
           placeId: 'p2',
-          nightDate: DateTime.utc(2026, 11, 25),
           start: tonightStart,
           end: tonightEnd,
           source: ShiftSource.generated,
@@ -142,7 +125,6 @@ void main() {
         Shift(
           id: 'east-later-tonight',
           placeId: 'p3',
-          nightDate: DateTime.utc(2026, 11, 25),
           start: DateTime.utc(2026, 11, 25, 21),
           end: DateTime.utc(2026, 11, 25, 23),
           source: ShiftSource.generated,
@@ -152,7 +134,6 @@ void main() {
         Shift(
           id: 'market-tomorrow',
           placeId: 'p2',
-          nightDate: DateTime.utc(2026, 11, 26),
           start: tomorrowStart,
           end: tomorrowEnd,
           source: ShiftSource.generated,
@@ -161,7 +142,6 @@ void main() {
         Shift(
           id: 'my-tomorrow',
           placeId: 'p1',
-          nightDate: DateTime.utc(2026, 11, 26),
           start: tomorrowStart,
           end: tomorrowEnd,
           source: ShiftSource.generated,

@@ -20,7 +20,16 @@ class TimezoneCommunityTime implements CommunityTime {
   /// Kept in sync with app_settings.time_zone after each snapshot sync.
   String zoneName;
 
-  tz.Location get _loc => tz.getLocation(zoneName);
+  tz.Location get _loc {
+    try {
+      return tz.getLocation(zoneName);
+    } on tz.LocationNotFoundException {
+      if (zoneName == 'Africa/Addis_Ababa') {
+        return tz.getLocation('Africa/Nairobi');
+      }
+      rethrow;
+    }
+  }
 
   @override
   DateTime instantFor({

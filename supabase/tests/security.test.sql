@@ -102,10 +102,10 @@ insert into public.place_slots (id, place_id, position, start_time, start_day_of
   ('60000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', 0, '03:00:00', 0, 120),
   ('60000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000002', 0, '03:00:00', 0, 120);
 
-insert into public.shifts (id, place_id, slot_id, night_date, start_at, end_at, source) values
-  ('40000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', current_date + 2, now() + interval '2 days', now() + interval '2 days 2 hours', 'manual'),
-  ('40000000-0000-0000-0000-000000000005', '30000000-0000-0000-0000-000000000001', null, null, now() - interval '30 minutes', now() + interval '90 minutes', 'generated'),
-  ('40000000-0000-0000-0000-000000000006', '30000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', current_date + 3, now() + interval '3 days', now() + interval '3 days 2 hours', 'generated');
+insert into public.shifts (id, place_id, slot_id, start_at, end_at, source) values
+  ('40000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', now() + interval '2 days', now() + interval '2 days 2 hours', 'manual'),
+  ('40000000-0000-0000-0000-000000000005', '30000000-0000-0000-0000-000000000001', null, now() - interval '30 minutes', now() + interval '90 minutes', 'generated'),
+  ('40000000-0000-0000-0000-000000000006', '30000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', now() + interval '3 days', now() + interval '3 days 2 hours', 'generated');
 
 -- coordinator of B cannot call shift RPCs on place A
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000004","role":"authenticated"}', true);
@@ -152,7 +152,6 @@ select throws_ok(
       now() + interval '5 days',
       jsonb_build_array(jsonb_build_object(
         'slot_id', '60000000-0000-0000-0000-000000000002',
-        'night_date', (current_date + 3)::text,
         'start_at', now() + interval '3 days',
         'end_at', now() + interval '3 days 2 hours',
         'guard_ids', '[]'::jsonb
@@ -169,14 +168,12 @@ select public.replace_generated_shifts(
   jsonb_build_array(
     jsonb_build_object(
       'slot_id', '60000000-0000-0000-0000-000000000001',
-      'night_date', (current_date + 2)::text,
       'start_at', now() + interval '2 days',
       'end_at', now() + interval '2 days 2 hours',
       'guard_ids', '[]'::jsonb
     ),
     jsonb_build_object(
       'slot_id', '60000000-0000-0000-0000-000000000001',
-      'night_date', (current_date + 3)::text,
       'start_at', now() + interval '3 days',
       'end_at', now() + interval '3 days 2 hours',
       'guard_ids', jsonb_build_array('10000000-0000-0000-0000-000000000003')
@@ -233,8 +230,8 @@ select is(
   'reorder_place_slots swaps positions atomically');
 
 -- replace_generated_shifts replaces an unstarted future generated shift whose start moved past p_to
-insert into public.shifts (id, place_id, slot_id, night_date, start_at, end_at, source) values
-  ('40000000-0000-0000-0000-000000000010', '30000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000011', current_date + 4, now() + interval '10 days', now() + interval '10 days 3 hours', 'generated');
+insert into public.shifts (id, place_id, slot_id, start_at, end_at, source) values
+  ('40000000-0000-0000-0000-000000000010', '30000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000011', now() + interval '10 days', now() + interval '10 days 3 hours', 'generated');
 
 set local role authenticated;
 select public.replace_generated_shifts(
@@ -243,7 +240,6 @@ select public.replace_generated_shifts(
   now() + interval '5 days',
   jsonb_build_array(jsonb_build_object(
     'slot_id', '60000000-0000-0000-0000-000000000011',
-    'night_date', (current_date + 4)::text,
     'start_at', now() + interval '4 days',
     'end_at', now() + interval '4 days 3 hours',
     'guard_ids', '[]'::jsonb
@@ -251,7 +247,7 @@ select public.replace_generated_shifts(
 );
 reset role;
 select is(
-  (select start_at <= now() + interval '5 days' from public.shifts where slot_id = '60000000-0000-0000-0000-000000000011' and night_date = current_date + 4),
+  (select start_at <= now() + interval '5 days' from public.shifts where slot_id = '60000000-0000-0000-0000-000000000011' and start_at >= now() + interval '3 days' limit 1),
   true,
   'replace_generated_shifts replaces stale unstarted generated shift even when time moved across window');
 

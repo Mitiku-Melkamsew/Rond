@@ -33,6 +33,8 @@ class PreviewRotation {
     String placeId, {
     int nights = 30,
     Map<String, int> initialSlotIndexByGuard = const {},
+    DateTime? fromNightOverride,
+    bool ignoreExistingManual = false,
   }) async {
     final now = _clock.now();
     final place = (await _places.watchPlaces().first)
@@ -67,12 +69,13 @@ class PreviewRotation {
       for (final m in guards)
         if (m.fixedSlotId == null) m.userId,
     };
-    final fromNight = _nights.activeOrUpcomingNight(now, slots);
+    final fromNight =
+        fromNightOverride ?? _nights.activeOrUpcomingNight(now, slots);
 
     final effectiveInitial = <String, int>{...initialSlotIndexByGuard};
-    if (effectiveInitial.isEmpty) {
+    if (effectiveInitial.isEmpty && !ignoreExistingManual) {
       for (final s in shifts) {
-        if (s.nightDate != fromNight || s.slotId == null) continue;
+        if (_nights.nightOf(s.start) != fromNight || s.slotId == null) continue;
         final idx = slotIndex[s.slotId];
         if (idx == null) continue;
         for (final id in s.guardIds) {
@@ -86,8 +89,8 @@ class PreviewRotation {
     DateTime? latest;
     if (effectiveInitial.isEmpty) {
       for (final s in shifts) {
-        final n = s.nightDate;
-        if (n == null || !n.isBefore(fromNight)) continue;
+        final n = _nights.nightOf(s.start);
+        if (!n.isBefore(fromNight)) continue;
         if (s.guardIds.any(rotatingIds.contains) &&
             (latest == null || n.isAfter(latest))) {
           latest = n;
@@ -101,7 +104,7 @@ class PreviewRotation {
           .difference(latest)
           .inDays;
       for (final s in shifts) {
-        if (s.nightDate != latest || s.slotId == null) continue;
+        if (_nights.nightOf(s.start) != latest || s.slotId == null) continue;
         final idx = slotIndex[s.slotId];
         if (idx == null) continue;
         for (final id in s.guardIds) {
@@ -112,13 +115,13 @@ class PreviewRotation {
       }
     }
 
-    final existing = {
-      for (final s in shifts)
-        if (s.source == ShiftSource.manual &&
-            s.slotId != null &&
-            s.nightDate != null)
-          SlotNight(s.slotId!, s.nightDate!),
-    };
+    final existing = ignoreExistingManual
+        ? const <SlotNight>{}
+        : {
+            for (final s in shifts)
+              if (s.source == ShiftSource.manual && s.slotId != null)
+                SlotNight(s.slotId!, _nights.nightOf(s.start)),
+          };
 
     final generated = _generator
         .generate(
@@ -168,22 +171,23 @@ class PreviewRotation {
 
     final current = {
       for (final s in shifts)
-        if (s.source == ShiftSource.generated &&
-            s.slotId != null &&
-            s.nightDate != null)
-          '${s.slotId}|${s.nightDate!.toIso8601String()}': s.guardIds.toSet(),
+        if (s.source == ShiftSource.generated && s.slotId != null)
+          '${s.slotId}|${_nights.nightOf(s.start).toIso8601String()}': s
+              .guardIds
+              .toSet(),
     };
     final byNight = <DateTime, List<RotationPreviewLine>>{};
     var changed = 0;
     for (final g in generated) {
-      final before = current['${g.slotId}|${g.nightDate.toIso8601String()}'];
+      final gNight = _nights.nightOf(g.start);
+      final before = current['${g.slotId}|${gNight.toIso8601String()}'];
       final isChanged =
           before == null ||
           before.length != g.guardIds.length ||
           !before.containsAll(g.guardIds);
       if (isChanged) changed++;
       byNight
-          .putIfAbsent(g.nightDate, () => [])
+          .putIfAbsent(gNight, () => [])
           .add(
             RotationPreviewLine(
               start: g.start,
@@ -204,10 +208,9 @@ class PreviewRotation {
           s,
       for (final g in generated)
         Shift(
-          id: 'sim:${g.slotId}:${g.nightDate.toIso8601String()}',
+          id: 'sim:${g.slotId}:${_nights.nightOf(g.start).toIso8601String()}',
           placeId: placeId,
           slotId: g.slotId,
-          nightDate: g.nightDate,
           start: g.start,
           end: g.end,
           source: ShiftSource.generated,

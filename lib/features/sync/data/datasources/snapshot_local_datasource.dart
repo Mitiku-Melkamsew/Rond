@@ -22,6 +22,9 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
   Future<DateTime> replaceFromJson(Map<String, dynamic> j) async {
     final payload = SnapshotPayload.fromJson(j);
     await _db.transaction(() async {
+      await (_db.delete(
+        _db.offlineAlarmOverrides,
+      )..where((t) => t.clearOnSync.equals(true))).go();
       await _db.delete(_db.shiftGuards).go();
       await _db.delete(_db.shifts).go();
       await _db.delete(_db.memberships).go();
@@ -48,7 +51,6 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
               timeZone: payload.timeZone,
             ),
           );
-      _onTimeZone?.call(payload.timeZone);
       await _db
           .into(_db.syncStates)
           .insertOnConflictUpdate(
@@ -59,6 +61,7 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
             ),
           );
     });
+    _onTimeZone?.call(payload.timeZone);
     return payload.syncedAt;
   }
 

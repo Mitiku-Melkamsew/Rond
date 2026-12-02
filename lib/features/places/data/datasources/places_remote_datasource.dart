@@ -3,18 +3,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/data/pg_codecs.dart';
 
 abstract interface class PlacesRemoteDataSource {
-  Future<String> createPlace({
-    required String name,
-    required int guardsPerSlot,
-    required DateTime anchorDate,
-  });
+  Future<String> createPlace({required String name});
 
-  Future<List<dynamic>> updatePlace({
-    required String id,
-    String? name,
-    int? guardsPerSlot,
-    DateTime? anchorDate,
-  });
+  Future<List<dynamic>> updatePlace({required String id, String? name});
 
   Future<List<dynamic>> deletePlace(String id);
 
@@ -43,39 +34,18 @@ class SupabasePlacesRemoteDataSource implements PlacesRemoteDataSource {
   final SupabaseClient _client;
 
   @override
-  Future<String> createPlace({
-    required String name,
-    required int guardsPerSlot,
-    required DateTime anchorDate,
-  }) async {
+  Future<String> createPlace({required String name}) async {
     final row = await _client
         .from('places')
-        .insert({
-          'name': name,
-          'guards_per_slot': guardsPerSlot,
-          'rotation_anchor_date': PgCodecs.formatDate(anchorDate),
-        })
+        .insert({'name': name})
         .select('id')
         .single();
     return row['id'] as String;
   }
 
   @override
-  Future<List<dynamic>> updatePlace({
-    required String id,
-    String? name,
-    int? guardsPerSlot,
-    DateTime? anchorDate,
-  }) => _client
-      .from('places')
-      .update({
-        'name': ?name,
-        'guards_per_slot': ?guardsPerSlot,
-        if (anchorDate != null)
-          'rotation_anchor_date': PgCodecs.formatDate(anchorDate),
-      })
-      .eq('id', id)
-      .select('id');
+  Future<List<dynamic>> updatePlace({required String id, String? name}) =>
+      _client.from('places').update({'name': ?name}).eq('id', id).select('id');
 
   @override
   Future<List<dynamic>> deletePlace(String id) =>

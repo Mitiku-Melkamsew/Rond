@@ -3,13 +3,16 @@ import 'package:mocktail/mocktail.dart';
 import 'package:rond/core/result/result.dart';
 import 'package:rond/core/time/community_time.dart';
 import 'package:rond/features/alarms/domain/entities/alarm_planner.dart';
+import 'package:rond/features/alarms/domain/entities/offline_alarm_override.dart';
 import 'package:rond/features/alarms/domain/entities/planned_alarm.dart';
 import 'package:rond/features/alarms/domain/repositories/alarm_scheduler.dart';
 import 'package:rond/features/alarms/domain/entities/account_data.dart';
 import 'package:rond/features/alarms/domain/entities/alarm_settings_data.dart';
 import 'package:rond/features/alarms/domain/repositories/alarm_settings_repository.dart';
 import 'package:rond/features/alarms/domain/entities/my_shift.dart';
+import 'package:rond/features/alarms/domain/usecases/delete_offline_alarm_override.dart';
 import 'package:rond/features/alarms/domain/usecases/save_alarm_settings.dart';
+import 'package:rond/features/alarms/domain/usecases/save_offline_alarm_override.dart';
 import 'package:rond/features/alarms/domain/usecases/schedule_test_alarm.dart';
 import 'package:rond/features/alarms/domain/usecases/toggle_shift_alarm.dart';
 import 'package:rond/features/alarms/domain/usecases/watch_account.dart';
@@ -44,6 +47,13 @@ void main() {
   setUpAll(() {
     tzdata.initializeTimeZones();
     registerFallbackValue(const AlarmSettingsData());
+    registerFallbackValue(
+      OfflineAlarmOverride(
+        id: 'fb',
+        placeName: 'fb',
+        start: DateTime.utc(2026, 11, 25),
+      ),
+    );
   });
 
   late _MockAuth auth;
@@ -76,6 +86,9 @@ void main() {
 
     when(() => scheduler.cancelAll()).thenAnswer((_) async {});
     when(() => scheduler.scheduleAll(any())).thenAnswer((_) async {});
+    when(
+      () => settings.watchOverrides(),
+    ).thenAnswer((_) => Stream.value(const []));
   });
 
   test(
@@ -97,16 +110,9 @@ void main() {
           const AlarmSettingsData(enabled: true, leadMinutes: 30),
         ),
       );
-      when(() => places.watchPlaces()).thenAnswer(
-        (_) => Stream.value([
-          Place(
-            id: 'p1',
-            name: 'Market',
-            guardsPerSlot: 1,
-            rotationAnchorDate: DateTime.utc(2026, 11, 1),
-          ),
-        ]),
-      );
+      when(
+        () => places.watchPlaces(),
+      ).thenAnswer((_) => Stream.value([Place(id: 'p1', name: 'Market')]));
       when(() => schedule.watchShifts()).thenAnswer(
         (_) => Stream.value([
           Shift(
@@ -223,16 +229,9 @@ void main() {
       when(
         () => schedule.watchShifts(),
       ).thenAnswer((_) => Stream.value([sLater, sPast, sSoon]));
-      when(() => places.watchPlaces()).thenAnswer(
-        (_) => Stream.value([
-          Place(
-            id: 'p1',
-            name: 'Market',
-            guardsPerSlot: 1,
-            rotationAnchorDate: DateTime.utc(2026, 11, 1),
-          ),
-        ]),
-      );
+      when(
+        () => places.watchPlaces(),
+      ).thenAnswer((_) => Stream.value([Place(id: 'p1', name: 'Market')]));
       when(() => settings.watch()).thenAnswer(
         (_) => Stream.value(const AlarmSettingsData(disabledShiftIds: {'sh2'})),
       );
@@ -284,6 +283,61 @@ void main() {
           ),
         ]),
       ).called(1);
+    },
+  );
+
+  test(
+    'OfflineAlarmOverride merges into AlarmPlanner and Save/Delete usecases reschedule',
+    () async {
+      final shift = Shift(
+        id: 'sh1',
+        placeId: 'p1',
+        start: clock.now().add(const Duration(hours: 3)),
+        end: clock.now().add(const Duration(hours: 5)),
+        source: ShiftSource.generated,
+        guardIds: const ['u1'],
+      );
+      final shiftOverride = OfflineAlarmOverride(
+        id: 'ov-sh1',
+        shiftId: 'sh1',
+        placeName: 'Gate Shift Custom',
+        start: clock.now().add(const Duration(hours: 2)),
+      );
+      final standalone = OfflineAlarmOverride(
+        id: 'ov-extra',
+        placeName: 'Extra Watch',
+        start: clock.now().add(const Duration(hours: 4)),
+      );
+
+      final planned = const AlarmPlanner().plan(
+        userId: 'u1',
+        shifts: [shift],
+        now: clock.now(),
+        lead: const Duration(minutes: 10),
+        horizon: const Duration(hours: 48),
+        disabledShiftIds: const {},
+        describe: (_) => 'Default',
+        overrides: [shiftOverride, standalone],
+        describeOverride: (o) => 'Custom: ${o.placeName}',
+      );
+      expect(planned, hasLength(2));
+      expect(planned.first.shiftId, 'sh1');
+      expect(
+        planned.first.at,
+        shiftOverride.start.subtract(const Duration(minutes: 10)),
+      );
+      expect(planned.first.body, 'Custom: Gate Shift Custom');
+      expect(planned.last.shiftId, 'ov-extra');
+      expect(planned.last.title, 'Offline shift alarm');
+
+      when(() => settings.saveOverride(any())).thenAnswer((_) async {});
+      when(() => settings.deleteOverride(any())).thenAnswer((_) async {});
+      when(() => auth.watchCurrentUser()).thenAnswer((_) => Stream.value(null));
+
+      await SaveOfflineAlarmOverride(settings, reschedule)(standalone);
+      verify(() => settings.saveOverride(standalone)).called(1);
+      await DeleteOfflineAlarmOverride(settings, reschedule)('ov-extra');
+      verify(() => settings.deleteOverride('ov-extra')).called(1);
     },
   );
 }

@@ -34,12 +34,7 @@ void main() {
       final time = TimezoneCommunityTime('Africa/Nairobi');
       final clock = FakeClock(DateTime.utc(2026, 11, 26, 7)); // 10 AM EAT
 
-      final place = Place(
-        id: 'p1',
-        name: 'Market',
-        guardsPerSlot: 1,
-        rotationAnchorDate: DateTime.utc(2026, 11, 1),
-      );
+      final place = Place(id: 'p1', name: 'Market');
       const s1 = Slot(
         id: 's1',
         placeId: 'p1',
@@ -134,7 +129,6 @@ void main() {
             id: 'sh1',
             placeId: 'p1',
             slotId: 's0',
-            nightDate: night,
             start: time.instantFor(
               nightDate: night,
               timeOfDay: const Duration(hours: 18),

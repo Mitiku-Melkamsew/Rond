@@ -52,13 +52,9 @@ import 'package:rond/features/members/presentation/pages/admin_users_page.dart';
 import 'package:rond/features/places/domain/entities/guard_home_data.dart';
 import 'package:rond/features/places/domain/entities/manage_place_summary.dart';
 import 'package:rond/features/places/domain/entities/place.dart';
-import 'package:rond/features/places/domain/entities/place_admin_item.dart';
 import 'package:rond/features/places/domain/entities/place_detail_data.dart';
 import 'package:rond/features/places/domain/entities/place_duty.dart';
 import 'package:rond/features/places/domain/entities/slot.dart';
-import 'package:rond/features/places/presentation/blocs/admin_places_bloc.dart';
-import 'package:rond/features/places/presentation/blocs/admin_places_event.dart';
-import 'package:rond/features/places/presentation/blocs/admin_places_state.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_event.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_state.dart';
@@ -72,7 +68,6 @@ import 'package:rond/features/places/presentation/blocs/places_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/places_event.dart';
 import 'package:rond/features/places/presentation/blocs/places_state.dart';
 import 'package:rond/features/places/presentation/pages/add_place_page.dart';
-import 'package:rond/features/places/presentation/pages/admin_places_page.dart';
 import 'package:rond/features/places/presentation/pages/manage_place_page.dart';
 import 'package:rond/features/places/presentation/pages/place_detail_page.dart';
 import 'package:rond/features/places/presentation/pages/places_page.dart';
@@ -89,7 +84,6 @@ import 'package:rond/features/schedule/presentation/blocs/rotation_setup_state.d
 import 'package:rond/features/schedule/presentation/blocs/schedule_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/schedule_event.dart';
 import 'package:rond/features/schedule/presentation/blocs/schedule_state.dart';
-import 'package:rond/features/schedule/presentation/pages/edit_shift_page.dart';
 import 'package:rond/features/schedule/presentation/pages/rotation_setup_page.dart';
 import 'package:rond/features/schedule/presentation/pages/schedule_page.dart';
 import 'package:rond/features/settings/presentation/blocs/manage_dashboard_bloc.dart';
@@ -113,9 +107,6 @@ class _MockSyncBloc extends MockBloc<SyncStatusEvent, SyncStatus>
 
 class _MockManagePlaceBloc extends MockBloc<ManagePlaceEvent, ManagePlaceState>
     implements ManagePlaceBloc {}
-
-class _MockAdminPlacesBloc extends MockBloc<AdminPlacesEvent, AdminPlacesState>
-    implements AdminPlacesBloc {}
 
 class _MockPlaceFormBloc extends MockBloc<PlaceFormEvent, PlaceFormState>
     implements PlaceFormBloc {}
@@ -179,12 +170,7 @@ void main() {
     isGeneralAdmin: false,
     coordinatorPlaceIds: {'p1'},
   );
-  final place = Place(
-    id: 'p1',
-    name: 'Market',
-    guardsPerSlot: 1,
-    rotationAnchorDate: DateTime.utc(2026, 11, 1),
-  );
+  final place = Place(id: 'p1', name: 'Market');
   const s0 = Slot(
     id: 's0',
     placeId: 'p1',
@@ -344,17 +330,14 @@ void main() {
   }
 
   testWidgets(
-    'ManagePlacePage, AdminPlacesPage, AddPlacePage, and ManagePage cover all navigation and menu callbacks',
+    'ManagePlacePage, AddPlacePage, and ManagePage cover all navigation and menu callbacks',
     (tester) async {
       final mpb = _MockManagePlaceBloc();
-      final apb = _MockAdminPlacesBloc();
       final pfb = _MockPlaceFormBloc();
       final mdb = _MockManageDashBloc();
 
       final mpbCtrl = StreamController<ManagePlaceState>.broadcast();
-      final apbCtrl = StreamController<AdminPlacesState>.broadcast();
       addTearDown(mpbCtrl.close);
-      addTearDown(apbCtrl.close);
 
       // 1. ManagePlacePage: uncovered banner, PlaceActionsMenu delete, and error snackbar
       final mpInit = ManagePlaceState(
@@ -371,7 +354,6 @@ void main() {
       whenListen(mpb, mpbCtrl.stream, initialState: mpInit);
       sl
         ..registerFactory<ManagePlaceBloc>(() => mpb)
-        ..registerFactory<AdminPlacesBloc>(() => apb)
         ..registerFactory<PlaceFormBloc>(() => pfb)
         ..registerFactory<ManageDashboardBloc>(() => mdb);
 
@@ -398,42 +380,16 @@ void main() {
       await tester.pumpAndSettle();
       r1.dispose();
 
-      // 2. AdminPlacesPage: error, rename, delete, Add place button, card tap
-      final apInit = AdminPlacesState(
-        loading: false,
-        items: [PlaceAdminItem(place, 1, const [])],
-      );
-      whenListen(apb, apbCtrl.stream, initialState: apInit);
-      final r2 = await pushPage(tester, const AdminPlacesPage());
-      await tester.tap(find.byType(PopupMenuButton<String>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Rename'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'New Name');
-      await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle();
-      verify(
-        () => apb.add(const AdminPlaceRenamed(id: 'p1', name: 'New Name')),
-      ).called(1);
-      await tester.tap(find.text('Add place'));
-      await tester.pumpAndSettle();
-      expect(find.text('AddPlaceRoute'), findsOneWidget);
-      r2.pop();
-      await tester.pumpAndSettle();
-      apbCtrl.add(apInit.copyWith(error: 'Place err'));
-      await tester.pump();
-      r2.dispose();
-
-      // 3. AddPlacePage: time pickers & Starts after midnight checkbox
+      // 2. AddPlacePage: time pickers & Starts after midnight checkbox
       when(
         () => pfb.state,
       ).thenReturn(const PlaceFormState(error: 'Place invalid'));
       final r3 = await pushPage(tester, const AddPlacePage());
-      await tester.tap(find.textContaining('First slot starts'));
+      await tester.tap(find.textContaining('First shift starts'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('First slot ends'));
+      await tester.tap(find.textContaining('First shift ends'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
@@ -441,14 +397,17 @@ void main() {
       await tester.pumpAndSettle();
       r3.dispose();
 
-      // 4. ManagePage: GA empty + Coordinator view
+      // 4. ManagePage: GA empty + inline Add place + Coordinator view
       when(
         () => mdb.state,
       ).thenReturn(const ManageDashboardState(loading: false, items: []));
       final r4 = await pushPage(tester, const ManagePage());
       expect(find.text('No places yet'), findsOneWidget);
-      await tester.tap(find.text('Users'));
+      expect(find.byType(FloatingActionButton), findsNothing);
+      await tester.scrollUntilVisible(find.text('Add place'), 200);
+      await tester.tap(find.text('Add place'));
       await tester.pumpAndSettle();
+      expect(find.text('AddPlaceRoute'), findsOneWidget);
       r4.dispose();
 
       when(() => authBloc.state).thenReturn(const Authenticated(coordOnly));
@@ -472,7 +431,6 @@ void main() {
       final shift = Shift(
         id: 'sh1',
         placeId: 'p1',
-        nightDate: DateTime.utc(2026, 11, 25),
         start: DateTime.utc(2026, 11, 25, 19),
         end: DateTime.utc(2026, 11, 25, 21),
         source: ShiftSource.generated,
@@ -577,9 +535,8 @@ void main() {
       ).thenReturn(const SyncStatus(isOnline: true, failure: OfflineFailure()));
       final r1 = await pushPage(tester, const PlacesPage());
       expect(find.text('Watching solo tonight.'), findsOneWidget);
-      await tester.tap(find.text('Add place'));
-      await tester.pumpAndSettle();
-      expect(find.text('AddPlaceRoute'), findsOneWidget);
+      expect(find.text('Add place'), findsNothing);
+      expect(find.byType(FloatingActionButton), findsNothing);
       r1.dispose();
 
       final r2 = await pushPage(
@@ -617,7 +574,7 @@ void main() {
       r5.dispose();
 
       final r6 = await pushPage(tester, const AccountPage());
-      await tester.ensureVisible(find.text('Log out'));
+      await tester.scrollUntilVisible(find.text('Log out'), 200);
       await tester.tap(find.text('Log out'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Log out').last);
@@ -656,7 +613,6 @@ void main() {
       final sh = Shift(
         id: 'sh1',
         placeId: 'p1',
-        nightDate: night,
         start: DateTime.utc(2030, 11, 25, 19),
         end: DateTime.utc(2030, 11, 25, 22),
         source: ShiftSource.generated,
@@ -771,7 +727,7 @@ void main() {
         'View',
         'Schedule & shifts',
         'Members & guards',
-        'Slots & rotation',
+        'Default schedule',
         'Post announcement',
         'Generate next 30 days',
       ]) {
@@ -783,7 +739,7 @@ void main() {
       }
       r1.dispose();
 
-      // 2. SchedulePage: date picker, Add guard quick sheet -> Edit times, Edit upcoming, View upcoming offline, Generate next 30 days
+      // 2. SchedulePage: date picker, Add guard quick sheet -> Edit night, Edit upcoming, View upcoming offline
       final r2 = await pushPage(tester, const SchedulePage(placeId: 'p1'));
       await tester.tap(find.byIcon(Icons.calendar_today_outlined));
       await tester.pumpAndSettle();
@@ -791,7 +747,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Add guard'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Edit times or delete shift'));
+      await tester.tap(find.text('Edit night shifts & times'));
       await tester.pumpAndSettle();
       r2.pop();
       await tester.pumpAndSettle();
@@ -804,42 +760,18 @@ void main() {
       await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
       when(() => syncBloc.state).thenReturn(const SyncStatus(isOnline: true));
-      await tester.ensureVisible(find.text('Generate next 30 days'));
-      await tester.tap(find.text('Generate next 30 days'));
+      await tester.scrollUntilVisible(find.text('Edit night'), 200);
+      await tester.tap(find.text('Edit night'));
       await tester.pumpAndSettle();
       r2.pop();
       await tester.pumpAndSettle();
       r2.dispose();
-
-      // 3. EditShiftPage: No guard assigned, pick Start/End time, Add guard result, empty affected pop
-      final r3 = await pushPage(
-        tester,
-        const EditShiftPage(placeId: 'p1', shiftId: 'sh1'),
-      );
-      expect(find.text('No guard assigned'), findsOneWidget);
-      await tester.tap(find.textContaining('Start '));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('End '));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Add guard'));
-      await tester.tap(find.text('Add guard'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('PickGuard2'));
-      await tester.pumpAndSettle();
-      verify(() => esb.add(const EditShiftGuardAdded('u2'))).called(1);
-      esCtrl.add(esInit.copyWith(affected: const []));
-      await tester.pumpAndSettle();
-      r3.dispose();
       await esCtrl.close();
 
-      // 4. RotationSetupPage: chip delete, delete slot confirm
+      // 3. RotationSetupPage: chip delete, delete shift confirm
       final r4 = await pushPage(tester, const RotationSetupPage(placeId: 'p1'));
-      await tester.ensureVisible(find.byTooltip('Delete slot').first);
-      await tester.tap(find.byTooltip('Delete slot').first);
+      await tester.ensureVisible(find.byTooltip('Delete shift').first);
+      await tester.tap(find.byTooltip('Delete shift').first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();

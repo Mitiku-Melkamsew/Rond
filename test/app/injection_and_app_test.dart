@@ -64,20 +64,16 @@ import 'package:rond/features/places/domain/usecases/watch_place_detail.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_duties.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_slots.dart';
 import 'package:rond/features/places/domain/usecases/watch_places.dart';
-import 'package:rond/features/places/presentation/blocs/admin_places_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/place_detail_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/place_form_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/places_bloc.dart';
 import 'package:rond/features/schedule/domain/usecases/apply_rotation.dart';
-import 'package:rond/features/schedule/domain/usecases/delete_shift.dart';
 import 'package:rond/features/schedule/domain/usecases/preview_rotation.dart';
 import 'package:rond/features/schedule/domain/usecases/save_rotation_lineup.dart';
 import 'package:rond/features/schedule/domain/usecases/save_shift.dart';
 import 'package:rond/features/schedule/domain/usecases/watch_edit_shift_data.dart';
-import 'package:rond/features/schedule/domain/usecases/watch_guard_picker.dart';
 import 'package:rond/features/schedule/domain/usecases/watch_schedule_data.dart';
-import 'package:rond/features/schedule/presentation/blocs/add_guard_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/edit_shift_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/rotation_preview_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/rotation_setup_bloc.dart';
@@ -150,7 +146,7 @@ void main() {
 
       expect(
         await sl<SettingsRepository>().watchTimeZone().first,
-        'Africa/Nairobi',
+        'Africa/Addis_Ababa',
       );
       await db
           .into(db.appSettingsTable)
@@ -195,7 +191,6 @@ void main() {
         sl<PlacesBloc>(),
         sl<PlaceDetailBloc>(),
         sl<PlaceFormBloc>(),
-        sl<AdminPlacesBloc>(),
         sl<ManagePlaceBloc>(),
         sl<MembersBloc>(),
         sl<AddMemberBloc>(),
@@ -203,7 +198,6 @@ void main() {
         sl<UserFormBloc>(),
         sl<ScheduleBloc>(),
         sl<EditShiftBloc>(),
-        sl<AddGuardBloc>(),
         sl<RotationSetupBloc>(),
         sl<RotationPreviewBloc>(),
         sl<LoginBloc>(),
@@ -245,9 +239,7 @@ void main() {
       expect(sl<SetUserActive>(), isNotNull);
       expect(sl<WatchScheduleData>(), isNotNull);
       expect(sl<WatchEditShiftData>(), isNotNull);
-      expect(sl<WatchGuardPicker>(), isNotNull);
       expect(sl<SaveShift>(), isNotNull);
-      expect(sl<DeleteShift>(), isNotNull);
       expect(sl<PreviewRotation>(), isNotNull);
       expect(sl<ApplyRotation>(), isNotNull);
       expect(sl<SaveRotationLineup>(), isNotNull);

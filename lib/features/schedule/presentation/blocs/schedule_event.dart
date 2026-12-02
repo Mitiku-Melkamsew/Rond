@@ -26,3 +26,15 @@ class ScheduleNightSelected extends ScheduleEvent {
   @override
   List<Object?> get props => [night];
 }
+
+class ScheduleNightResetRequested extends ScheduleEvent {
+  const ScheduleNightResetRequested({
+    required this.placeId,
+    required this.fromNight,
+  });
+  final String placeId;
+  final DateTime fromNight;
+
+  @override
+  List<Object?> get props => [placeId, fromNight];
+}

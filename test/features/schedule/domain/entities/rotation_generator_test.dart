@@ -17,12 +17,12 @@ void main() {
     generator = RotationGenerator(time);
   });
 
-  Place makePlace({int guardsPerSlot = 1, DateTime? anchor}) => Place(
-    id: 'p1',
-    name: 'Market',
-    guardsPerSlot: guardsPerSlot,
-    rotationAnchorDate: anchor ?? DateTime.utc(2026, 11, 1),
-  );
+  Place makePlace() => const Place(id: 'p1', name: 'Market');
+
+  DateTime nightOf(DateTime start) {
+    final l = time.toLocal(start.subtract(const Duration(hours: 12)));
+    return DateTime.utc(l.year, l.month, l.day);
+  }
 
   final slots3 = [
     const Slot(
@@ -63,7 +63,7 @@ void main() {
         ];
 
         final out = generator.generate(
-          place: makePlace(anchor: anchor),
+          place: makePlace(),
           slots: slots3,
           guards: guards,
           fromNight: anchor,
@@ -76,7 +76,7 @@ void main() {
         List<String> onNight(int day, String slotId) => out
             .firstWhere(
               (g) =>
-                  g.nightDate == DateTime.utc(2026, 11, 1 + day) &&
+                  nightOf(g.start) == DateTime.utc(2026, 11, 1 + day) &&
                   g.slotId == slotId,
             )
             .guardIds;
@@ -97,28 +97,44 @@ void main() {
     );
 
     test(
-      'BR-1 pairs guards when guardsPerSlot is 2 and creates empty shifts when understaffed',
+      'BR-1 pairs guards round-robin across slots and leaves extra slots empty when understaffed',
       () {
         final anchor = DateTime.utc(2026, 11, 1);
-        final guards = [
-          const RotationGuard(userId: 'A', rotationOrder: 0),
-          const RotationGuard(userId: 'B', rotationOrder: 1),
-          const RotationGuard(userId: 'C', rotationOrder: 2),
-        ];
-
-        final out = generator.generate(
-          place: makePlace(guardsPerSlot: 2, anchor: anchor),
+        final outPaired = generator.generate(
+          place: makePlace(),
           slots: slots3,
-          guards: guards,
+          guards: const [
+            RotationGuard(userId: 'A', rotationOrder: 0),
+            RotationGuard(userId: 'B', rotationOrder: 1),
+            RotationGuard(userId: 'C', rotationOrder: 2),
+            RotationGuard(userId: 'D', rotationOrder: 3),
+          ],
           fromNight: anchor,
           nights: 1,
           existing: const {},
           lastSlotIndexByGuard: const {},
         );
 
-        expect(out.firstWhere((g) => g.slotId == 's0').guardIds, ['A', 'B']);
-        expect(out.firstWhere((g) => g.slotId == 's1').guardIds, ['C']);
-        expect(out.firstWhere((g) => g.slotId == 's2').guardIds, isEmpty);
+        expect(outPaired.firstWhere((g) => g.slotId == 's0').guardIds, [
+          'A',
+          'D',
+        ]);
+        expect(outPaired.firstWhere((g) => g.slotId == 's1').guardIds, ['B']);
+        expect(outPaired.firstWhere((g) => g.slotId == 's2').guardIds, ['C']);
+
+        final outSparse = generator.generate(
+          place: makePlace(),
+          slots: slots3,
+          guards: const [
+            RotationGuard(userId: 'A', rotationOrder: 0),
+            RotationGuard(userId: 'B', rotationOrder: 1),
+          ],
+          fromNight: anchor,
+          nights: 1,
+          existing: const {},
+          lastSlotIndexByGuard: const {},
+        );
+        expect(outSparse.firstWhere((g) => g.slotId == 's2').guardIds, isEmpty);
       },
     );
 
@@ -161,7 +177,7 @@ void main() {
         ];
 
         final out = generator.generate(
-          place: makePlace(anchor: anchor),
+          place: makePlace(),
           slots: slots3,
           guards: guards,
           fromNight: anchor,
@@ -172,7 +188,7 @@ void main() {
 
         expect(
           out
-              .firstWhere((g) => g.nightDate == anchor && g.slotId == 's0')
+              .firstWhere((g) => nightOf(g.start) == anchor && g.slotId == 's0')
               .guardIds,
           ['A', 'F'],
         );
@@ -180,7 +196,7 @@ void main() {
           out
               .firstWhere(
                 (g) =>
-                    g.nightDate == DateTime.utc(2026, 11, 2) &&
+                    nightOf(g.start) == DateTime.utc(2026, 11, 2) &&
                     g.slotId == 's0',
               )
               .guardIds,
@@ -190,7 +206,7 @@ void main() {
           out
               .firstWhere(
                 (g) =>
-                    g.nightDate == DateTime.utc(2026, 11, 2) &&
+                    nightOf(g.start) == DateTime.utc(2026, 11, 2) &&
                     g.slotId == 's1',
               )
               .guardIds,
@@ -206,7 +222,7 @@ void main() {
         final guards = [const RotationGuard(userId: 'A', rotationOrder: 0)];
 
         final out = generator.generate(
-          place: makePlace(anchor: anchor),
+          place: makePlace(),
           slots: slots3,
           guards: guards,
           fromNight: anchor,
@@ -216,7 +232,7 @@ void main() {
         );
 
         expect(
-          out.where((g) => g.nightDate == anchor && g.slotId == 's0'),
+          out.where((g) => nightOf(g.start) == anchor && g.slotId == 's0'),
           isEmpty,
         );
         expect(out, hasLength(5));
@@ -253,7 +269,6 @@ void main() {
     test(
       'ROT-1 respects initialSlotIndexByGuard for Night 1 lineup and advances one slot per night',
       () {
-        final anchor = DateTime.utc(2026, 11, 1);
         final guards = [
           const RotationGuard(userId: 'A', rotationOrder: 0),
           const RotationGuard(userId: 'B', rotationOrder: 1),
@@ -261,7 +276,7 @@ void main() {
         ];
 
         final out = generator.generate(
-          place: makePlace(anchor: anchor),
+          place: makePlace(),
           slots: slots3,
           guards: guards,
           fromNight: DateTime.utc(2026, 11, 5),
@@ -274,7 +289,7 @@ void main() {
         List<String> onNight(int day, String slotId) => out
             .firstWhere(
               (g) =>
-                  g.nightDate == DateTime.utc(2026, 11, 5 + day) &&
+                  nightOf(g.start) == DateTime.utc(2026, 11, 5 + day) &&
                   g.slotId == slotId,
             )
             .guardIds;

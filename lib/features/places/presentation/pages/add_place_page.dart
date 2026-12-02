@@ -8,6 +8,7 @@ import '../../../../core/time/time_formatter.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/info_banner.dart';
+import '../../../../core/widgets/time_pickers.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
 import '../blocs/place_form_bloc.dart';
 import '../blocs/place_form_event.dart';
@@ -84,10 +85,7 @@ class _FormState extends State<_Form> {
         AppTextField(label: 'Place name', controller: _name),
         OutlinedButton(
           onPressed: () async {
-            final t = await showTimePicker(
-              context: context,
-              initialTime: _start,
-            );
+            final t = await showAppTimePicker(context, initialTime: _start);
             if (t != null) {
               setState(() {
                 _start = t;
@@ -96,16 +94,16 @@ class _FormState extends State<_Form> {
             }
           },
           child: Text(
-            'First slot starts ${TimeFormatter.time(DateTime(2000, 1, 1, _start.hour, _start.minute))}',
+            'First shift starts ${TimeFormatter.time(DateTime(2000, 1, 1, _start.hour, _start.minute))}',
           ),
         ),
         OutlinedButton(
           onPressed: () async {
-            final t = await showTimePicker(context: context, initialTime: _end);
+            final t = await showAppTimePicker(context, initialTime: _end);
             if (t != null) setState(() => _end = t);
           },
           child: Text(
-            'First slot ends ${TimeFormatter.time(DateTime(2000, 1, 1, _end.hour, _end.minute))}',
+            'First shift ends ${TimeFormatter.time(DateTime(2000, 1, 1, _end.hour, _end.minute))}',
           ),
         ),
         CheckboxListTile(
@@ -115,7 +113,7 @@ class _FormState extends State<_Form> {
           onChanged: (v) => setState(() => _afterMidnight = v ?? false),
         ),
         Text(
-          'After saving, you can add guards and more watch slots right away.',
+          'After saving, you can add guards and configure the nightly schedule.',
           style: context.text.bodySmall?.copyWith(color: context.colors.muted),
         ),
       ],

@@ -18,20 +18,31 @@ import '../features/members/presentation/pages/add_user_page.dart';
 import '../features/members/presentation/pages/admin_users_page.dart';
 import '../features/members/presentation/pages/members_page.dart';
 import '../features/places/presentation/pages/add_place_page.dart';
-import '../features/places/presentation/pages/admin_places_page.dart';
 import '../features/places/presentation/pages/manage_place_page.dart';
 import '../features/places/presentation/pages/place_detail_page.dart';
 import '../features/places/presentation/pages/places_page.dart';
 import '../features/schedule/domain/entities/affected_guard.dart';
-import '../features/schedule/presentation/pages/add_guard_page.dart';
 import '../features/schedule/presentation/pages/affected_guards_page.dart';
-import '../features/schedule/presentation/pages/edit_shift_page.dart';
+import '../features/schedule/presentation/pages/night_editor_page.dart';
 import '../features/schedule/presentation/pages/rotation_preview_page.dart';
 import '../features/schedule/presentation/pages/rotation_setup_page.dart';
 import '../features/schedule/presentation/pages/schedule_page.dart';
 import '../features/settings/presentation/pages/manage_page.dart';
 import '../features/settings/presentation/pages/time_zone_page.dart';
 import 'home_shell.dart';
+
+/// Parses `/manage/place/:placeId/night?date=YYYY-MM-DD` as a UTC midnight
+/// calendar date without shifting local midnight backward into the prior UTC day.
+DateTime parseNightRouteDate(String? raw, [DateTime? fallback]) {
+  if (raw != null) {
+    final parsed = DateTime.tryParse(raw.trim());
+    if (parsed != null) {
+      return DateTime.utc(parsed.year, parsed.month, parsed.day);
+    }
+  }
+  final base = fallback ?? DateTime.now();
+  return DateTime.utc(base.year, base.month, base.day);
+}
 
 /// Route guards centralize client UX navigation policy via [Permissions].
 /// Server RLS enforces authorization.
@@ -53,8 +64,17 @@ GoRouter buildRouter(
     if (loc == '/login' || loc == '/splash') {
       return permissions.landingRoute(user);
     }
-    if (!permissions.canAccessManageRoute(user) && loc.startsWith('/manage')) {
-      return '/places';
+    if (loc.startsWith('/manage')) {
+      if (!permissions.canAccessManageRoute(user)) {
+        return '/places';
+      }
+      const placePrefix = '/manage/place/';
+      if (loc.startsWith(placePrefix)) {
+        final placeId = loc.substring(placePrefix.length).split('/').first;
+        if (placeId.isNotEmpty && !permissions.canManagePlace(user, placeId)) {
+          return permissions.landingRoute(user);
+        }
+      }
     }
     if ((loc.startsWith('/manage/users') &&
             !permissions.canManageUsers(user)) ||
@@ -142,15 +162,11 @@ GoRouter buildRouter(
       builder: (_, s) => SchedulePage(placeId: s.pathParameters['placeId']!),
     ),
     GoRoute(
-      path: '/manage/place/:placeId/shift/:shiftId',
-      builder: (_, s) => EditShiftPage(
+      path: '/manage/place/:placeId/night',
+      builder: (_, s) => NightEditorPage(
         placeId: s.pathParameters['placeId']!,
-        shiftId: s.pathParameters['shiftId']!,
+        night: parseNightRouteDate(s.uri.queryParameters['date']),
       ),
-    ),
-    GoRoute(
-      path: '/manage/place/:placeId/add-guard',
-      builder: (_, s) => AddGuardPage(placeId: s.pathParameters['placeId']!),
     ),
     GoRoute(
       path: '/manage/place/:placeId/members',
@@ -179,7 +195,6 @@ GoRouter buildRouter(
     ),
 
     // ---- general admin routes
-    GoRoute(path: '/manage/places', builder: (_, _) => const AdminPlacesPage()),
     GoRoute(
       path: '/manage/places/add',
       builder: (_, _) => const AddPlacePage(),

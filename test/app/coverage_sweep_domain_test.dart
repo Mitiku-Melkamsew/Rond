@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:rond/app/injection.dart';
@@ -48,7 +47,6 @@ import 'package:rond/features/places/domain/entities/slot.dart';
 import 'package:rond/features/places/domain/repositories/places_repository.dart';
 import 'package:rond/features/places/domain/usecases/watch_guard_home.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_duties.dart';
-import 'package:rond/features/places/presentation/blocs/admin_places_event.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_event.dart';
 import 'package:rond/features/places/presentation/blocs/place_detail_event.dart';
 import 'package:rond/features/places/presentation/blocs/place_form_event.dart';
@@ -68,8 +66,6 @@ import 'package:rond/features/schedule/domain/repositories/schedule_repository.d
 import 'package:rond/features/schedule/domain/usecases/apply_rotation.dart';
 import 'package:rond/features/schedule/domain/usecases/preview_rotation.dart';
 import 'package:rond/features/schedule/domain/usecases/watch_schedule_data.dart';
-import 'package:rond/features/schedule/presentation/blocs/add_guard_event.dart';
-import 'package:rond/features/schedule/presentation/blocs/edit_shift_event.dart';
 import 'package:rond/features/schedule/presentation/blocs/rotation_preview_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/rotation_preview_event.dart';
 import 'package:rond/features/schedule/presentation/blocs/rotation_setup_event.dart';
@@ -202,7 +198,6 @@ void main() {
       'sh1',
       'p1',
       null,
-      null,
       DateTime.utc(2026, 11, 26, 2),
       DateTime.utc(2026, 11, 26, 4),
       ShiftSource.generated,
@@ -265,8 +260,6 @@ void main() {
     expect(const ManageDashboardStarted().props, isEmpty);
     expect(const TimeZoneStarted().props, isEmpty);
     expect(const TimeZoneSubmitted('UTC').props, ['UTC']);
-    expect(const AdminPlacesStarted().props, isEmpty);
-    expect(const AdminPlacesFeedbackCleared().props, isEmpty);
     expect(const ManagePlaceFeedbackCleared().props, isEmpty);
     expect(const PlaceDetailStarted('p1').props, ['p1']);
     expect(
@@ -295,9 +288,6 @@ void main() {
       ).props,
       hasLength(7),
     );
-    expect(const AddGuardStarted('p1').props, ['p1']);
-    expect(const EditShiftSaved().props, isEmpty);
-    expect(const EditShiftDeleted().props, isEmpty);
     expect(const RotationPreviewApplied().props, isEmpty);
     expect(const RotationSetupGenerateRequested().props, isEmpty);
     expect(const RotationSetupNavigationCleared().props, isEmpty);
@@ -335,7 +325,6 @@ void main() {
       ).props,
       hasLength(6),
     );
-    expect(AdminPlaceDeleted('p1').props, ['p1']);
     expect(PlaceDetailStarted('p1').props, ['p1']);
     expect(
       PlaceFormSubmitted(
@@ -346,14 +335,6 @@ void main() {
       ).props,
       ['P', Duration.zero, 0, 60],
     );
-    expect(AddGuardStarted('p1').props, ['p1']);
-    expect(EditShiftStartPicked(TimeOfDay(hour: 18, minute: 0)).props, [
-      TimeOfDay(hour: 18, minute: 0),
-    ]);
-    expect(EditShiftEndPicked(TimeOfDay(hour: 21, minute: 0)).props, [
-      TimeOfDay(hour: 21, minute: 0),
-    ]);
-    expect(EditShiftGuardAdded('u1').props, ['u1']);
     expect(RotationSetupSlotDeleted('s0').props, ['s0']);
     expect(RotationSetupGuardUnassigned('u1').props, ['u1']);
     expect(ScheduleNightSelected(DateTime.utc(2026, 11, 26)).props, [
@@ -400,12 +381,7 @@ void main() {
       final time = TimezoneCommunityTime('Africa/Nairobi');
       final clock = FakeClock(DateTime.utc(2026, 11, 25, 19)); // 10:00 PM EAT
 
-      final p1 = Place(
-        id: 'p1',
-        name: 'Market',
-        guardsPerSlot: 1,
-        rotationAnchorDate: DateTime.utc(2026, 11, 1),
-      );
+      final p1 = Place(id: 'p1', name: 'Market');
       const s0 = Slot(
         id: 's0',
         placeId: 'p1',
@@ -542,18 +518,13 @@ void main() {
 
       final placesRem = _MockPlacesRemote();
       when(
-        () => placesRem.createPlace(
-          name: any(named: 'name'),
-          guardsPerSlot: any(named: 'guardsPerSlot'),
-          anchorDate: any(named: 'anchorDate'),
-        ),
+        () => placesRem.createPlace(name: any(named: 'name')),
       ).thenThrow(Exception('fail'));
       expect(
-        (await PlacesRepositoryImpl(_MockPlacesLocal(), placesRem).createPlace(
-                  name: 'X',
-                  guardsPerSlot: 1,
-                  anchorDate: DateTime.utc(2026, 11, 1),
-                )
+        (await PlacesRepositoryImpl(
+                  _MockPlacesLocal(),
+                  placesRem,
+                ).createPlace(name: 'X')
                 as Err<String>)
             .failure,
         isA<Failure>(),
@@ -609,16 +580,10 @@ void main() {
         hasSmartphone: true,
         isActive: true,
       );
-      final p2 = Place(
-        id: 'p2',
-        name: 'Alpha',
-        guardsPerSlot: 1,
-        rotationAnchorDate: DateTime.utc(2026, 11, 1),
-      );
+      final p2 = Place(id: 'p2', name: 'Alpha');
       final futureShift1 = Shift(
         id: 'fs1',
         placeId: 'p1',
-        nightDate: DateTime.utc(2026, 11, 25),
         start: DateTime.utc(2026, 11, 25, 19),
         end: DateTime.utc(2026, 11, 25, 22),
         source: ShiftSource.generated,
@@ -627,7 +592,6 @@ void main() {
       final futureShift2 = Shift(
         id: 'fs2',
         placeId: 'p2',
-        nightDate: DateTime.utc(2026, 11, 25),
         start: DateTime.utc(2026, 11, 25, 20),
         end: DateTime.utc(2026, 11, 25, 22),
         source: ShiftSource.generated,
@@ -636,18 +600,12 @@ void main() {
       final futureShift3 = Shift(
         id: 'fs3',
         placeId: 'p3',
-        nightDate: DateTime.utc(2026, 11, 25),
         start: DateTime.utc(2026, 11, 25, 20),
         end: DateTime.utc(2026, 11, 25, 22),
         source: ShiftSource.generated,
         guardIds: const ['u2'],
       );
-      final p3 = Place(
-        id: 'p3',
-        name: 'Beta',
-        guardsPerSlot: 1,
-        rotationAnchorDate: DateTime.utc(2026, 11, 1),
-      );
+      final p3 = Place(id: 'p3', name: 'Beta');
       when(
         () => places.watchPlaces(),
       ).thenAnswer((_) => Stream.value([p1, p2, p3]));
@@ -709,7 +667,6 @@ void main() {
             id: 'man1',
             placeId: 'p1',
             slotId: 's0',
-            nightDate: DateTime.utc(2026, 11, 26),
             start: DateTime.utc(2026, 11, 26, 19),
             end: DateTime.utc(2026, 11, 26, 20),
             source: ShiftSource.manual,
@@ -741,7 +698,6 @@ void main() {
           id: 'late',
           placeId: 'p1',
           slotId: 's1',
-          nightDate: DateTime.utc(2026, 11, 26),
           start: DateTime.utc(2026, 11, 26, 22),
           end: DateTime.utc(2026, 11, 26, 23),
           source: ShiftSource.generated,
@@ -775,7 +731,6 @@ void main() {
             id: 'manNow',
             placeId: 'p1',
             slotId: 's0',
-            nightDate: DateTime.utc(2026, 11, 26),
             start: DateTime.utc(2026, 11, 26, 19),
             end: DateTime.utc(2026, 11, 26, 21),
             source: ShiftSource.manual,
@@ -806,6 +761,7 @@ void main() {
         ),
         ApplyRotation(sched, syncSnap),
         const AffectedGuardsCalculator(),
+        NightViewBuilder(const CoverageChecker(), time),
         time,
         FakeClock(DateTime.utc(2026, 11, 26, 10)),
       );

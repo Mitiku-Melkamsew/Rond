@@ -5,5 +5,5 @@ abstract final class Env {
   static const supabasePublishableKey = String.fromEnvironment(
     'SUPABASE_PUBLISHABLE_KEY',
   );
-  static const defaultTimeZone = 'Africa/Nairobi'; // East Africa Time, UTC+3
+  static const defaultTimeZone = 'Africa/Addis_Ababa'; // Ethiopia, UTC+3
 }

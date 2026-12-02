@@ -8,16 +8,22 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
 import '../../../../core/time/community_time_format.dart';
+import '../../../../core/time/time_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
+import '../../../../core/widgets/app_sheet.dart';
+import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/app_tile.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/gap.dart';
 import '../../../../core/widgets/grouped_card.dart';
 import '../../../../core/widgets/guard_avatar.dart';
 import '../../../../core/widgets/info_banner.dart';
+import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/skeleton_card.dart';
 import '../../../../core/widgets/status_icon_circle.dart';
+import '../../../../core/widgets/time_pickers.dart';
+import '../../domain/entities/offline_alarm_override.dart';
 import '../blocs/my_shifts_bloc.dart';
 import '../blocs/my_shifts_event.dart';
 import '../blocs/my_shifts_state.dart';
@@ -126,9 +132,38 @@ class _MyShiftsView extends StatelessWidget {
                 child: const Text('Set up'),
               ),
             ),
-          if (shifts.isEmpty)
+          if (state.overrides.isNotEmpty) ...[
+            const SectionLabel('Offline alarms (until next sync)'),
+            GroupedCard(
+              children: [
+                for (final o in state.overrides)
+                  AppTile(
+                    leading: const StatusIconCircle(
+                      icon: Icons.alarm_add_outlined,
+                      tone: Tone.accent,
+                    ),
+                    title: o.placeName,
+                    subtitle: o.end == null
+                        ? time.dayRange(o.start, o.start)
+                        : time.dayRange(o.start, o.end!),
+                    badge: o.clearOnSync ? 'Until sync' : 'Saved locally',
+                    trailing: IconButton(
+                      tooltip: 'Remove offline alarm',
+                      icon: Icon(
+                        Icons.delete_outline,
+                        color: context.colors.danger,
+                      ),
+                      onPressed: () => context.read<MyShiftsBloc>().add(
+                        MyShiftsOfflineAlarmDeleted(o.id),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+          if (shifts.isEmpty && state.overrides.isEmpty)
             const SizedBox(
-              height: 320,
+              height: 280,
               child: EmptyState(
                 icon: Icons.calendar_today_outlined,
                 title: 'No upcoming shifts',
@@ -209,8 +244,112 @@ class _MyShiftsView extends StatelessWidget {
                 ],
               ),
             ),
+          OutlinedButton.icon(
+            onPressed: () => _showOfflineAlarmSheet(context, time),
+            icon: const Icon(Icons.alarm_add_outlined),
+            label: const Text('Add offline alarm (until sync)'),
+          ),
         ],
       );
     },
   );
+
+  Future<void> _showOfflineAlarmSheet(
+    BuildContext context,
+    CommunityTime time,
+  ) async {
+    final bloc = context.read<MyShiftsBloc>();
+    final nowLocal = time.toLocal(DateTime.now().toUtc());
+    var pickedDate = DateTime.utc(nowLocal.year, nowLocal.month, nowLocal.day);
+    var pickedTime = const TimeOfDay(hour: 3, minute: 0);
+    final placeCtrl = TextEditingController();
+
+    final created = await showModalBottomSheet<OfflineAlarmOverride>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) {
+          final startUtc = time.instantFor(
+            nightDate: pickedDate,
+            timeOfDay: Duration(
+              hours: pickedTime.hour,
+              minutes: pickedTime.minute,
+            ),
+            dayOffset: 0,
+          );
+          final startLocal = time.toLocal(startUtc);
+          return AppSheet(
+            title: 'Offline alarm',
+            subtitle: 'Active locally until you sync again.',
+            children: [
+              AppTextField(
+                label: 'Place or note',
+                hint: 'e.g. North Gate',
+                controller: placeCtrl,
+              ),
+              Gap.sm,
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () async {
+                        final d = await showAppDatePicker(
+                          ctx,
+                          initialDate: pickedDate,
+                          firstDate: DateTime(2020),
+                          lastDate: DateTime(2100),
+                        );
+                        if (d != null) {
+                          setState(
+                            () => pickedDate = DateTime.utc(
+                              d.year,
+                              d.month,
+                              d.day,
+                            ),
+                          );
+                        }
+                      },
+                      child: Text(TimeFormatter.day(startLocal)),
+                    ),
+                  ),
+                  Gap.sm,
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () async {
+                        final t = await showAppTimePicker(
+                          ctx,
+                          initialTime: pickedTime,
+                        );
+                        if (t != null) setState(() => pickedTime = t);
+                      },
+                      child: Text(TimeFormatter.time(startLocal)),
+                    ),
+                  ),
+                ],
+              ),
+              Gap.lg,
+              FilledButton(
+                onPressed: () {
+                  final label = placeCtrl.text.trim();
+                  Navigator.pop(
+                    ctx,
+                    OfflineAlarmOverride(
+                      id: 'offline-${DateTime.now().microsecondsSinceEpoch}',
+                      placeName: label.isEmpty ? 'Offline watch' : label,
+                      start: startUtc,
+                    ),
+                  );
+                },
+                child: const Text('Set offline alarm'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    placeCtrl.dispose();
+    if (created != null) {
+      bloc.add(MyShiftsOfflineAlarmSaved(created));
+    }
+  }
 }

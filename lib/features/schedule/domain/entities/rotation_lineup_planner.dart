@@ -48,7 +48,7 @@ abstract final class RotationLineupPlanner {
     if (shifts.isNotEmpty) {
       final tonight = nights.activeOrUpcomingNight(now, sortedSlots);
       for (final s in shifts) {
-        if (s.nightDate != tonight ||
+        if (nights.nightOf(s.start) != tonight ||
             s.slotId == null ||
             !validSlotIds.contains(s.slotId)) {
           continue;

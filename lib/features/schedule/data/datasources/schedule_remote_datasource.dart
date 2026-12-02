@@ -17,6 +17,7 @@ abstract interface class ScheduleRemoteDataSource {
     required DateTime from,
     required DateTime to,
     required List<GeneratedShift> shifts,
+    bool overwriteManual = false,
   });
 }
 
@@ -50,6 +51,7 @@ class SupabaseScheduleRemoteDataSource implements ScheduleRemoteDataSource {
     required DateTime from,
     required DateTime to,
     required List<GeneratedShift> shifts,
+    bool overwriteManual = false,
   }) => _client.rpc(
     'replace_generated_shifts',
     params: {
@@ -57,6 +59,7 @@ class SupabaseScheduleRemoteDataSource implements ScheduleRemoteDataSource {
       'p_from': from.toUtc().toIso8601String(),
       'p_to': to.toUtc().toIso8601String(),
       'p_shifts': [for (final s in shifts) s.toJson()],
+      'p_overwrite_manual': overwriteManual,
     },
   );
 }

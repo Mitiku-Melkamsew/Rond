@@ -487,4 +487,41 @@ void main() {
       );
     },
   );
+
+  test(
+    'AUD-08 AddMembers syncs partial progress before returning Err on mid-loop failure',
+    () async {
+      when(
+        () => members.watchMemberships(),
+      ).thenAnswer((_) => Stream.value(const []));
+      when(
+        () => members.addMember(
+          placeId: 'p1',
+          userId: 'u1',
+          isGuard: true,
+          isCoordinator: false,
+          rotationOrder: 0,
+        ),
+      ).thenAnswer((_) async => const Ok<void>(null));
+      when(
+        () => members.addMember(
+          placeId: 'p1',
+          userId: 'u2',
+          isGuard: true,
+          isCoordinator: false,
+          rotationOrder: 1,
+        ),
+      ).thenAnswer((_) async => const Err<void>(ServerFailure('boom')));
+
+      final res = await AddMembers(members, sync)(
+        placeId: 'p1',
+        userIds: const ['u1', 'u2'],
+        asGuard: true,
+        asCoordinator: false,
+      );
+
+      expect(res, isA<Err<void>>());
+      verify(() => sync()).called(1);
+    },
+  );
 }

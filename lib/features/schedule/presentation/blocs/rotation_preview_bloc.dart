@@ -5,6 +5,7 @@ import '../../../../core/result/result.dart';
 import '../../../../core/time/community_time.dart';
 import '../../../../core/util/run_action.dart';
 import '../../domain/entities/affected_guard.dart';
+import '../../domain/entities/night_view.dart';
 import '../../domain/entities/rotation_preview.dart';
 import '../../domain/entities/shift.dart';
 import '../../domain/usecases/apply_rotation.dart';
@@ -19,6 +20,7 @@ class RotationPreviewBloc
     this._preview,
     this._apply,
     this._affected,
+    this._nights,
     this._time,
     this._clock,
   ) : super(const RotationPreviewState()) {
@@ -29,6 +31,7 @@ class RotationPreviewBloc
   final PreviewRotation _preview;
   final ApplyRotation _apply;
   final AffectedGuardsCalculator _affected;
+  final NightViewBuilder _nights;
   final CommunityTime _time;
   final Clock _clock;
 
@@ -99,29 +102,26 @@ class RotationPreviewBloc
     ];
     final beforeBySlotNight = {
       for (final s in before)
-        if (s.slotId != null && s.nightDate != null)
-          '${s.slotId}|${s.nightDate!.toIso8601String()}': s,
+        if (s.slotId != null)
+          '${s.slotId}|${_nights.nightOf(s.start).toIso8601String()}': s,
     };
     final manualSlotNights = {
       for (final s in p.beforeShifts)
-        if (s.source == ShiftSource.manual &&
-            s.slotId != null &&
-            s.nightDate != null)
-          '${s.slotId}|${s.nightDate!.toIso8601String()}',
+        if (s.source == ShiftSource.manual && s.slotId != null)
+          '${s.slotId}|${_nights.nightOf(s.start).toIso8601String()}',
     };
     final after = <Shift>[
       for (final g in p.shifts)
         if (!manualSlotNights.contains(
-          '${g.slotId}|${g.nightDate.toIso8601String()}',
+          '${g.slotId}|${_nights.nightOf(g.start).toIso8601String()}',
         ))
           Shift(
             id:
-                beforeBySlotNight['${g.slotId}|${g.nightDate.toIso8601String()}']
+                beforeBySlotNight['${g.slotId}|${_nights.nightOf(g.start).toIso8601String()}']
                     ?.id ??
-                'new:${g.slotId}:${g.nightDate.toIso8601String()}',
+                'new:${g.slotId}:${_nights.nightOf(g.start).toIso8601String()}',
             placeId: state.placeId,
             slotId: g.slotId,
-            nightDate: g.nightDate,
             start: g.start,
             end: g.end,
             source: ShiftSource.generated,

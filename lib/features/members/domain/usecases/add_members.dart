@@ -33,7 +33,11 @@ class AddMembers {
         isCoordinator: asCoordinator,
         rotationOrder: asGuard ? next++ : null,
       );
-      if (r is Err<void>) return r;
+      if (r is Err<void>) {
+        // Sync partial writes so local UI matches committed members before failure.
+        await _sync();
+        return r;
+      }
     }
     return resyncAfter(_sync, const Ok<void>(null));
   }

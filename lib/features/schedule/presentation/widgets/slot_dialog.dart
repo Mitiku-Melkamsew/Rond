@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/time/time_formatter.dart';
+import '../../../../core/widgets/time_pickers.dart';
 import '../../../places/domain/entities/slot.dart';
 
 typedef SlotInput = ({Duration start, int offset, int minutes});
@@ -37,17 +38,16 @@ class _SlotDialogState extends State<SlotDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.existing == null ? 'Add slot' : 'Edit slot'),
+    title: Text(
+      widget.existing == null ? 'Add default shift' : 'Edit default shift',
+    ),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         OutlinedButton(
           onPressed: () async {
-            final t = await showTimePicker(
-              context: context,
-              initialTime: _start,
-            );
+            final t = await showAppTimePicker(context, initialTime: _start);
             if (t != null) {
               setState(() {
                 _start = t;
@@ -62,7 +62,7 @@ class _SlotDialogState extends State<SlotDialog> {
         const SizedBox(height: 8),
         OutlinedButton(
           onPressed: () async {
-            final t = await showTimePicker(context: context, initialTime: _end);
+            final t = await showAppTimePicker(context, initialTime: _end);
             if (t != null) setState(() => _end = t);
           },
           child: Text(

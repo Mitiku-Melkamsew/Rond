@@ -9,6 +9,7 @@ import 'package:rond/core/l10n/app_strings.dart';
 import 'package:rond/core/result/result.dart';
 import 'package:rond/core/theme/app_theme.dart';
 import 'package:rond/core/time/community_time.dart';
+import 'package:rond/core/widgets/app_tile.dart';
 import 'package:rond/features/alarms/domain/entities/account_data.dart';
 import 'package:rond/features/alarms/domain/entities/alarm_permission_status.dart';
 import 'package:rond/features/alarms/domain/entities/alarm_settings_data.dart';
@@ -361,9 +362,30 @@ void main() {
       verify(
         () => saveAlarm(const AlarmSettingsData(leadMinutes: 5)),
       ).called(1);
-      await tester.tap(find.byType(Switch));
+      await tester.tap(find.byType(Switch).first);
       verify(
         () => saveAlarm(const AlarmSettingsData(enabled: false)),
+      ).called(1);
+      await tester.scrollUntilVisible(find.text('Change password'), 150);
+      expect(find.text('Ethiopian clock'), findsOneWidget);
+      expect(find.text('Ethiopian calendar'), findsOneWidget);
+      final clockSwitch = find.descendant(
+        of: find.widgetWithText(AppTile, 'Ethiopian clock'),
+        matching: find.byType(Switch),
+      );
+      await tester.ensureVisible(clockSwitch);
+      await tester.tap(clockSwitch);
+      verify(
+        () => saveAlarm(const AlarmSettingsData(useEthiopianClock: false)),
+      ).called(1);
+      final calSwitch = find.descendant(
+        of: find.widgetWithText(AppTile, 'Ethiopian calendar'),
+        matching: find.byType(Switch),
+      );
+      await tester.ensureVisible(calSwitch);
+      await tester.tap(calSwitch);
+      verify(
+        () => saveAlarm(const AlarmSettingsData(useEthiopianCalendar: false)),
       ).called(1);
       await tester.tap(find.text('Change password'));
       await tester.pumpAndSettle();

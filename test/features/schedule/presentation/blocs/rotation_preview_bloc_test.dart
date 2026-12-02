@@ -4,6 +4,8 @@ import 'package:rond/core/result/result.dart';
 import 'package:rond/core/time/community_time.dart';
 import 'package:rond/features/members/domain/entities/app_user.dart';
 import 'package:rond/features/schedule/domain/entities/affected_guard.dart';
+import 'package:rond/features/schedule/domain/entities/night_view.dart';
+import 'package:rond/features/schedule/domain/entities/time_range.dart';
 import 'package:rond/features/schedule/domain/entities/rotation_preview.dart';
 import 'package:rond/features/schedule/domain/entities/shift.dart';
 import 'package:rond/features/schedule/domain/usecases/apply_rotation.dart';
@@ -64,7 +66,6 @@ void main() {
         shifts: [
           GeneratedShift(
             slotId: 'sl0',
-            nightDate: night,
             start: start,
             end: end,
             guardIds: const ['dan'],
@@ -75,7 +76,6 @@ void main() {
             id: 'old1',
             placeId: 'p1',
             slotId: 'sl0',
-            nightDate: night,
             start: start,
             end: end,
             source: ShiftSource.generated,
@@ -98,6 +98,7 @@ void main() {
         previewUseCase,
         applyUseCase,
         const AffectedGuardsCalculator(),
+        NightViewBuilder(const CoverageChecker(), time),
         time,
         clock,
       )..add(const RotationPreviewStarted(placeId: 'p1'));
@@ -125,8 +126,6 @@ void main() {
       final previewUseCase = _MockPreview();
       final applyUseCase = _MockApply();
 
-      final night0 = DateTime.utc(2026, 11, 25);
-      final night1 = DateTime.utc(2026, 11, 26);
       final s0Start = DateTime.utc(2026, 11, 25, 15);
       final s0End = DateTime.utc(2026, 11, 25, 18);
       final s1Start = DateTime.utc(2026, 11, 26, 15);
@@ -155,14 +154,12 @@ void main() {
         shifts: [
           GeneratedShift(
             slotId: 'sl0',
-            nightDate: night0,
             start: s0Start,
             end: s0End,
             guardIds: const ['dan'],
           ),
           GeneratedShift(
             slotId: 'sl0',
-            nightDate: night1,
             start: s1Start,
             end: s1End,
             guardIds: const ['dan'],
@@ -173,7 +170,6 @@ void main() {
             id: 'old0',
             placeId: 'p1',
             slotId: 'sl0',
-            nightDate: night0,
             start: s0Start,
             end: s0End,
             source: ShiftSource.generated,
@@ -183,7 +179,6 @@ void main() {
             id: 'old1',
             placeId: 'p1',
             slotId: 'sl0',
-            nightDate: night1,
             start: s1Start,
             end: s1End,
             source: ShiftSource.generated,
@@ -206,6 +201,7 @@ void main() {
         previewUseCase,
         applyUseCase,
         const AffectedGuardsCalculator(),
+        NightViewBuilder(const CoverageChecker(), time),
         time,
         clock,
       )..add(const RotationPreviewStarted(placeId: 'p1'));

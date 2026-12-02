@@ -60,7 +60,6 @@ void main() {
           id: 'sh1',
           placeId: 'p1',
           slotId: 's0',
-          nightDate: DateTime.utc(2026, 11, 25),
           start: time.instantFor(
             nightDate: DateTime.utc(2026, 11, 25),
             timeOfDay: const Duration(hours: 3),
@@ -147,7 +146,6 @@ void main() {
           id: 'sh0',
           placeId: 'p1',
           slotId: 's0',
-          nightDate: night,
           start: time.instantFor(
             nightDate: night,
             timeOfDay: const Duration(hours: 18),
@@ -165,7 +163,6 @@ void main() {
           id: 'sh1',
           placeId: 'p1',
           slotId: 's1',
-          nightDate: night,
           start: time.instantFor(
             nightDate: night,
             timeOfDay: const Duration(hours: 22),
@@ -196,7 +193,6 @@ void main() {
           id: 'sh1',
           placeId: 'p1',
           slotId: 's1',
-          nightDate: night,
           start: covered[1].start,
           end: time.instantFor(
             nightDate: night,

@@ -74,7 +74,7 @@ class NightViewBuilder {
   }) {
     final byId = {for (final u in users) u.id: u};
     final inNight = shifts.where((s) {
-      final n = s.nightDate ?? nightOf(s.start);
+      final n = nightOf(s.start);
       return n.year == night.year &&
           n.month == night.month &&
           n.day == night.day;

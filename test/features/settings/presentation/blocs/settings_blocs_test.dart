@@ -56,18 +56,7 @@ void main() {
     ],
   );
 
-  final items = [
-    PlaceAdminItem(
-      Place(
-        id: 'p1',
-        name: 'market',
-        guardsPerSlot: 1,
-        rotationAnchorDate: DateTime.utc(2026, 11, 1),
-      ),
-      2,
-      const [],
-    ),
-  ];
+  final items = [PlaceAdminItem(Place(id: 'p1', name: 'market'), 2, const [])];
 
   blocTest<ManageDashboardBloc, ManageDashboardState>(
     'ManageDashboardBloc streams managed places cleanly',

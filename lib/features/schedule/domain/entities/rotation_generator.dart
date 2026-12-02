@@ -22,7 +22,6 @@ class RotationGenerator {
     final sorted = [...slots]..sort((a, b) => a.position.compareTo(b.position));
     final k = sorted.length;
     if (k == 0 || nights <= 0) return const [];
-    final g = place.guardsPerSlot < 1 ? 1 : place.guardsPerSlot;
 
     final rotating = guards.where((x) => x.fixedSlotId == null).toList()
       ..sort(
@@ -60,14 +59,8 @@ class RotationGenerator {
         load[best]++;
       }
     } else if (lastSlotIndexByGuard.isEmpty) {
-      final anchor = DateTime.utc(
-        place.rotationAnchorDate.year,
-        place.rotationAnchorDate.month,
-        place.rotationAnchorDate.day,
-      );
-      final d = start.difference(anchor).inDays;
       for (var i = 0; i < rotating.length; i++) {
-        base[rotating[i].userId] = ((i ~/ g) + d) % k;
+        base[rotating[i].userId] = i % k;
       }
     } else {
       final load = List<int>.filled(k, 0);
@@ -117,7 +110,6 @@ class RotationGenerator {
         out.add(
           GeneratedShift(
             slotId: slot.id,
-            nightDate: night,
             start: begin,
             end: begin.add(Duration(minutes: slot.durationMinutes)),
             guardIds: ids.toList(),

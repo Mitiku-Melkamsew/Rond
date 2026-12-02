@@ -61,15 +61,6 @@ class ManagePage extends StatelessWidget {
                 ),
               ],
             ),
-            floatingActionButton: canAddPlace
-                ? FloatingActionButton.extended(
-                    onPressed: () => ensureOnline(context)
-                        ? context.push('/manage/places/add')
-                        : null,
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add place'),
-                  )
-                : null,
             children: [
               const OfflineBanner(),
               Wrap(
@@ -127,7 +118,19 @@ class ManagePage extends StatelessWidget {
                   ],
                 ),
               ),
-              SectionLabel('Places (${managed.length})'),
+              Row(
+                children: [
+                  Expanded(child: SectionLabel('Places (${managed.length})')),
+                  if (canAddPlace)
+                    TextButton.icon(
+                      onPressed: () => ensureOnline(context)
+                          ? context.push('/manage/places/add')
+                          : null,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Add place'),
+                    ),
+                ],
+              ),
               if (s.loading)
                 const SkeletonList()
               else if (managed.isEmpty)
@@ -148,7 +151,7 @@ class ManagePage extends StatelessWidget {
                       AppTile(
                         title: item.place.displayName,
                         subtitle:
-                            '${item.slotCount} ${item.slotCount == 1 ? 'slot' : 'slots'} · '
+                            '${item.slotCount} ${item.slotCount == 1 ? 'shift' : 'shifts'} · '
                             '${item.coordinators.isEmpty ? 'No coordinator yet' : 'Coordinator: ${item.coordinators.map((c) => c.displayName).join(', ')}'}',
                         subtitleTone: item.coordinators.isEmpty
                             ? Tone.warning

@@ -20,7 +20,6 @@ import '../../features/places/domain/usecases/watch_place_detail.dart';
 import '../../features/places/domain/usecases/watch_place_duties.dart';
 import '../../features/places/domain/usecases/watch_place_slots.dart';
 import '../../features/places/domain/usecases/watch_places.dart';
-import '../../features/places/presentation/blocs/admin_places_bloc.dart';
 import '../../features/places/presentation/blocs/manage_place_bloc.dart';
 import '../../features/places/presentation/blocs/place_detail_bloc.dart';
 import '../../features/places/presentation/blocs/place_form_bloc.dart';
@@ -67,7 +66,6 @@ void registerPlacesDependencies(GetIt sl) {
     ..registerLazySingleton<ReorderSlots>(() => ReorderSlots(sl(), sl()))
     ..registerFactory<PlacesBloc>(() => PlacesBloc(sl(), sl()))
     ..registerFactory<PlaceDetailBloc>(() => PlaceDetailBloc(sl()))
-    ..registerFactory<PlaceFormBloc>(() => PlaceFormBloc(sl(), sl(), sl()))
-    ..registerFactory<AdminPlacesBloc>(() => AdminPlacesBloc(sl(), sl(), sl()))
+    ..registerFactory<PlaceFormBloc>(() => PlaceFormBloc(sl()))
     ..registerFactory<ManagePlaceBloc>(() => ManagePlaceBloc(sl(), sl(), sl()));
 }

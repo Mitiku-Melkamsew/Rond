@@ -31,6 +31,8 @@ class ScheduleState extends Equatable {
     this.ungeneratedNights = 0,
     this.data,
     this.userNavigated = false,
+    this.resetting = false,
+    this.feedback,
     this.error,
   });
 
@@ -43,6 +45,8 @@ class ScheduleState extends Equatable {
   final int ungeneratedNights;
   final ScheduleData? data;
   final bool userNavigated;
+  final bool resetting;
+  final String? feedback;
   final String? error;
 
   @override
@@ -56,6 +60,8 @@ class ScheduleState extends Equatable {
     ungeneratedNights,
     data,
     userNavigated,
+    resetting,
+    feedback,
     error,
   ];
 }

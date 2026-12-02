@@ -59,13 +59,12 @@ import 'package:rond/features/places/domain/usecases/watch_place.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_admin_items.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_duties.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_slots.dart';
-import 'package:rond/features/places/presentation/blocs/admin_places_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/place_form_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/places_bloc.dart';
 import 'package:rond/features/places/presentation/pages/add_place_page.dart';
-import 'package:rond/features/places/presentation/pages/admin_places_page.dart';
 import 'package:rond/features/places/presentation/pages/manage_place_page.dart';
+import 'package:rond/features/places/presentation/pages/places_page.dart';
 import 'package:rond/features/places/domain/entities/guard_home_data.dart';
 import 'package:rond/features/places/domain/usecases/watch_guard_home.dart';
 import 'package:rond/features/schedule/domain/entities/affected_guard.dart';
@@ -75,9 +74,7 @@ import 'package:rond/features/schedule/domain/entities/schedule_data.dart';
 import 'package:rond/features/schedule/domain/entities/shift.dart';
 import 'package:rond/features/schedule/domain/entities/time_range.dart';
 import 'package:rond/features/schedule/domain/usecases/save_rotation_lineup.dart';
-import 'package:rond/features/schedule/domain/usecases/watch_guard_picker.dart';
 import 'package:rond/features/schedule/domain/usecases/watch_schedule_data.dart';
-import 'package:rond/features/schedule/presentation/blocs/add_guard_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/edit_shift_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/edit_shift_event.dart';
 import 'package:rond/features/schedule/presentation/blocs/edit_shift_state.dart';
@@ -88,9 +85,7 @@ import 'package:rond/features/schedule/presentation/blocs/rotation_setup_bloc.da
 import 'package:rond/features/schedule/presentation/blocs/schedule_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/schedule_event.dart';
 import 'package:rond/features/schedule/presentation/blocs/schedule_state.dart';
-import 'package:rond/features/schedule/presentation/pages/add_guard_page.dart';
 import 'package:rond/features/schedule/presentation/pages/affected_guards_page.dart';
-import 'package:rond/features/schedule/presentation/pages/edit_shift_page.dart';
 import 'package:rond/features/schedule/presentation/pages/rotation_preview_page.dart';
 import 'package:rond/features/schedule/presentation/pages/rotation_setup_page.dart';
 import 'package:rond/features/schedule/presentation/pages/schedule_page.dart';
@@ -128,8 +123,6 @@ class _MockWatchPlaceSlots extends Mock implements WatchPlaceSlots {}
 class _MockWatchMembers extends Mock implements WatchMembers {}
 
 class _MockWatchAddableUsers extends Mock implements WatchAddableUsers {}
-
-class _MockWatchGuardPicker extends Mock implements WatchGuardPicker {}
 
 class _MockWatchPlaceAdminItems extends Mock implements WatchPlaceAdminItems {}
 
@@ -209,12 +202,7 @@ void main() {
     isGeneralAdmin: true,
     coordinatorPlaceIds: {},
   );
-  final place = Place(
-    id: 'p1',
-    name: 'Market',
-    guardsPerSlot: 1,
-    rotationAnchorDate: DateTime.utc(2026, 11, 1),
-  );
+  final place = Place(id: 'p1', name: 'Market');
   const user = AppUser(
     id: 'u1',
     firstName: 'daniel',
@@ -365,11 +353,9 @@ void main() {
     when(
       () => createPlace(
         name: any(named: 'name'),
-        guardsPerSlot: any(named: 'guardsPerSlot'),
         firstSlotStart: any(named: 'firstSlotStart'),
         firstSlotDayOffset: any(named: 'firstSlotDayOffset'),
         firstSlotMinutes: any(named: 'firstSlotMinutes'),
-        anchorDate: any(named: 'anchorDate'),
       ),
     ).thenAnswer((_) async => const Ok<String>('p1'));
     when(
@@ -420,9 +406,6 @@ void main() {
       ),
     ).thenAnswer((_) async => const Ok<void>(null));
 
-    final nights = NightViewBuilder(const CoverageChecker(), time);
-    const clock = SystemClock();
-
     sl
       ..registerFactory<ManageDashboardBloc>(
         () => ManageDashboardBloc(watchPlaceAdmin),
@@ -430,12 +413,7 @@ void main() {
       ..registerFactory<ManagePlaceBloc>(
         () => ManagePlaceBloc(watchSummary, updatePlace, deletePlace),
       )
-      ..registerFactory<AdminPlacesBloc>(
-        () => AdminPlacesBloc(watchPlaceAdmin, updatePlace, deletePlace),
-      )
-      ..registerFactory<PlaceFormBloc>(
-        () => PlaceFormBloc(createPlace, nights, clock),
-      )
+      ..registerFactory<PlaceFormBloc>(() => PlaceFormBloc(createPlace))
       ..registerFactory<AdminUsersBloc>(
         () => AdminUsersBloc(watchUserAdmin, resetPw, setUserActive),
       )
@@ -452,19 +430,17 @@ void main() {
     expect(find.text('Market'), findsOneWidget);
     expect(find.text('Rotation setup'), findsNothing);
     expect(find.text('General admin'), findsAtLeastNWidgets(1));
+    expect(find.text('Add place'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
 
     await tester.pumpWidget(wrap(const ManagePlacePage(placeId: 'p1')));
     await tester.pumpAndSettle();
     expect(find.text('Market'), findsOneWidget);
     expect(find.text('Schedule & shifts'), findsOneWidget);
     expect(find.text('Members & guards'), findsOneWidget);
-    expect(find.text('Slots & rotation'), findsOneWidget);
+    expect(find.text('Default schedule'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Post announcement'), 200);
     expect(find.text('Post announcement'), findsOneWidget);
-
-    await tester.pumpWidget(wrap(const AdminPlacesPage()));
-    await tester.pumpAndSettle();
-    expect(find.text('Market'), findsOneWidget);
 
     await pumpPushed(tester, const AdminUsersPage());
     expect(find.text('Daniel Tesfaye'), findsOneWidget);
@@ -519,11 +495,9 @@ void main() {
     verify(
       () => createPlace(
         name: 'South Gate',
-        guardsPerSlot: 1,
         firstSlotStart: const Duration(hours: 18),
         firstSlotDayOffset: 0,
         firstSlotMinutes: 180,
-        anchorDate: any(named: 'anchorDate'),
       ),
     ).called(1);
 
@@ -565,7 +539,7 @@ void main() {
   });
 
   testWidgets(
-    'Coordinator screens (Schedule, EditShift readOnly, RotationSetup, Preview, Members, AddGuard, Affected) render cleanly',
+    'Coordinator screens (Schedule, RotationSetup, Preview, Members, Affected) render cleanly',
     (tester) async {
       final schedBloc = _MockScheduleBloc();
       final editBloc = _MockEditShiftBloc();
@@ -574,7 +548,6 @@ void main() {
       final watchSlots = _MockWatchPlaceSlots();
       final watchMembers = _MockWatchMembers();
       final watchAddable = _MockWatchAddableUsers();
-      final watchPicker = _MockWatchGuardPicker();
       final watchSched = _MockWatchScheduleData();
       final saveSlot = _MockSaveSlot();
       final deleteSlot = _MockDeleteSlot();
@@ -655,7 +628,6 @@ void main() {
             shifts: [
               GeneratedShift(
                 slotId: 'sl0',
-                nightDate: night,
                 start: start,
                 end: end,
                 guardIds: const ['u1'],
@@ -704,9 +676,6 @@ void main() {
       when(
         () => watchAddable('p1'),
       ).thenAnswer((_) => Stream.value(const [user]));
-      when(
-        () => watchPicker('p1'),
-      ).thenAnswer((_) => Stream.value(const GuardPickerData([user], [])));
       when(
         () => saveSlot(
           placeId: 'p1',
@@ -771,7 +740,6 @@ void main() {
         ..registerFactory<AddMemberBloc>(
           () => AddMemberBloc(watchAddable, addMembers),
         )
-        ..registerFactory<AddGuardBloc>(() => AddGuardBloc(watchPicker))
         ..registerFactory<ManagePlaceBloc>(
           () => ManagePlaceBloc(watchSummary, updatePlace, deletePlace),
         );
@@ -781,22 +749,12 @@ void main() {
       expect(find.text('Market'), findsOneWidget);
       expect(find.text('1 uncovered period in next 30 days'), findsOneWidget);
 
-      await tester.pumpWidget(
-        wrap(const EditShiftPage(placeId: 'p1', shiftId: 'sh1')),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.text('This shift has already ended and is read-only.'),
-        findsOneWidget,
-      );
-      expect(find.text('Save'), findsNothing);
-
       await tester.pumpWidget(wrap(const RotationSetupPage(placeId: 'p1')));
       await tester.pumpAndSettle();
-      expect(find.text('Market rotation'), findsOneWidget);
+      expect(find.text('Market schedule'), findsOneWidget);
       expect(find.text('Guards per slot'), findsNothing);
-      await tester.scrollUntilVisible(find.text('Add slot'), 200);
-      await tester.tap(find.text('Add slot'));
+      await tester.scrollUntilVisible(find.text('Add shift'), 200);
+      await tester.tap(find.text('Add shift'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
@@ -810,19 +768,22 @@ void main() {
         ),
       ).called(1);
 
-      await tester.scrollUntilVisible(find.text("2. Today's shifts"), 200);
-      expect(find.text("2. Today's shifts"), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('2. Day 1 shifts'), 200);
+      expect(find.text('2. Day 1 shifts'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Assign'), 200);
       await tester.tap(find.text('Assign'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Daniel Tesfaye').last);
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('How rotation works'), 200);
-      expect(find.text('How rotation works'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('How default rotation works'),
+        200,
+      );
+      expect(find.text('How default rotation works'), findsOneWidget);
 
       await tester.pumpWidget(wrap(const RotationPreviewPage(placeId: 'p1')));
       await tester.pumpAndSettle();
-      expect(find.text('Preview rotation'), findsOneWidget);
+      expect(find.text('Preview schedule'), findsOneWidget);
       expect(find.text('Changed'), findsOneWidget);
 
       await tester.pumpWidget(wrap(const MembersPage(placeId: 'p1')));
@@ -832,10 +793,6 @@ void main() {
       await tester.pumpWidget(wrap(const AddMemberPage(placeId: 'p1')));
       await tester.pumpAndSettle();
       expect(find.text('Add member'), findsOneWidget);
-
-      await tester.pumpWidget(wrap(const AddGuardPage(placeId: 'p1')));
-      await tester.pumpAndSettle();
-      expect(find.text('This place'), findsOneWidget);
 
       await tester.pumpWidget(
         wrap(
@@ -881,29 +838,6 @@ void main() {
       await tester.pumpAndSettle();
       verify(() => reorderSlots('p1', const ['sl_early', 'sl_late'])).called(1);
 
-      when(() => editBloc.state).thenReturn(
-        EditShiftState(
-          loading: false,
-          data: EditShiftData(shift, [shift], const [user], const {
-            'p1': 'Market',
-          }, const []),
-          start: start,
-          end: end,
-          guardIds: const ['u1'],
-          readOnly: false,
-        ),
-      );
-      await tester.pumpWidget(
-        wrap(const EditShiftPage(placeId: 'p1', shiftId: 'sh1')),
-      );
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Delete edited shift'), 200);
-      await tester.tap(find.text('Delete edited shift'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete'));
-      await tester.pumpAndSettle();
-      verify(() => editBloc.add(const EditShiftDeleted())).called(1);
-
       await tester.pumpWidget(wrap(const ManagePlacePage(placeId: 'p1')));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(PopupMenuButton<String>));
@@ -918,7 +852,7 @@ void main() {
   );
 
   testWidgets(
-    'GA defaults to /manage dashboard on startup instead of /places',
+    'GA defaults to /places home page on startup instead of /manage',
     (tester) async {
       final watchPlaceAdmin = _MockWatchPlaceAdminItems();
       final watchDuties = _MockWatchPlaceDuties();
@@ -968,8 +902,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(ManagePage), findsOneWidget);
-      expect(find.text('Market'), findsOneWidget);
+      expect(find.byType(PlacesPage), findsOneWidget);
+      expect(find.byType(ManagePage), findsNothing);
       router.dispose();
     },
   );

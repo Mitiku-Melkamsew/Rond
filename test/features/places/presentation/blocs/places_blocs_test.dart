@@ -2,21 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:rond/core/result/failure.dart';
 import 'package:rond/core/result/result.dart';
-import 'package:rond/core/time/community_time.dart';
 import 'package:rond/features/places/domain/entities/guard_home_data.dart';
-import 'package:rond/features/places/domain/entities/place.dart';
-import 'package:rond/features/places/domain/entities/place_admin_item.dart';
 import 'package:rond/features/places/domain/usecases/create_place.dart';
 import 'package:rond/features/places/domain/usecases/delete_place.dart';
 import 'package:rond/features/places/domain/usecases/update_place.dart';
-import 'package:rond/features/places/domain/usecases/watch_place_admin_items.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_detail.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_duties.dart';
 import 'package:rond/features/places/domain/usecases/watch_guard_home.dart';
 import 'package:rond/features/places/domain/usecases/watch_manage_place_summary.dart';
-import 'package:rond/features/places/presentation/blocs/admin_places_bloc.dart';
-import 'package:rond/features/places/presentation/blocs/admin_places_event.dart';
-import 'package:rond/features/places/presentation/blocs/admin_places_state.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_event.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_state.dart';
@@ -24,14 +17,8 @@ import 'package:rond/features/places/presentation/blocs/place_detail_event.dart'
 import 'package:rond/features/places/presentation/blocs/place_form_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/place_form_event.dart';
 import 'package:rond/features/places/presentation/blocs/places_event.dart';
-import 'package:rond/features/schedule/domain/entities/night_view.dart';
 import 'package:rond/features/schedule/domain/entities/shift.dart';
-import 'package:rond/features/schedule/domain/entities/time_range.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
-
-import '../../../../helpers/fake_clock.dart';
-
-class _MockWatchAdminItems extends Mock implements WatchPlaceAdminItems {}
 
 class _MockWatchSummary extends Mock implements WatchManagePlaceSummary {}
 
@@ -80,10 +67,6 @@ void main() {
     );
     expect(const PlacesStarted().props, isEmpty);
     expect(const PlaceDetailStarted('p1').props, ['p1']);
-    expect(const AdminPlacesStarted().props, isEmpty);
-    expect(const AdminPlaceRenamed(id: 'p1', name: 'A').props, ['p1', 'A']);
-    expect(const AdminPlaceDeleted('p1').props, ['p1']);
-    expect(const AdminPlacesState().props, [true, const [], null]);
     expect(const ManagePlaceStarted('p1').props, ['p1']);
     expect(const ManagePlaceRenamed(placeId: 'p1', name: 'A').props, [
       'p1',
@@ -104,48 +87,6 @@ void main() {
     expect(_MockWatchHome(), isNotNull);
     expect(_MockWatchDetail(), isNotNull);
   });
-
-  test(
-    'AdminPlacesBloc covers rename, delete, error, and clear feedback',
-    () async {
-      final watch = _MockWatchAdminItems();
-      final upd = _MockUpdatePlace();
-      final del = _MockDeletePlace();
-      final p1 = Place(
-        id: 'p1',
-        name: 'Market',
-        guardsPerSlot: 1,
-        rotationAnchorDate: DateTime.utc(2026, 11, 1),
-      );
-
-      when(
-        () => watch(),
-      ).thenAnswer((_) => Stream.value([PlaceAdminItem(p1, 1, const [])]));
-      when(
-        () => upd(id: 'p1', name: 'Bad'),
-      ).thenAnswer((_) async => const Err<void>(ValidationFailure('invalid')));
-      when(
-        () => del('p1'),
-      ).thenAnswer((_) async => const Err<void>(OfflineFailure()));
-
-      final bloc = AdminPlacesBloc(watch, upd, del)
-        ..add(const AdminPlacesStarted());
-      await Future<void>.delayed(Duration.zero);
-
-      bloc.add(const AdminPlaceRenamed(id: 'p1', name: 'Bad'));
-      await Future<void>.delayed(Duration.zero);
-      expect(bloc.state.error, 'invalid');
-
-      bloc.add(const AdminPlacesFeedbackCleared());
-      await Future<void>.delayed(Duration.zero);
-      expect(bloc.state.error, isNull);
-
-      bloc.add(const AdminPlaceDeleted('p1'));
-      await Future<void>.delayed(Duration.zero);
-      expect(bloc.state.error, isNotNull);
-      await bloc.close();
-    },
-  );
 
   test(
     'ManagePlaceBloc & PlaceFormBloc cover error/deleted branches',
@@ -188,28 +129,21 @@ void main() {
       when(
         () => create(
           name: any(named: 'name'),
-          guardsPerSlot: any(named: 'guardsPerSlot'),
           firstSlotStart: any(named: 'firstSlotStart'),
           firstSlotDayOffset: any(named: 'firstSlotDayOffset'),
           firstSlotMinutes: any(named: 'firstSlotMinutes'),
-          anchorDate: any(named: 'anchorDate'),
         ),
       ).thenAnswer((_) async => const Err<String>(OfflineFailure()));
 
-      final time = TimezoneCommunityTime('Africa/Nairobi');
-      final formBloc =
-          PlaceFormBloc(
-            create,
-            NightViewBuilder(const CoverageChecker(), time),
-            FakeClock(DateTime.utc(2026, 11, 26, 10)),
-          )..add(
-            const PlaceFormSubmitted(
-              name: 'Gate',
-              firstSlotStart: Duration(hours: 18),
-              firstSlotDayOffset: 0,
-              firstSlotMinutes: 180,
-            ),
-          );
+      final formBloc = PlaceFormBloc(create)
+        ..add(
+          const PlaceFormSubmitted(
+            name: 'Gate',
+            firstSlotStart: Duration(hours: 18),
+            firstSlotDayOffset: 0,
+            firstSlotMinutes: 180,
+          ),
+        );
       await Future<void>.delayed(Duration.zero);
       expect(formBloc.state.error, isNotNull);
       await formBloc.close();

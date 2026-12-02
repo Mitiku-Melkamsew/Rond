@@ -14,7 +14,7 @@ class UpdateMembership {
     if (!m.isGuard && (m.rotationOrder != null || m.fixedSlotId != null)) {
       return const Err<void>(
         ValidationFailure(
-          'Only guards can have a rotation order or fixed slot',
+          'Only guards can have a rotation order or fixed shift',
         ),
       );
     }

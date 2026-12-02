@@ -16,11 +16,9 @@ import 'package:rond/features/schedule/domain/repositories/schedule_repository.d
 import 'package:rond/features/schedule/domain/entities/rotation_preview.dart';
 import 'package:rond/features/schedule/domain/entities/schedule_data.dart';
 import 'package:rond/features/schedule/domain/usecases/apply_rotation.dart';
-import 'package:rond/features/schedule/domain/usecases/delete_shift.dart';
 import 'package:rond/features/schedule/domain/usecases/preview_rotation.dart';
 import 'package:rond/features/schedule/domain/usecases/save_shift.dart';
 import 'package:rond/features/schedule/domain/usecases/watch_edit_shift_data.dart';
-import 'package:rond/features/schedule/domain/usecases/watch_guard_picker.dart';
 import 'package:rond/features/schedule/domain/usecases/watch_schedule_data.dart';
 import 'package:rond/features/schedule/domain/entities/shift.dart';
 import 'package:rond/features/sync/domain/usecases/sync_snapshot.dart';
@@ -89,85 +87,6 @@ void main() {
   );
 
   test(
-    'SHF-8 WatchGuardPicker lists own guards first then other places with home names',
-    () async {
-      const u1 = AppUser(
-        id: 'u1',
-        name: 'Local',
-        phone: '1',
-        isGeneralAdmin: false,
-        hasSmartphone: true,
-        isActive: true,
-      );
-      const u2 = AppUser(
-        id: 'u2',
-        name: 'Other',
-        phone: '2',
-        isGeneralAdmin: false,
-        hasSmartphone: true,
-        isActive: true,
-      );
-      const u3 = AppUser(
-        id: 'u3',
-        name: 'Inactive',
-        phone: '3',
-        isGeneralAdmin: false,
-        hasSmartphone: true,
-        isActive: false,
-      );
-
-      when(
-        () => members.watchUsers(),
-      ).thenAnswer((_) => Stream.value(const [u1, u2, u3]));
-      when(() => members.watchMemberships()).thenAnswer(
-        (_) => Stream.value(const [
-          Membership(
-            id: 'm1',
-            placeId: 'p1',
-            userId: 'u1',
-            isCoordinator: false,
-            isGuard: true,
-          ),
-          Membership(
-            id: 'm2',
-            placeId: 'p2',
-            userId: 'u2',
-            isCoordinator: false,
-            isGuard: true,
-          ),
-          Membership(
-            id: 'm3',
-            placeId: 'p2',
-            userId: 'u3',
-            isCoordinator: false,
-            isGuard: true,
-          ),
-        ]),
-      );
-      when(() => places.watchPlaces()).thenAnswer(
-        (_) => Stream.value([
-          Place(
-            id: 'p1',
-            name: 'North',
-            guardsPerSlot: 1,
-            rotationAnchorDate: DateTime.utc(2026, 11, 1),
-          ),
-          Place(
-            id: 'p2',
-            name: 'Market',
-            guardsPerSlot: 1,
-            rotationAnchorDate: DateTime.utc(2026, 11, 1),
-          ),
-        ]),
-      );
-
-      final picker = await WatchGuardPicker(places, members)('p1').first;
-      expect(picker.members, [u1]);
-      expect(picker.others, [const OtherGuard(u2, 'Market')]);
-    },
-  );
-
-  test(
     'ROT-1, BR-1b, SHF-7 PreviewRotation protects in-progress shifts, continues rotation, and spots manual gaps',
     () async {
       // 2026-11-26 04:00 AM EAT (= 01:00 UTC), nightOf = 2026-11-25.
@@ -175,12 +94,7 @@ void main() {
       final clock = FakeClock(DateTime.utc(2026, 11, 26, 1, 0));
       final night0 = DateTime.utc(2026, 11, 25);
       final yesterday = DateTime.utc(2026, 11, 24);
-      final place = Place(
-        id: 'p1',
-        name: 'Market',
-        guardsPerSlot: 1,
-        rotationAnchorDate: DateTime.utc(2026, 11, 1),
-      );
+      final place = Place(id: 'p1', name: 'Market');
       final slots = [
         const Slot(
           id: 'sl0',
@@ -222,7 +136,6 @@ void main() {
           id: 'y0',
           placeId: 'p1',
           slotId: 'sl0',
-          nightDate: yesterday,
           start: time.instantFor(
             nightDate: yesterday,
             timeOfDay: const Duration(hours: 3),
@@ -240,7 +153,6 @@ void main() {
           id: 'y1',
           placeId: 'p1',
           slotId: 'sl1',
-          nightDate: yesterday,
           start: time.instantFor(
             nightDate: yesterday,
             timeOfDay: const Duration(hours: 5),
@@ -259,7 +171,6 @@ void main() {
           id: 'm1',
           placeId: 'p1',
           slotId: 'sl1',
-          nightDate: DateTime.utc(2026, 11, 26),
           start: time.instantFor(
             nightDate: DateTime.utc(2026, 11, 26),
             timeOfDay: const Duration(hours: 5),
@@ -318,22 +229,29 @@ void main() {
       final res = await previewUseCase('p1', nights: 3);
       final preview = (res as Ok<RotationPreview>).value;
 
+      final nvBuilder = NightViewBuilder(const CoverageChecker(), time);
       // Night 0's in-progress sl0 (started at 03:00 EAT < 04:00 EAT) must NOT be regenerated!
       expect(
-        preview.shifts.any((g) => g.nightDate == night0 && g.slotId == 'sl0'),
+        preview.shifts.any(
+          (g) => nvBuilder.nightOf(g.start) == night0 && g.slotId == 'sl0',
+        ),
         isFalse,
       );
       // Night 0's upcoming sl1 advances Sara from y0 (sl0 -> sl1).
       expect(
         preview.shifts
-            .firstWhere((g) => g.nightDate == night0 && g.slotId == 'sl1')
+            .firstWhere(
+              (g) => nvBuilder.nightOf(g.start) == night0 && g.slotId == 'sl1',
+            )
             .guardIds,
         ['sara'],
       );
       // Night 1's manual shift on sl1 stays skipped; shortened manual shift reports uncovered 6:00-7:00 AM.
       expect(
         preview.shifts.any(
-          (g) => g.nightDate == DateTime.utc(2026, 11, 26) && g.slotId == 'sl1',
+          (g) =>
+              nvBuilder.nightOf(g.start) == DateTime.utc(2026, 11, 26) &&
+              g.slotId == 'sl1',
         ),
         isFalse,
       );
@@ -401,12 +319,7 @@ void main() {
       final clock = FakeClock(DateTime.utc(2026, 11, 26, 7, 0));
       final yesterday = DateTime.utc(2026, 11, 25);
       final tonight = DateTime.utc(2026, 11, 26);
-      final place = Place(
-        id: 'p1',
-        name: 'Market',
-        guardsPerSlot: 1,
-        rotationAnchorDate: DateTime.utc(2026, 11, 1),
-      );
+      final place = Place(id: 'p1', name: 'Market');
       final slots = [
         const Slot(
           id: 'sl0',
@@ -447,7 +360,6 @@ void main() {
           id: 'y0',
           placeId: 'p1',
           slotId: 'sl0',
-          nightDate: yesterday,
           start: time.instantFor(
             nightDate: yesterday,
             timeOfDay: const Duration(hours: 18),
@@ -465,7 +377,6 @@ void main() {
           id: 'y1',
           placeId: 'p1',
           slotId: 'sl1',
-          nightDate: yesterday,
           start: time.instantFor(
             nightDate: yesterday,
             timeOfDay: const Duration(hours: 0),
@@ -524,18 +435,23 @@ void main() {
       final res = await previewUseCase('p1', nights: 3);
       final preview = (res as Ok<RotationPreview>).value;
 
+      final nvBuilder = NightViewBuilder(const CoverageChecker(), time);
       // Full 3 nights starting tonight (2026-11-26), with Sara moved sl0 -> sl1 and Dan sl1 -> sl0.
       expect(preview.nights.first.date, tonight);
       expect(preview.shifts, hasLength(6));
       expect(
         preview.shifts
-            .firstWhere((g) => g.nightDate == tonight && g.slotId == 'sl0')
+            .firstWhere(
+              (g) => nvBuilder.nightOf(g.start) == tonight && g.slotId == 'sl0',
+            )
             .guardIds,
         ['dan'],
       );
       expect(
         preview.shifts
-            .firstWhere((g) => g.nightDate == tonight && g.slotId == 'sl1')
+            .firstWhere(
+              (g) => nvBuilder.nightOf(g.start) == tonight && g.slotId == 'sl1',
+            )
             .guardIds,
         ['sara'],
       );
@@ -547,12 +463,7 @@ void main() {
     () async {
       final clock = FakeClock(DateTime.utc(2026, 11, 26, 7, 0));
       final tonight = DateTime.utc(2026, 11, 26);
-      final place = Place(
-        id: 'p1',
-        name: 'market',
-        guardsPerSlot: 1,
-        rotationAnchorDate: DateTime.utc(2026, 11, 1),
-      );
+      final place = Place(id: 'p1', name: 'market');
       final slots = [
         const Slot(
           id: 'sl0',
@@ -636,16 +547,21 @@ void main() {
         initialSlotIndexByGuard: const {'u1': 1},
       );
       final preview = (res as Ok<RotationPreview>).value;
+      final nvBuilder = NightViewBuilder(const CoverageChecker(), time);
       // Active u1 starts in sl1 tonight -> moves to sl0 tomorrow; inactive u2 never scheduled.
       expect(
         preview.shifts
-            .firstWhere((g) => g.nightDate == tonight && g.slotId == 'sl1')
+            .firstWhere(
+              (g) => nvBuilder.nightOf(g.start) == tonight && g.slotId == 'sl1',
+            )
             .guardIds,
         ['u1'],
       );
       expect(
         preview.shifts
-            .firstWhere((g) => g.nightDate == tonight && g.slotId == 'sl0')
+            .firstWhere(
+              (g) => nvBuilder.nightOf(g.start) == tonight && g.slotId == 'sl0',
+            )
             .guardIds,
         isEmpty,
       );
@@ -659,12 +575,7 @@ void main() {
       final clock = FakeClock(DateTime.utc(2026, 11, 26, 7, 0));
       final tonight = DateTime.utc(2026, 11, 26);
       final tomorrow = DateTime.utc(2026, 11, 27);
-      final place = Place(
-        id: 'p1',
-        name: 'market',
-        guardsPerSlot: 1,
-        rotationAnchorDate: DateTime.utc(2026, 11, 1),
-      );
+      final place = Place(id: 'p1', name: 'market');
       final slots = [
         const Slot(
           id: 'sl0',
@@ -712,7 +623,6 @@ void main() {
           id: 't0',
           placeId: 'p1',
           slotId: 'sl0',
-          nightDate: tonight,
           start: time.instantFor(
             nightDate: tonight,
             timeOfDay: const Duration(hours: 18),
@@ -730,7 +640,6 @@ void main() {
           id: 't1',
           placeId: 'p1',
           slotId: 'sl1',
-          nightDate: tonight,
           start: time.instantFor(
             nightDate: tonight,
             timeOfDay: const Duration(hours: 21),
@@ -796,28 +705,25 @@ void main() {
       final res = await previewUseCase('p1', nights: 3);
       final preview = (res as Ok<RotationPreview>).value;
       // Tomorrow: Abebe + Kebede move together from sl0 -> sl1; Mulugeta moves sl1 -> sl0.
+      final nvBuilder = NightViewBuilder(const CoverageChecker(), time);
       expect(
         preview.shifts
-            .firstWhere((g) => g.nightDate == tomorrow && g.slotId == 'sl1')
+            .firstWhere(
+              (g) =>
+                  nvBuilder.nightOf(g.start) == tomorrow && g.slotId == 'sl1',
+            )
             .guardIds,
         ['abebe', 'kebede'],
       );
       expect(
         preview.shifts
-            .firstWhere((g) => g.nightDate == tomorrow && g.slotId == 'sl0')
+            .firstWhere(
+              (g) =>
+                  nvBuilder.nightOf(g.start) == tomorrow && g.slotId == 'sl0',
+            )
             .guardIds,
         ['mulugeta'],
       );
     },
   );
-
-  test('SHF-6 DeleteShift deletes the shift and resyncs on success', () async {
-    when(
-      () => schedule.deleteShift('sh1'),
-    ).thenAnswer((_) async => const Ok<void>(null));
-    final delete = DeleteShift(schedule, sync);
-    expect(await delete('sh1'), isA<Ok<void>>());
-    verify(() => schedule.deleteShift('sh1')).called(1);
-    verify(() => sync()).called(1);
-  });
 }

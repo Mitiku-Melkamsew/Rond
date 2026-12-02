@@ -1,25 +1,30 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/clock/clock.dart';
+import '../../../../core/result/result.dart';
+import '../../../../core/util/run_action.dart';
 import '../../domain/entities/night_view.dart';
 import '../../domain/entities/schedule_data.dart';
 import '../../domain/entities/time_range.dart';
+import '../../domain/usecases/reset_to_default_schedule.dart';
 import '../../domain/usecases/watch_schedule_data.dart';
 import 'schedule_event.dart';
 import 'schedule_state.dart';
 
 /// SHF-1: one night of one place at a time, with 30-day uncovered-time warnings (SHF-7).
 class ScheduleBloc extends Bloc<ScheduleEvent, ScheduleState> {
-  ScheduleBloc(this._watch, this._builder, this._clock)
+  ScheduleBloc(this._watch, this._builder, this._clock, [this._resetToDefault])
     : super(ScheduleState(night: _builder.nightOf(_clock.now()))) {
     on<ScheduleStarted>(_onStarted);
     on<ScheduleDaysMoved>(_onDaysMoved);
     on<ScheduleNightSelected>(_onNightSelected);
+    on<ScheduleNightResetRequested>(_onResetRequested);
   }
 
   final WatchScheduleData _watch;
   final NightViewBuilder _builder;
   final Clock _clock;
+  final ResetToDefaultSchedule? _resetToDefault;
 
   Future<void> _onStarted(ScheduleStarted event, Emitter<ScheduleState> emit) =>
       emit.forEach<ScheduleData?>(
@@ -77,6 +82,39 @@ class ScheduleBloc extends Bloc<ScheduleEvent, ScheduleState> {
     }
     emit(_buildState(d: d, night: night, userNavigated: true));
   }
+
+  Future<void> _onResetRequested(
+    ScheduleNightResetRequested event,
+    Emitter<ScheduleState> emit,
+  ) async {
+    final reset = _resetToDefault;
+    if (reset == null || state.resetting) return;
+    emit(_copyMeta(resetting: true, feedback: null));
+    final r = await reset(placeId: event.placeId, fromNight: event.fromNight);
+    final msg = switch (r) {
+      Ok<void>() => 'Schedule reset to default',
+      Err<void>(:final failure) => failureText(failure),
+    };
+    emit(_copyMeta(resetting: false, feedback: msg));
+  }
+
+  ScheduleState _copyMeta({
+    required bool resetting,
+    required String? feedback,
+  }) => ScheduleState(
+    night: state.night,
+    loading: state.loading,
+    place: state.place,
+    view: state.view,
+    hasSlots: state.hasSlots,
+    upcomingUncovered: state.upcomingUncovered,
+    ungeneratedNights: state.ungeneratedNights,
+    data: state.data,
+    userNavigated: state.userNavigated,
+    resetting: resetting,
+    feedback: feedback,
+    error: state.error,
+  );
 
   ScheduleState _buildState({
     required ScheduleData d,

@@ -33,7 +33,7 @@ void main() {
       expect(coord.canManageAnything, isTrue);
       expect(guard.canManageAnything, isFalse);
 
-      expect(perms.landingRoute(ga), '/manage');
+      expect(perms.landingRoute(ga), '/places');
       expect(perms.landingRoute(coord), '/places');
       expect(perms.landingRoute(guard), '/places');
 
@@ -55,6 +55,10 @@ void main() {
       expect(perms.canEditShift(coord, 'p1'), isTrue);
       expect(perms.canEditShift(coord, 'p2'), isFalse);
       expect(perms.canEditShift(guard, 'p1'), isFalse);
+      expect(perms.canManagePlace(ga, 'p2'), isTrue);
+      expect(perms.canManagePlace(coord, 'p1'), isTrue);
+      expect(perms.canManagePlace(coord, 'p2'), isFalse);
+      expect(perms.canManagePlace(guard, 'p1'), isFalse);
       expect(perms.canEditRotation(coord, 'p1'), isTrue);
       expect(perms.canManageMembers(coord, 'p1'), isTrue);
 

@@ -48,28 +48,20 @@ void main() {
 
         final badName = await usecase(
           name: '   ',
-          guardsPerSlot: 1,
           firstSlotStart: const Duration(hours: 3),
           firstSlotMinutes: 120,
-          anchorDate: DateTime.utc(2026, 11, 25),
         );
         expect((badName as Err<void>).failure, isA<ValidationFailure>());
 
         final badLen = await usecase(
           name: 'Gate',
-          guardsPerSlot: 1,
           firstSlotStart: const Duration(hours: 3),
           firstSlotMinutes: 0,
-          anchorDate: DateTime.utc(2026, 11, 25),
         );
         expect((badLen as Err<void>).failure, isA<ValidationFailure>());
 
         when(
-          () => repo.createPlace(
-            name: 'north gate',
-            guardsPerSlot: 2,
-            anchorDate: DateTime.utc(2026, 11, 25),
-          ),
+          () => repo.createPlace(name: 'north gate'),
         ).thenAnswer((_) async => const Ok('p1'));
         when(
           () => repo.addSlot(
@@ -83,20 +75,14 @@ void main() {
 
         final ok = await usecase(
           name: ' North Gate ',
-          guardsPerSlot: 2,
           firstSlotStart: const Duration(hours: 3),
           firstSlotMinutes: 120,
-          anchorDate: DateTime.utc(2026, 11, 25),
         );
         expect((ok as Ok<String>).value, 'p1');
         verify(() => sync()).called(1);
 
         when(
-          () => repo.createPlace(
-            name: 'aftermidnight',
-            guardsPerSlot: 2,
-            anchorDate: DateTime.utc(2026, 11, 25),
-          ),
+          () => repo.createPlace(name: 'aftermidnight'),
         ).thenAnswer((_) async => const Ok('p1'));
         when(
           () => repo.addSlot(
@@ -109,11 +95,9 @@ void main() {
         ).thenAnswer((_) async => const Ok<void>(null));
         final withOffset = await usecase(
           name: 'AfterMidnight',
-          guardsPerSlot: 2,
           firstSlotStart: const Duration(hours: 3),
           firstSlotDayOffset: 1,
           firstSlotMinutes: 120,
-          anchorDate: DateTime.utc(2026, 11, 25),
         );
         expect((withOffset as Ok<String>).value, 'p1');
         verify(
@@ -215,12 +199,7 @@ void main() {
       'PLC-1..3 WatchPlaceAdminItems, UpdatePlace, DeletePlace, DeleteSlot, WatchPlaces',
       () async {
         final members = _MockMembers();
-        final p1 = Place(
-          id: 'p1',
-          name: 'Market',
-          guardsPerSlot: 1,
-          rotationAnchorDate: DateTime.utc(2026, 11, 1),
-        );
+        const p1 = Place(id: 'p1', name: 'Market');
         const slot = Slot(
           id: 's0',
           placeId: 'p1',
@@ -277,22 +256,10 @@ void main() {
           (await updatePlace(id: 'p1', name: ' ') as Err<void>).failure,
           isA<ValidationFailure>(),
         );
-        expect(
-          (await updatePlace(id: 'p1', guardsPerSlot: 0) as Err<void>).failure,
-          isA<ValidationFailure>(),
-        );
         when(
-          () => repo.updatePlace(
-            id: 'p1',
-            name: 'north',
-            guardsPerSlot: 2,
-            anchorDate: null,
-          ),
+          () => repo.updatePlace(id: 'p1', name: 'north'),
         ).thenAnswer((_) async => const Ok<void>(null));
-        expect(
-          await updatePlace(id: 'p1', name: ' North ', guardsPerSlot: 2),
-          isA<Ok<void>>(),
-        );
+        expect(await updatePlace(id: 'p1', name: ' North '), isA<Ok<void>>());
 
         when(
           () => repo.deletePlace('p1'),

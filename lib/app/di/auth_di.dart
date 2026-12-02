@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 
+import '../../features/alarms/domain/repositories/alarm_scheduler.dart';
 import '../../features/auth/data/datasources/auth_local_datasource.dart';
 import '../../features/auth/data/datasources/auth_remote_datasource.dart';
 import '../../features/auth/data/repositories/auth_repository_impl.dart';
@@ -22,7 +23,11 @@ void registerAuthDependencies(GetIt sl) {
       () => DriftAuthLocalDataSource(sl()),
     )
     ..registerLazySingleton<AuthRepository>(
-      () => AuthRepositoryImpl(sl(), sl()),
+      () => AuthRepositoryImpl(
+        sl(),
+        sl(),
+        onSignOut: () => sl<AlarmScheduler>().cancelAll(),
+      ),
     )
     ..registerLazySingleton<Permissions>(() => const Permissions())
     ..registerLazySingleton<SignIn>(() => SignIn(sl()))

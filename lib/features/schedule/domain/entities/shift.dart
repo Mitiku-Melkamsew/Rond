@@ -1,10 +1,8 @@
 import 'package:equatable/equatable.dart';
 
-import '../../../../core/data/pg_codecs.dart';
-
 enum ShiftSource { generated, manual }
 
-/// One slot on one night with its guards. start/end are UTC instants.
+/// One watch period on one night with its guards. start/end are UTC instants.
 class Shift extends Equatable {
   const Shift({
     required this.id,
@@ -14,13 +12,11 @@ class Shift extends Equatable {
     required this.source,
     required this.guardIds,
     this.slotId,
-    this.nightDate,
   });
 
   final String id;
   final String placeId;
   final String? slotId;
-  final DateTime? nightDate;
   final DateTime start;
   final DateTime end;
   final ShiftSource source;
@@ -31,7 +27,6 @@ class Shift extends Equatable {
     id,
     placeId,
     slotId,
-    nightDate,
     start,
     end,
     source,
@@ -39,30 +34,30 @@ class Shift extends Equatable {
   ];
 }
 
-/// Output of RotationGenerator, sent to backend by ScheduleRepository.replaceGeneratedShifts.
+/// Output of RotationGenerator / NightRotationPlanner, sent to backend by ScheduleRepository.replaceGeneratedShifts.
 class GeneratedShift extends Equatable {
   const GeneratedShift({
-    required this.slotId,
-    required this.nightDate,
+    this.slotId,
     required this.start,
     required this.end,
     required this.guardIds,
+    this.source = ShiftSource.generated,
   });
 
-  final String slotId;
-  final DateTime nightDate;
+  final String? slotId;
   final DateTime start;
   final DateTime end;
   final List<String> guardIds;
+  final ShiftSource source;
 
   Map<String, dynamic> toJson() => {
     'slot_id': slotId,
-    'night_date': PgCodecs.formatDate(nightDate),
     'start_at': start.toUtc().toIso8601String(),
     'end_at': end.toUtc().toIso8601String(),
     'guard_ids': guardIds,
+    'source': source == ShiftSource.manual ? 'manual' : 'generated',
   };
 
   @override
-  List<Object?> get props => [slotId, nightDate, start, end, guardIds];
+  List<Object?> get props => [slotId, start, end, guardIds, source];
 }

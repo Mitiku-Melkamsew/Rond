@@ -140,12 +140,7 @@ void main() {
         guardIds: const ['u1'],
       );
       final duty = PlaceDuty(
-        place: Place(
-          id: 'p1',
-          name: 'North Gate',
-          guardsPerSlot: 1,
-          rotationAnchorDate: DateTime.utc(2026, 11, 1),
-        ),
+        place: Place(id: 'p1', name: 'North Gate'),
         onDuty: [DutyGuard(user: guard, shift: shift)],
         nextShift: null,
         nextGuards: const [],
@@ -182,12 +177,7 @@ void main() {
       );
       final detail = PlaceDetailData(
         duty: PlaceDuty(
-          place: Place(
-            id: 'p1',
-            name: 'School Lane',
-            guardsPerSlot: 1,
-            rotationAnchorDate: DateTime.utc(2026, 11, 1),
-          ),
+          place: Place(id: 'p1', name: 'School Lane'),
           onDuty: const [],
           nextShift: next,
           nextGuards: [DutyGuard(user: nextGuard, shift: next)],
@@ -219,7 +209,7 @@ void main() {
   );
 
   testWidgets(
-    'DUT-3, PLC-1 PlacesPage shows Off duty outside watch hours and Add place FAB only for general admin; PlaceDetailPage shows Manage for admin',
+    'DUT-3, PLC-1 PlacesPage shows Off duty outside watch hours without an Add place FAB; PlaceDetailPage shows Manage for admin',
     (tester) async {
       const ga = CurrentUser(
         id: 'ga',
@@ -237,12 +227,7 @@ void main() {
         guardIds: const [],
       );
       final offDuty = PlaceDuty(
-        place: Place(
-          id: 'p1',
-          name: 'East Gate',
-          guardsPerSlot: 1,
-          rotationAnchorDate: DateTime.utc(2026, 11, 1),
-        ),
+        place: Place(id: 'p1', name: 'East Gate'),
         onDuty: const [],
         nextShift: next,
         nextGuards: const [],
@@ -255,11 +240,13 @@ void main() {
       expect(find.text('Off duty'), findsOneWidget);
       expect(find.text(AppStrings.noGuardOnDuty), findsNothing);
       expect(find.text('Add place'), findsNothing);
+      expect(find.byType(FloatingActionButton), findsNothing);
 
       when(() => authBloc.state).thenReturn(const Authenticated(ga));
       await tester.pumpWidget(wrap(const PlacesPage()));
       await tester.pumpAndSettle();
-      expect(find.text('Add place'), findsOneWidget);
+      expect(find.text('Add place'), findsNothing);
+      expect(find.byType(FloatingActionButton), findsNothing);
 
       final router = GoRouter(
         initialLocation: '/places/p1',
@@ -313,7 +300,6 @@ void main() {
       final myShift = Shift(
         id: 'sh1',
         placeId: 'p1',
-        nightDate: DateTime.utc(2026, 11, 25),
         start: start,
         end: end,
         source: ShiftSource.generated,
@@ -342,7 +328,6 @@ void main() {
       final otherShift = Shift(
         id: 'sh2',
         placeId: 'p2',
-        nightDate: DateTime.utc(2026, 11, 25),
         start: start,
         end: end,
         source: ShiftSource.generated,

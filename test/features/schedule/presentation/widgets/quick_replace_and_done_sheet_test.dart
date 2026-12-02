@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
@@ -85,7 +85,6 @@ void main() {
       final targetShift = Shift(
         id: 'sh1',
         placeId: 'p1',
-        nightDate: DateTime.utc(2026, 11, 23),
         start: start,
         end: end,
         source: ShiftSource.generated,
@@ -94,7 +93,6 @@ void main() {
       final dawitOtherShift = Shift(
         id: 'shD',
         placeId: 'p1',
-        nightDate: DateTime.utc(2026, 11, 24),
         start: DateTime.utc(2026, 11, 24, 22),
         end: DateTime.utc(2026, 11, 25, 0),
         source: ShiftSource.generated,
@@ -103,7 +101,6 @@ void main() {
       final abelOverlap = Shift(
         id: 'shA',
         placeId: 'p2',
-        nightDate: DateTime.utc(2026, 11, 23),
         start: start,
         end: end,
         source: ShiftSource.generated,

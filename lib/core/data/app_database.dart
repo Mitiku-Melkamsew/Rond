@@ -22,8 +22,6 @@ class Users extends Table {
 class Places extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
-  IntColumn get guardsPerSlot => integer()();
-  TextColumn get rotationAnchorDate => text()(); // YYYY-MM-DD
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -58,7 +56,6 @@ class Shifts extends Table {
   TextColumn get id => text()();
   TextColumn get placeId => text()();
   TextColumn get slotId => text().nullable()();
-  TextColumn get nightDate => text().nullable()(); // YYYY-MM-DD
   DateTimeColumn get startAt => dateTime()();
   DateTimeColumn get endAt => dateTime()();
   TextColumn get source => text()(); // generated | manual
@@ -105,7 +102,7 @@ class SyncStates extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-/// Local only, never synced (ALM-4): alarm preferences of this phone.
+/// Local only, never synced (ALM-4): alarm & time display preferences of this phone.
 @DataClassName('AlarmSettingsRow')
 class AlarmSettings extends Table {
   IntColumn get id => integer().withDefault(const Constant(1))();
@@ -113,6 +110,23 @@ class AlarmSettings extends Table {
   IntColumn get leadMinutes => integer().withDefault(const Constant(10))();
   TextColumn get disabledShiftIds =>
       text().withDefault(const Constant('[]'))(); // JSON list
+  BoolColumn get useEthiopianClock =>
+      boolean().withDefault(const Constant(true))();
+  BoolColumn get useEthiopianCalendar =>
+      boolean().withDefault(const Constant(true))();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Local temporary offline alarms or shift time overrides, cleared on next sync unless kept.
+@DataClassName('OfflineAlarmOverrideRow')
+class OfflineAlarmOverrides extends Table {
+  TextColumn get id => text()();
+  TextColumn get shiftId => text().nullable()();
+  TextColumn get placeName => text()();
+  DateTimeColumn get startAt => dateTime()();
+  DateTimeColumn get endAt => dateTime().nullable()();
+  BoolColumn get clearOnSync => boolean().withDefault(const Constant(true))();
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -129,13 +143,14 @@ class AlarmSettings extends Table {
     AppSettingsTable,
     SyncStates,
     AlarmSettings,
+    OfflineAlarmOverrides,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -144,11 +159,24 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(users, users.firstName);
         await m.addColumn(users, users.lastName);
       }
+      if (from < 3) {
+        await m.addColumn(alarmSettings, alarmSettings.useEthiopianClock);
+        await m.addColumn(alarmSettings, alarmSettings.useEthiopianCalendar);
+        await m.createTable(offlineAlarmOverrides);
+      }
+      if (from < 4) {
+        // Rebuild snapshot tables that dropped obsolete NOT NULL columns
+        // (places.guards_per_slot, places.rotation_anchor_date, shifts.night_date)
+        // so inserts on phones upgraded from v2/v3 never violate old constraints.
+        await m.alterTable(TableMigration(places));
+        await m.alterTable(TableMigration(shifts));
+      }
     },
   );
 
   /// AUTH-6: logout clears the snapshot (alarm settings stay, they belong to the phone).
   Future<void> clearSnapshot() => transaction(() async {
+    await delete(offlineAlarmOverrides).go();
     await delete(shiftGuards).go();
     await delete(shifts).go();
     await delete(memberships).go();

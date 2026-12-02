@@ -100,16 +100,9 @@ void main() {
           ),
         ]),
       );
-      when(() => places.watchPlaces()).thenAnswer(
-        (_) => Stream.value([
-          Place(
-            id: 'p1',
-            name: 'North Gate',
-            guardsPerSlot: 1,
-            rotationAnchorDate: DateTime.utc(2026, 11, 1),
-          ),
-        ]),
-      );
+      when(
+        () => places.watchPlaces(),
+      ).thenAnswer((_) => Stream.value([Place(id: 'p1', name: 'North Gate')]));
 
       final feed = await WatchAnnouncementFeed(
         repo,

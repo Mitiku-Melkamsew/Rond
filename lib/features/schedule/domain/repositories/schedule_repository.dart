@@ -21,5 +21,6 @@ abstract interface class ScheduleRepository {
     required DateTime from,
     required DateTime to,
     required List<GeneratedShift> shifts,
+    bool overwriteManual = false,
   });
 }

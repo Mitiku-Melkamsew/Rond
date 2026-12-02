@@ -11,23 +11,21 @@ import 'package:rond/core/result/failure.dart';
 import 'package:rond/core/theme/app_theme.dart';
 import 'package:rond/core/time/community_time.dart';
 import 'package:rond/core/util/run_action.dart';
+import 'package:rond/features/auth/domain/entities/current_user.dart';
+import 'package:rond/features/auth/domain/entities/permissions.dart';
+import 'package:rond/features/auth/presentation/blocs/auth_bloc.dart';
+import 'package:rond/features/auth/presentation/blocs/auth_event.dart';
+import 'package:rond/features/auth/presentation/blocs/auth_state.dart';
 import 'package:rond/features/members/domain/entities/app_user.dart';
 import 'package:rond/features/members/domain/entities/member_item.dart';
 import 'package:rond/features/members/domain/entities/membership.dart';
 import 'package:rond/features/places/domain/entities/place.dart';
 import 'package:rond/features/places/domain/entities/slot.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_slots.dart';
-import 'package:rond/features/schedule/domain/entities/affected_guard.dart';
 import 'package:rond/features/schedule/domain/entities/night_view.dart';
 import 'package:rond/features/schedule/domain/entities/rotation_preview.dart';
-import 'package:rond/features/schedule/domain/entities/schedule_data.dart';
 import 'package:rond/features/schedule/domain/entities/shift.dart';
 import 'package:rond/features/schedule/domain/entities/time_range.dart';
-import 'package:rond/features/schedule/domain/usecases/watch_guard_picker.dart';
-import 'package:rond/features/schedule/presentation/blocs/add_guard_bloc.dart';
-import 'package:rond/features/schedule/presentation/blocs/edit_shift_bloc.dart';
-import 'package:rond/features/schedule/presentation/blocs/edit_shift_event.dart';
-import 'package:rond/features/schedule/presentation/blocs/edit_shift_state.dart';
 import 'package:rond/features/schedule/presentation/blocs/rotation_preview_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/rotation_preview_event.dart';
 import 'package:rond/features/schedule/presentation/blocs/rotation_preview_state.dart';
@@ -37,8 +35,6 @@ import 'package:rond/features/schedule/presentation/blocs/rotation_setup_state.d
 import 'package:rond/features/schedule/presentation/blocs/schedule_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/schedule_event.dart';
 import 'package:rond/features/schedule/presentation/blocs/schedule_state.dart';
-import 'package:rond/features/schedule/presentation/pages/add_guard_page.dart';
-import 'package:rond/features/schedule/presentation/pages/edit_shift_page.dart';
 import 'package:rond/features/schedule/presentation/pages/rotation_preview_page.dart';
 import 'package:rond/features/schedule/presentation/pages/rotation_setup_page.dart';
 import 'package:rond/features/schedule/presentation/pages/schedule_page.dart';
@@ -48,14 +44,14 @@ import 'package:rond/features/sync/presentation/blocs/sync_status_event.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_state.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
+class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
+    implements AuthBloc {}
+
 class _MockSyncBloc extends MockBloc<SyncStatusEvent, SyncStatus>
     implements SyncStatusBloc {}
 
 class _MockScheduleBloc extends MockBloc<ScheduleEvent, ScheduleState>
     implements ScheduleBloc {}
-
-class _MockEditShiftBloc extends MockBloc<EditShiftEvent, EditShiftState>
-    implements EditShiftBloc {}
 
 class _MockRotationSetupBloc
     extends MockBloc<RotationSetupEvent, RotationSetupState>
@@ -65,13 +61,12 @@ class _MockRotationPreviewBloc
     extends MockBloc<RotationPreviewEvent, RotationPreviewState>
     implements RotationPreviewBloc {}
 
-class _MockWatchGuardPicker extends Mock implements WatchGuardPicker {}
-
 class _MockWatchPlaceSlots extends Mock implements WatchPlaceSlots {}
 
 void main() {
   setUpAll(tzdata.initializeTimeZones);
 
+  late _MockAuthBloc authBloc;
   late _MockSyncBloc syncBloc;
   late TimezoneCommunityTime time;
 
@@ -95,12 +90,7 @@ void main() {
     hasSmartphone: false,
     isActive: false,
   );
-  final place = Place(
-    id: 'p1',
-    name: 'Market',
-    guardsPerSlot: 1,
-    rotationAnchorDate: DateTime.utc(2026, 11, 1),
-  );
+  final place = Place(id: 'p1', name: 'Market');
   const s0 = Slot(
     id: 'sl0',
     placeId: 'p1',
@@ -120,8 +110,21 @@ void main() {
 
   setUp(() async {
     await sl.reset();
+    authBloc = _MockAuthBloc();
     syncBloc = _MockSyncBloc();
     time = TimezoneCommunityTime('Africa/Nairobi');
+    sl.registerLazySingleton<Permissions>(() => const Permissions());
+    when(() => authBloc.state).thenReturn(
+      const Authenticated(
+        CurrentUser(
+          id: 'coord',
+          name: 'Coord',
+          phone: '0910',
+          isGeneralAdmin: false,
+          coordinatorPlaceIds: {'p1'},
+        ),
+      ),
+    );
     when(() => syncBloc.state).thenReturn(const SyncStatus(isOnline: true));
     expect(_MockWatchPlaceSlots(), isNotNull);
   });
@@ -149,8 +152,8 @@ void main() {
           builder: (_, _) => const Scaffold(body: Text('AffectedRoute')),
         ),
         GoRoute(
-          path: '/manage/place/:id/shift/:sid',
-          builder: (_, _) => const Scaffold(body: Text('ShiftRoute')),
+          path: '/manage/place/:id/night',
+          builder: (_, _) => const Scaffold(body: Text('NightRoute')),
         ),
         GoRoute(
           path: '/manage/place/:id/rotation',
@@ -178,8 +181,11 @@ void main() {
       ],
     );
     await tester.pumpWidget(
-      BlocProvider<SyncStatusBloc>.value(
-        value: syncBloc,
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<AuthBloc>.value(value: authBloc),
+          BlocProvider<SyncStatusBloc>.value(value: syncBloc),
+        ],
         child: RepositoryProvider<CommunityTime>.value(
           value: time,
           child: MaterialApp.router(
@@ -258,7 +264,7 @@ void main() {
 
       await tester.tap(find.text('Add guard').first);
       await tester.pumpAndSettle();
-      expect(find.text('ShiftRoute'), findsOneWidget);
+      expect(find.text('NightRoute'), findsOneWidget);
       r1.dispose();
 
       // Error state
@@ -286,125 +292,44 @@ void main() {
       );
       expect(find.text('No shifts for this night'), findsOneWidget);
       rEmpty.dispose();
+
+      // AUD-01: unauthenticated auth state must fail closed on SchedulePage controls.
+      when(() => authBloc.state).thenReturn(const Unauthenticated());
+      when(() => sb.state).thenReturn(
+        ScheduleState(
+          night: night,
+          loading: false,
+          place: place,
+          hasSlots: true,
+          view: NightView(
+            night: night,
+            shifts: [
+              ShiftView(shift, const [u1]),
+              ShiftView(uncoveredShift, const []),
+            ],
+            uncovered: [TimeRange(start, end)],
+          ),
+        ),
+      );
+      final rUnauth = await pumpRouted(
+        tester,
+        const SchedulePage(placeId: 'p1'),
+      );
+      expect(find.text('Edit night'), findsNothing);
+      expect(find.text('Add guard'), findsNothing);
+      rUnauth.dispose();
     },
   );
 
   testWidgets(
-    'EditShiftPage covers conflicts, homePlace badge, guard removal, add guard, save, and listeners',
-    (tester) async {
-      final eb = _MockEditShiftBloc();
-      sl.registerFactory<EditShiftBloc>(() => eb);
-
-      final start = DateTime.utc(2026, 11, 25, 15);
-      final end = DateTime.utc(2026, 11, 25, 18);
-      final sMain = Shift(
-        id: 'sh1',
-        placeId: 'p1',
-        start: start,
-        end: end,
-        source: ShiftSource.generated,
-        guardIds: const ['u1'],
-      );
-      final sOther = Shift(
-        id: 'sh2',
-        placeId: 'p2',
-        start: start,
-        end: end,
-        source: ShiftSource.manual,
-        guardIds: const ['u1'],
-      );
-
-      final ctrl = StreamController<EditShiftState>.broadcast();
-      addTearDown(ctrl.close);
-
-      final loaded = EditShiftState(
-        shiftId: 'sh1',
-        loading: false,
-        data: EditShiftData(
-          sMain,
-          [sMain, sOther],
-          const [u1, uDormant],
-          const {'p1': 'Market', 'p2': 'North'},
-          const [
-            Membership(
-              id: 'm1',
-              placeId: 'p2',
-              userId: 'u1',
-              isCoordinator: false,
-              isGuard: true,
-            ),
-          ],
-        ),
-        start: start,
-        end: end,
-        guardIds: const ['u1'],
-        conflicts: {
-          'u1': [sOther],
-        },
-        error: 'Save warning',
-      );
-      whenListen(eb, ctrl.stream, initialState: loaded);
-
-      final r1 = await pumpRouted(
-        tester,
-        const EditShiftPage(placeId: 'p1', shiftId: 'sh1'),
-      );
-      expect(find.text('from North'), findsOneWidget);
-      expect(find.text('Save warning'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Remove Adane Kebede'));
-      verify(() => eb.add(const EditShiftGuardRemoved('u1'))).called(1);
-
-      await tester.tap(find.text('Save'));
-      verify(() => eb.add(const EditShiftSaved())).called(1);
-
-      ctrl.add(
-        loaded.copyWith(
-          affected: const [
-            AffectedRow(
-              name: 'Adane Kebede',
-              phone: '0911',
-              description: 'Changed',
-            ),
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('AffectedRoute'), findsOneWidget);
-      r1.dispose();
-
-      // Missing shift branch
-      final ebMissing = _MockEditShiftBloc();
-      when(
-        () => ebMissing.state,
-      ).thenReturn(const EditShiftState(loading: false));
-      sl.unregister<EditShiftBloc>();
-      sl.registerFactory<EditShiftBloc>(() => ebMissing);
-      final rMiss = await pumpRouted(
-        tester,
-        const EditShiftPage(placeId: 'p1', shiftId: 'missing'),
-      );
-      expect(find.text('Shift not found'), findsOneWidget);
-      rMiss.dispose();
-    },
-  );
-
-  testWidgets(
-    'RotationSetupPage, SlotDialog, RotationPreviewPage, and AddGuardPage cover all UI branches',
+    'RotationSetupPage, SlotDialog, and RotationPreviewPage cover all UI branches',
     (tester) async {
       final rb = _MockRotationSetupBloc();
       final pb = _MockRotationPreviewBloc();
-      final picker = _MockWatchGuardPicker();
-      when(() => picker('p1')).thenAnswer(
-        (_) => Stream.value(
-          const GuardPickerData([u1], [OtherGuard(uDormant, 'South')]),
-        ),
-      );
 
       sl
         ..registerFactory<RotationSetupBloc>(() => rb)
-        ..registerFactory<RotationPreviewBloc>(() => pb)
-        ..registerFactory<AddGuardBloc>(() => AddGuardBloc(picker));
+        ..registerFactory<RotationPreviewBloc>(() => pb);
 
       final rCtrl = StreamController<RotationSetupState>.broadcast();
       addTearDown(rCtrl.close);
@@ -533,17 +458,7 @@ void main() {
       expect(find.text('Fatal'), findsOneWidget);
       rPrev.dispose();
 
-      // AddGuardPage filters & switches between this/other places
-      final rAG = await pumpRouted(tester, const AddGuardPage(placeId: 'p1'));
-      await tester.enterText(find.byType(TextField), '0922');
-      await tester.tap(find.text('Other places'));
-      await tester.pumpAndSettle();
-      expect(find.text('Mulugeta Abebe'), findsOneWidget);
-      await tester.tap(find.text('Mulugeta Abebe'));
-      await tester.pumpAndSettle();
-      rAG.dispose();
-
-      // SlotDialog toggle evening / after midnight & save existing slot
+      // SlotDialog toggle evening / after midnight & save existing shift
       SlotInput? slotRes;
       await tester.pumpWidget(
         MaterialApp(

@@ -102,9 +102,11 @@ void main() {
         ],
       });
 
+      var onSignOutCalls = 0;
       final repo = AuthRepositoryImpl(
         SupabaseAuthRemoteDataSource(client),
         DriftAuthLocalDataSource(db),
+        onSignOut: () async => onSignOutCalls++,
       );
       expect(
         await repo.signIn(phone: '0911-000-001', password: 'pw'),
@@ -119,6 +121,62 @@ void main() {
       expect(me.hasSmartphone, isTrue);
 
       await repo.signOut();
+      expect(onSignOutCalls, 1);
+      expect(await repo.watchCurrentUser().first, isNull);
+    },
+  );
+
+  test(
+    'AUD-04 AuthRepositoryImpl clears local snapshot even if onSignOut throws',
+    () async {
+      Session? currentSession = Session(
+        accessToken: 'tok',
+        tokenType: 'bearer',
+        user: const User(
+          id: 'auth2',
+          appMetadata: {},
+          userMetadata: {},
+          aud: 'authenticated',
+          createdAt: '2026-01-01',
+        ),
+      );
+      when(() => goTrue.currentSession).thenAnswer((_) => currentSession);
+      when(() => goTrue.signOut(scope: SignOutScope.local)).thenAnswer((
+        _,
+      ) async {
+        currentSession = null;
+      });
+
+      await DriftSnapshotLocalDataSource(db).replaceFromJson({
+        'synced_at': '2026-11-25T06:00:00Z',
+        'current_user_id': 'u2',
+        'app_settings': {'time_zone': 'Africa/Nairobi'},
+        'users': [
+          {
+            'id': 'u2',
+            'name': 'Abebe Bikila',
+            'phone': '0911000002',
+            'is_general_admin': false,
+            'has_smartphone': true,
+            'is_active': true,
+          },
+        ],
+        'places': [],
+        'memberships': [],
+      });
+
+      var onSignOutCalled = false;
+      final repo = AuthRepositoryImpl(
+        SupabaseAuthRemoteDataSource(client),
+        DriftAuthLocalDataSource(db),
+        onSignOut: () async {
+          onSignOutCalled = true;
+          throw StateError('alarm cancel failed');
+        },
+      );
+      expect(await repo.watchCurrentUser().first, isNotNull);
+      await repo.signOut();
+      expect(onSignOutCalled, isTrue);
       expect(await repo.watchCurrentUser().first, isNull);
     },
   );

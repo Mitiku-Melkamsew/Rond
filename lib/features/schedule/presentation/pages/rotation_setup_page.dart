@@ -58,7 +58,7 @@ class _RotationSetupView extends StatelessWidget {
     if (!ensureOnline(context)) return;
     final ok = await confirmDialog(
       context,
-      title: 'Delete this slot?',
+      title: 'Delete this shift?',
       message:
           'Guards fixed to it become rotating. Existing shifts stay as they are.',
       confirmLabel: 'Delete',
@@ -85,7 +85,7 @@ class _RotationSetupView extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: Text(
-                'Add guard to ${slotLabel(slot)}',
+                'Assign guard to ${slotLabel(slot)}',
                 style: Theme.of(ctx).textTheme.titleLarge,
               ),
             ),
@@ -95,9 +95,9 @@ class _RotationSetupView extends StatelessWidget {
                 subtitle: Text(
                   s.slotByUser[item.user.id] == slot.id
                       ? (s.fixedUsers.contains(item.user.id)
-                            ? 'Fixed in this slot'
-                            : 'Watching this slot today (rotates)')
-                      : 'Tap to put on this shift today',
+                            ? 'Fixed on this shift'
+                            : 'Watching this shift on day 1 (rotates)')
+                      : 'Tap to put on this shift on day 1',
                 ),
                 trailing: TextButton(
                   onPressed: () => Navigator.pop(ctx, (item.user.id, true)),
@@ -148,14 +148,14 @@ class _RotationSetupView extends StatelessWidget {
     builder: (context, s) {
       if (s.loading) {
         return const AppPage(
-          title: 'Rotation setup',
+          title: 'Default schedule',
           children: [SkeletonList()],
         );
       }
       final place = s.place;
       if (place == null) {
         return const AppPage(
-          title: 'Rotation setup',
+          title: 'Default schedule',
           children: [Text('Place not found')],
         );
       }
@@ -165,7 +165,7 @@ class _RotationSetupView extends StatelessWidget {
       final bloc = context.read<RotationSetupBloc>();
 
       return AppPage(
-        title: '${place.displayName} rotation',
+        title: '${place.displayName} schedule',
         bottom: OnlineBuilder(
           builder: (_, online) => FilledButton(
             onPressed:
@@ -183,7 +183,7 @@ class _RotationSetupView extends StatelessWidget {
           const OfflineBanner(),
           if (!s.isChronological)
             InfoBanner(
-              'Slots are not in chronological night order, so rotation may jump times.',
+              'Default shifts are not in chronological night order, so rotation may jump times.',
               trailing: TextButton(
                 onPressed: () {
                   if (!ensureOnline(context)) return;
@@ -196,7 +196,7 @@ class _RotationSetupView extends StatelessWidget {
                 child: const Text('Sort by time'),
               ),
             ),
-          const SectionLabel('1. Watch slots'),
+          const SectionLabel('1. Default nightly shifts'),
           for (var i = 0; i < slots.length; i++)
             () {
               final slot = slots[i];
@@ -254,7 +254,7 @@ class _RotationSetupView extends StatelessWidget {
                         icon: const Icon(Icons.arrow_downward, size: 18),
                       ),
                     IconButton(
-                      tooltip: 'Delete slot',
+                      tooltip: 'Delete shift',
                       color: context.colors.danger,
                       onPressed: () => _deleteSlot(context, slot),
                       icon: const Icon(Icons.delete_outline),
@@ -265,13 +265,13 @@ class _RotationSetupView extends StatelessWidget {
             }(),
           OutlinedButton.icon(
             icon: const Icon(Icons.add),
-            label: const Text('Add slot'),
+            label: const Text('Add shift'),
             onPressed: () => _editSlot(context),
           ),
-          const SectionLabel("2. Today's shifts"),
+          const SectionLabel('2. Day 1 shifts'),
           if (activeGuards.isEmpty)
             InfoBanner(
-              "Add active guards in Members before assigning today's shifts.",
+              'Add active guards in Members before assigning shifts.',
               tone: Tone.accent,
               trailing: TextButton(
                 onPressed: () => context.push('/manage/place/$placeId/members'),
@@ -280,7 +280,7 @@ class _RotationSetupView extends StatelessWidget {
             )
           else ...[
             Text(
-              'Pick the guard(s) working each slot today. Guards on the same shift today move together to the next slot tomorrow.',
+              'Pick the guard(s) starting in each shift. Teams working together move forward one shift every night.',
               style: context.text.bodySmall?.copyWith(
                 color: context.colors.muted,
               ),
@@ -288,8 +288,8 @@ class _RotationSetupView extends StatelessWidget {
             if (!s.lineupComplete)
               InfoBanner(
                 activeGuards.length >= slots.length
-                    ? "Assign at least 1 guard to every slot for today's shift before generating."
-                    : "Assign all ${activeGuards.length} guards to today's shifts before generating.",
+                    ? 'Assign at least 1 guard to every shift before generating.'
+                    : 'Assign all ${activeGuards.length} guards to shifts before generating.',
                 tone: Tone.warning,
               ),
             for (final slot in slots)
@@ -371,13 +371,13 @@ class _RotationSetupView extends StatelessWidget {
                 ),
               ),
           ],
-          const SectionLabel('How rotation works'),
+          const SectionLabel('How default rotation works'),
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Each shift team moves one slot forward every night and wraps back to the first slot. Fixed guards stay in their chosen slot.',
+                  'Each shift team moves forward one shift every night and wraps back to the first shift. Fixed guards stay on their chosen shift.',
                   style: context.text.bodySmall?.copyWith(
                     color: context.colors.muted,
                   ),

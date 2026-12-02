@@ -13,7 +13,7 @@ import '../blocs/time_zone_bloc.dart';
 import '../blocs/time_zone_event.dart';
 import '../blocs/time_zone_state.dart';
 
-/// A-1: the one community time zone (default East Africa Time, Africa/Nairobi).
+/// A-1: the one community time zone (default Ethiopia, Africa/Addis_Ababa).
 class TimeZonePage extends StatelessWidget {
   const TimeZonePage({super.key});
 
@@ -81,10 +81,10 @@ class _TimeZoneViewState extends State<_TimeZoneView> {
           AppTextField(
             label: 'Time zone',
             controller: _zone,
-            hint: 'Africa/Nairobi',
+            hint: 'Africa/Addis_Ababa',
           ),
           Text(
-            'East Africa Time (UTC+3). All shifts and alarms use this time zone. Only the general admin can change it.',
+            'Ethiopian Time (UTC+3). All shifts and alarms use this time zone. Only the general admin can change it.',
             style: context.text.bodyMedium?.copyWith(
               color: context.colors.muted,
             ),

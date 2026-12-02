@@ -23,16 +23,10 @@ class PlacesRepositoryImpl implements PlacesRepository {
   Stream<List<Slot>> watchAllSlots() => _local.watchAllSlots();
 
   @override
-  Future<Result<String>> createPlace({
-    required String name,
-    required int guardsPerSlot,
-    required DateTime anchorDate,
-  }) async {
+  Future<Result<String>> createPlace({required String name}) async {
     try {
       final id = await _remote.createPlace(
         name: NameCasing.normalizeForDb(name),
-        guardsPerSlot: guardsPerSlot,
-        anchorDate: anchorDate,
       );
       return Ok(id);
     } catch (e) {
@@ -41,20 +35,14 @@ class PlacesRepositoryImpl implements PlacesRepository {
   }
 
   @override
-  Future<Result<void>> updatePlace({
-    required String id,
-    String? name,
-    int? guardsPerSlot,
-    DateTime? anchorDate,
-  }) => guardedWrite(
-    () => _remote.updatePlace(
-      id: id,
-      name: name == null ? null : NameCasing.normalizeForDb(name),
-      guardsPerSlot: guardsPerSlot,
-      anchorDate: anchorDate,
-    ),
-    expectRows: true,
-  );
+  Future<Result<void>> updatePlace({required String id, String? name}) =>
+      guardedWrite(
+        () => _remote.updatePlace(
+          id: id,
+          name: name == null ? null : NameCasing.normalizeForDb(name),
+        ),
+        expectRows: true,
+      );
 
   @override
   Future<Result<void>> deletePlace(String id) =>

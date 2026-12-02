@@ -32,18 +32,8 @@ class _MockAnnouncements extends Mock implements AnnouncementsRepository {}
 
 void main() {
   setUpAll(tzdata.initializeTimeZones);
-  final placeNorth = Place(
-    id: 'north',
-    name: 'North Gate',
-    guardsPerSlot: 1,
-    rotationAnchorDate: DateTime.utc(2026, 11, 1),
-  );
-  final placeMarket = Place(
-    id: 'market',
-    name: 'Market',
-    guardsPerSlot: 1,
-    rotationAnchorDate: DateTime.utc(2026, 11, 1),
-  );
+  final placeNorth = Place(id: 'north', name: 'North Gate');
+  final placeMarket = Place(id: 'market', name: 'Market');
   const dawit = AppUser(
     id: 'u1',
     name: 'Dawit',

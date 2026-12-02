@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:rond/core/result/result.dart';
 import 'package:rond/core/time/community_time.dart';
 import 'package:rond/features/members/domain/entities/app_user.dart';
 import 'package:rond/features/places/domain/entities/place.dart';
@@ -8,6 +9,7 @@ import 'package:rond/features/schedule/domain/entities/night_view.dart';
 import 'package:rond/features/schedule/domain/entities/schedule_data.dart';
 import 'package:rond/features/schedule/domain/entities/shift.dart';
 import 'package:rond/features/schedule/domain/entities/time_range.dart';
+import 'package:rond/features/schedule/domain/usecases/reset_to_default_schedule.dart';
 import 'package:rond/features/schedule/domain/usecases/watch_schedule_data.dart';
 import 'package:rond/features/schedule/presentation/blocs/schedule_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/schedule_event.dart';
@@ -16,6 +18,8 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import '../../../../helpers/fake_clock.dart';
 
 class _MockWatch extends Mock implements WatchScheduleData {}
+
+class _MockReset extends Mock implements ResetToDefaultSchedule {}
 
 void main() {
   setUpAll(tzdata.initializeTimeZones);
@@ -26,12 +30,7 @@ void main() {
       final time = TimezoneCommunityTime('Africa/Nairobi');
       final clock = FakeClock(DateTime.utc(2026, 11, 25, 10));
       final watch = _MockWatch();
-      final place = Place(
-        id: 'p1',
-        name: 'Market',
-        guardsPerSlot: 1,
-        rotationAnchorDate: DateTime.utc(2026, 11, 1),
-      );
+      final place = Place(id: 'p1', name: 'Market');
       final slots = [
         const Slot(
           id: 'sl0',
@@ -58,7 +57,6 @@ void main() {
           id: 'sh0',
           placeId: 'p1',
           slotId: 'sl0',
-          nightDate: n0,
           start: time.instantFor(
             nightDate: n0,
             timeOfDay: const Duration(hours: 5),
@@ -76,7 +74,6 @@ void main() {
           id: 'sh5',
           placeId: 'p1',
           slotId: 'sl0',
-          nightDate: n5,
           start: time.instantFor(
             nightDate: n5,
             timeOfDay: const Duration(hours: 5),
@@ -130,12 +127,7 @@ void main() {
       final time = TimezoneCommunityTime('Africa/Nairobi');
       final clock = FakeClock(DateTime.utc(2026, 11, 26, 7, 0));
       final watch = _MockWatch();
-      final place = Place(
-        id: 'p1',
-        name: 'Market',
-        guardsPerSlot: 1,
-        rotationAnchorDate: DateTime.utc(2026, 11, 26),
-      );
+      final place = Place(id: 'p1', name: 'Market');
       final slots = [
         const Slot(
           id: 'sl0',
@@ -183,6 +175,32 @@ void main() {
       )..add(const ScheduleStarted('err'));
       await Future<void>.delayed(Duration.zero);
       expect(errBloc.state.error, contains('db fail'));
+
+      final reset = _MockReset();
+      when(
+        () => reset(
+          placeId: any(named: 'placeId'),
+          fromNight: any(named: 'fromNight'),
+        ),
+      ).thenAnswer((_) async => const Ok<void>(null));
+      final resetBloc =
+          ScheduleBloc(
+            watch,
+            NightViewBuilder(const CoverageChecker(), time),
+            clock,
+            reset,
+          )..add(
+            ScheduleNightResetRequested(
+              placeId: 'p1',
+              fromNight: DateTime.utc(2026, 11, 26),
+            ),
+          );
+      await Future<void>.delayed(Duration.zero);
+      verify(
+        () => reset(placeId: 'p1', fromNight: DateTime.utc(2026, 11, 26)),
+      ).called(1);
+      expect(resetBloc.state.feedback, contains('default'));
+      await resetBloc.close();
 
       await bloc.close();
       await freshBloc.close();

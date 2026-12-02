@@ -171,7 +171,7 @@ class _MembersView extends StatelessWidget {
                           if (m.isGuard)
                             const PopupMenuItem(
                               value: 'fixed',
-                              child: Text('Set fixed slot'),
+                              child: Text('Set fixed shift'),
                             ),
                           PopupMenuItem(
                             value: 'guard',
@@ -200,7 +200,7 @@ class _MembersView extends StatelessWidget {
               }(),
             OutlinedButton(
               onPressed: () => context.push('/manage/place/$placeId/rotation'),
-              child: const Text('Rotation setup'),
+              child: const Text('Default schedule'),
             ),
           ],
         );
@@ -231,7 +231,7 @@ class _MembersView extends StatelessWidget {
               shrinkWrap: true,
               children: [
                 ListTile(
-                  title: const Text('Rotating (moves one slot each night)'),
+                  title: const Text('Rotating (moves one shift each night)'),
                   onTap: () => Navigator.pop(ctx, ''),
                 ),
                 for (final s in data.slots)

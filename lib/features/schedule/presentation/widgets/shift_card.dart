@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
 import '../../../../core/time/community_time_format.dart';
+import '../../../../core/time/time_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/dashed_card.dart';
 import '../../../../core/widgets/guard_avatar.dart';
@@ -20,24 +21,21 @@ class TimeRailStamp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final full = time.clock(utc);
-    final parts = full.split(' ');
-    final hm = parts.first;
-    final period = parts.length > 1 ? parts.last : '';
+    final parts = TimeFormatter.split(time.toLocal(utc));
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            hm,
+            parts.hm,
             style: context.text.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
               height: 1.1,
             ),
           ),
           Text(
-            period,
+            parts.period,
             style: context.text.bodySmall?.copyWith(
               color: context.colors.muted,
               fontWeight: FontWeight.w500,

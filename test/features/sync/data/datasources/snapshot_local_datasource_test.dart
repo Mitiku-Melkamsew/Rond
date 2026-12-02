@@ -5,6 +5,7 @@ import 'package:rond/core/data/app_database.dart';
 import 'package:rond/features/alarms/data/datasources/alarm_settings_local_datasource.dart';
 import 'package:rond/features/alarms/data/repositories/alarm_settings_repository_impl.dart';
 import 'package:rond/features/alarms/domain/entities/alarm_settings_data.dart';
+import 'package:rond/features/alarms/domain/entities/offline_alarm_override.dart';
 import 'package:rond/features/announcements/data/datasources/announcements_local_datasource.dart';
 import 'package:rond/features/announcements/data/datasources/announcements_remote_datasource.dart';
 import 'package:rond/features/announcements/data/repositories/announcements_repository_impl.dart';
@@ -65,12 +66,7 @@ void main() {
       },
     ],
     'places': [
-      {
-        'id': 'p1',
-        'name': placeName,
-        'guards_per_slot': 1,
-        'rotation_anchor_date': '2026-11-01',
-      },
+      {'id': 'p1', 'name': placeName},
     ],
     'place_slots': [
       {
@@ -99,7 +95,6 @@ void main() {
           'id': 'sh1',
           'place_id': 'p1',
           'slot_id': 'sl1',
-          'night_date': '2026-11-25',
           'start_at': '2026-11-26T02:00:00Z',
           'end_at': '2026-11-26T04:00:00Z',
           'source': 'manual',
@@ -221,6 +216,30 @@ void main() {
       expect(alarms.enabled, isFalse);
       expect(alarms.leadMinutes, 45);
       expect(alarms.disabledShiftIds, {'sh1'});
+
+      // Offline alarm overrides with clearOnSync == true are purged on next snapshot sync;
+      // persistent overrides (clearOnSync == false) remain.
+      await alarmRepo.saveOverride(
+        OfflineAlarmOverride(
+          id: 'ov-temp',
+          placeName: 'Temp Gate',
+          start: DateTime.utc(2026, 11, 26, 18),
+          clearOnSync: true,
+        ),
+      );
+      await alarmRepo.saveOverride(
+        OfflineAlarmOverride(
+          id: 'ov-keep',
+          placeName: 'Keep Gate',
+          start: DateTime.utc(2026, 11, 27, 18),
+          clearOnSync: false,
+        ),
+      );
+      await local.replaceFromJson(fixture());
+      final afterSync = await alarmRepo.watchOverrides().first;
+      expect(afterSync.map((o) => o.id), ['ov-keep']);
+      await alarmRepo.deleteOverride('ov-keep');
+      expect(await alarmRepo.watchOverrides().first, isEmpty);
     },
   );
 }
