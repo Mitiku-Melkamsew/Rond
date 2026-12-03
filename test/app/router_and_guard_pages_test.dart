@@ -295,11 +295,14 @@ void main() {
           exactAlarm: false,
           notifications: true,
           batteryUnrestricted: false,
+          autostartRequired: true,
+          autostartConfirmed: false,
         ),
       );
       when(() => alarmPerms.requestExactAlarm()).thenAnswer((_) async {});
       when(() => alarmPerms.requestNotifications()).thenAnswer((_) async {});
       when(() => alarmPerms.openBatterySettings()).thenAnswer((_) async {});
+      when(() => alarmPerms.confirmAutostart()).thenAnswer((_) async {});
       when(() => alarmPerms.ensureForTest()).thenAnswer((_) async {});
 
       sl
@@ -393,13 +396,11 @@ void main() {
       await tester.pumpWidget(wrap(const AlarmGuidePage()));
       await tester.pumpAndSettle();
       expect(find.text('Exact alarms'), findsOneWidget);
-      expect(find.text('Notifications'), findsOneWidget);
+      expect(find.text('Notifications'), findsNothing);
       expect(find.text('Battery'), findsOneWidget);
       expect(find.text('Autostart'), findsOneWidget);
       expect(find.text('Allow exact alarms'), findsOneWidget);
       await tester.tap(find.text('Exact alarms'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Notifications'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Battery'));
       await tester.pumpAndSettle();
@@ -412,10 +413,26 @@ void main() {
       await tester.tap(find.text('Send a test alarm'));
       await tester.pumpAndSettle();
       verify(() => alarmPerms.requestExactAlarm()).called(1);
-      verify(() => alarmPerms.requestNotifications()).called(1);
+      verifyNever(() => alarmPerms.requestNotifications());
       verify(() => alarmPerms.openBatterySettings()).called(2);
       verify(() => alarmPerms.ensureForTest()).called(1);
       verify(() => testAlarm()).called(1);
+
+      // When everything required on this phone is good, only "All setup done" shows.
+      when(() => alarmPerms.checkStatus()).thenAnswer(
+        (_) async => const AlarmPermissionStatus(
+          exactAlarm: true,
+          notifications: true,
+          batteryUnrestricted: true,
+          autostartRequired: false,
+        ),
+      );
+      await tester.pumpWidget(wrap(const AlarmGuidePage()));
+      await tester.pumpAndSettle();
+      expect(find.text('All setup done'), findsOneWidget);
+      expect(find.text('Exact alarms'), findsNothing);
+      expect(find.text('Battery'), findsNothing);
+      expect(find.text('Autostart'), findsNothing);
     },
   );
 }

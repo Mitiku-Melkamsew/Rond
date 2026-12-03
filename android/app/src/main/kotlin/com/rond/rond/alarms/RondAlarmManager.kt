@@ -63,6 +63,39 @@ object RondAlarmManager {
         return pm.isIgnoringBatteryOptimizations(context.packageName)
     }
 
+    private val AUTOSTART_OEMS = setOf(
+        "xiaomi",
+        "redmi",
+        "poco",
+        "tecno",
+        "infinix",
+        "itel",
+        "oppo",
+        "realme",
+        "oneplus",
+        "vivo",
+        "iqoo",
+        "huawei",
+        "honor",
+        "meizu",
+        "asus",
+    )
+
+    fun isAutostartRequired(): Boolean {
+        val mfg = Build.MANUFACTURER.orEmpty().lowercase()
+        val brand = Build.BRAND.orEmpty().lowercase()
+        return AUTOSTART_OEMS.any { oem -> mfg.contains(oem) || brand.contains(oem) }
+    }
+
+    fun getAlarmSetupInfo(context: Context): Map<String, Any> = mapOf(
+        "exactAlarm" to canScheduleExactAlarms(context),
+        "exactAlarmRequired" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S),
+        "notifications" to areNotificationsEnabled(context),
+        "batteryUnrestricted" to isIgnoringBatteryOptimizations(context),
+        "autostartRequired" to isAutostartRequired(),
+        "autostartConfirmed" to AlarmStore.isAutostartConfirmed(context),
+    )
+
     fun openNotificationSettings(context: Context) {
         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
             putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)

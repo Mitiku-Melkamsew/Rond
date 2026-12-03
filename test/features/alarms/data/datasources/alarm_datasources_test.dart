@@ -28,8 +28,40 @@ void main() {
     });
 
     test(
-      'checkStatus prefers nativeApi live OS checks and falls back to gateway when native returns null or throws',
+      'checkStatus uses getAlarmSetupInfo for phone-specific requirements and falls back cleanly',
       () async {
+        when(() => nativeApi.getAlarmSetupInfo()).thenAnswer(
+          (_) async => <String, Object?>{
+            'exactAlarm': false,
+            'exactAlarmRequired': false,
+            'notifications': true,
+            'batteryUnrestricted': true,
+            'autostartRequired': true,
+            'autostartConfirmed': false,
+          },
+        );
+        when(() => nativeApi.setAutostartConfirmed(true)).thenAnswer(
+          (_) async {},
+        );
+
+        final status = await perms.checkStatus();
+        // exactAlarmRequired == false on older Android => treated as ready.
+        expect(status.exactAlarm, isTrue);
+        expect(status.notifications, isTrue);
+        expect(status.batteryUnrestricted, isTrue);
+        expect(status.autostartRequired, isTrue);
+        expect(status.needsAutostart, isTrue);
+        expect(status.hasIncomplete, isTrue);
+
+        await perms.confirmAutostart();
+        verify(() => nativeApi.setAutostartConfirmed(true)).called(1);
+        final afterConfirm = await perms.checkStatus();
+        expect(afterConfirm.needsAutostart, isFalse);
+        expect(afterConfirm.hasIncomplete, isFalse);
+        expect(afterConfirm.isReady, isTrue);
+
+        // Fallback when getAlarmSetupInfo returns null.
+        when(() => nativeApi.getAlarmSetupInfo()).thenAnswer((_) async => null);
         when(() => nativeApi.canScheduleExactAlarms()).thenAnswer((_) async => true);
         when(() => nativeApi.areNotificationsEnabled()).thenAnswer((_) async => false);
         when(
@@ -39,10 +71,10 @@ void main() {
           () => gateway.isGranted(Permission.ignoreBatteryOptimizations),
         ).thenAnswer((_) async => true);
 
-        final status = await perms.checkStatus();
-        expect(status.exactAlarm, isTrue);
-        expect(status.notifications, isFalse);
-        expect(status.batteryUnrestricted, isTrue);
+        final fallbackStatus = await perms.checkStatus();
+        expect(fallbackStatus.exactAlarm, isTrue);
+        expect(fallbackStatus.notifications, isFalse);
+        expect(fallbackStatus.batteryUnrestricted, isTrue);
         verifyNever(() => gateway.isGranted(Permission.scheduleExactAlarm));
         verifyNever(() => gateway.isGranted(Permission.notification));
 
@@ -165,6 +197,8 @@ void main() {
         await api.openBatteryOptimizationSettings();
         await api.openExactAlarmSettings();
         await api.openNotificationSettings();
+        await api.getAlarmSetupInfo();
+        await api.setAutostartConfirmed(true);
 
         expect(calls.map((c) => c.method).toList(), [
           'cancelAll',
@@ -175,6 +209,8 @@ void main() {
           'openBatteryOptimizationSettings',
           'openExactAlarmSettings',
           'openNotificationSettings',
+          'getAlarmSetupInfo',
+          'setAutostartConfirmed',
         ]);
       },
     );

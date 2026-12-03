@@ -12,6 +12,7 @@ class AlarmGuideBloc extends Bloc<AlarmGuideEvent, AlarmGuideState> {
     on<AlarmGuideExactAlarmRequested>(_onExactAlarmRequested);
     on<AlarmGuideNotificationsRequested>(_onNotificationsRequested);
     on<AlarmGuideBatterySettingsRequested>(_onBatterySettingsRequested);
+    on<AlarmGuideAutostartConfirmed>(_onAutostartConfirmed);
     on<AlarmGuideTestAlarmScheduled>(_onTestAlarmScheduled);
     on<AlarmGuideFeedbackCleared>(_onFeedbackCleared);
   }
@@ -48,6 +49,14 @@ class AlarmGuideBloc extends Bloc<AlarmGuideEvent, AlarmGuideState> {
     Emitter<AlarmGuideState> emit,
   ) async {
     await _permissions.openBatterySettings();
+    emit(state.copyWith(status: await _permissions.checkStatus()));
+  }
+
+  Future<void> _onAutostartConfirmed(
+    AlarmGuideAutostartConfirmed event,
+    Emitter<AlarmGuideState> emit,
+  ) async {
+    await _permissions.confirmAutostart();
     emit(state.copyWith(status: await _permissions.checkStatus()));
   }
 

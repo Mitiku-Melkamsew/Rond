@@ -1,21 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/app_tile.dart';
 import '../../../../core/widgets/gap.dart';
 import '../../../../core/widgets/grouped_card.dart';
-import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/status_icon_circle.dart';
 import '../../domain/repositories/alarm_permissions.dart';
 import '../blocs/alarm_guide_bloc.dart';
 import '../blocs/alarm_guide_event.dart';
 import '../blocs/alarm_guide_state.dart';
 
-/// Alarms setup checklist matching the clean 4-row card design (ALM-2).
+/// Alarms setup guide: shows only the steps required and not yet granted on
+/// this phone; displays "All setup done" once everything needed is ready (ALM-2).
 class AlarmGuidePage extends StatelessWidget {
   const AlarmGuidePage({super.key, this.permissions});
   final AlarmPermissions? permissions;
@@ -64,28 +66,28 @@ class _AlarmGuideViewState extends State<_AlarmGuideView>
     AlarmGuideState s,
   ) {
     final bloc = context.read<AlarmGuideBloc>();
-    if (s.status.exactAlarm == false) {
+    if (s.status.needsExactAlarm) {
       return (
         'Allow exact alarms',
         () => bloc.add(const AlarmGuideExactAlarmRequested()),
       );
     }
-    if (s.status.notifications == false) {
+    if (s.status.needsNotifications) {
       return (
         'Allow notifications',
         () => bloc.add(const AlarmGuideNotificationsRequested()),
       );
     }
-    if (s.status.batteryUnrestricted != true) {
+    if (s.status.needsBattery) {
       return (
         'Fix battery setting',
         () => bloc.add(const AlarmGuideBatterySettingsRequested()),
       );
     }
-    return (
-      'Send a test alarm',
-      () => bloc.add(const AlarmGuideTestAlarmScheduled()),
-    );
+    if (s.status.needsAutostart) {
+      return ('Allow Autostart', () => _showAutostartSheet(context));
+    }
+    return ('Done', () => context.pop());
   }
 
   void _showAutostartSheet(BuildContext context) {
@@ -114,6 +116,14 @@ class _AlarmGuideViewState extends State<_AlarmGuideView>
             },
             child: const Text('Open app settings'),
           ),
+          Gap.xs,
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              bloc.add(const AlarmGuideAutostartConfirmed());
+            },
+            child: const Text('I turned it on'),
+          ),
         ],
       ),
     );
@@ -136,16 +146,54 @@ class _AlarmGuideViewState extends State<_AlarmGuideView>
       final bloc = context.read<AlarmGuideBloc>();
       final (primaryLabel, onPrimary) = _primaryAction(context, s);
 
-      Widget checkBadge(bool? granted) => StatusIconCircle(
-        icon: granted == true
-            ? Icons.check
-            : (granted == false
-                  ? Icons.warning_amber_rounded
-                  : Icons.help_outline),
-        tone: granted == true
-            ? Tone.success
-            : (granted == false ? Tone.warning : Tone.neutral),
-      );
+      final requiredSteps = <Widget>[
+        if (s.status.needsExactAlarm)
+          AppTile(
+            leading: const StatusIconCircle(
+              icon: Icons.warning_amber_rounded,
+              tone: Tone.warning,
+            ),
+            title: 'Exact alarms',
+            subtitle: 'Ring at the exact time',
+            showChevron: true,
+            onTap: () => bloc.add(const AlarmGuideExactAlarmRequested()),
+          ),
+        if (s.status.needsNotifications)
+          AppTile(
+            leading: const StatusIconCircle(
+              icon: Icons.warning_amber_rounded,
+              tone: Tone.warning,
+            ),
+            title: 'Notifications',
+            subtitle: 'Show the shift on the lock screen',
+            showChevron: true,
+            onTap: () => bloc.add(const AlarmGuideNotificationsRequested()),
+          ),
+        if (s.status.needsBattery)
+          AppTile(
+            leading: const StatusIconCircle(
+              icon: Icons.warning_amber_rounded,
+              tone: Tone.warning,
+            ),
+            title: 'Battery',
+            subtitle: 'Runs in the background',
+            showChevron: true,
+            onTap: () => bloc.add(const AlarmGuideBatterySettingsRequested()),
+          ),
+        if (s.status.needsAutostart)
+          AppTile(
+            leading: const StatusIconCircle(
+              icon: Icons.warning_amber_rounded,
+              tone: Tone.warning,
+            ),
+            title: 'Autostart',
+            subtitle: 'Required on this phone',
+            showChevron: true,
+            onTap: () => _showAutostartSheet(context),
+          ),
+      ];
+
+      final allDone = requiredSteps.isEmpty;
 
       return AppPage(
         title: 'Alarms',
@@ -154,65 +202,53 @@ class _AlarmGuideViewState extends State<_AlarmGuideView>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             FilledButton(onPressed: onPrimary, child: Text(primaryLabel)),
-            if (primaryLabel != 'Send a test alarm') ...[
-              Gap.xs,
-              TextButton(
-                onPressed: () => bloc.add(const AlarmGuideTestAlarmScheduled()),
-                child: const Text('Send a test alarm'),
-              ),
-            ],
+            Gap.xs,
+            TextButton(
+              onPressed: () => bloc.add(const AlarmGuideTestAlarmScheduled()),
+              child: const Text('Send a test alarm'),
+            ),
           ],
         ),
         children: [
-          if (s.status.isReady)
-            const InfoBanner(
-              'Alarms are ready on this phone.',
-              tone: Tone.success,
-              icon: Icons.check_circle_outline,
+          if (allDone)
+            AppCard(
+              child: Row(
+                children: [
+                  const StatusIconCircle(
+                    icon: Icons.check_circle_outline,
+                    tone: Tone.success,
+                  ),
+                  Gap.md,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'All setup done',
+                          style: context.text.titleMedium,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Alarms are ready on this phone.',
+                          style: context.text.bodyMedium?.copyWith(
+                            color: context.colors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             )
-          else
+          else ...[
             Text(
-              'Alarms keep ringing after you clear the app, as long as these are on.',
+              'Turn these on so alarms keep ringing even after you clear the app.',
               style: context.text.bodyLarge?.copyWith(
                 color: context.colors.muted,
               ),
             ),
-          GroupedCard(
-            children: [
-              AppTile(
-                leading: checkBadge(s.status.exactAlarm),
-                title: 'Exact alarms',
-                subtitle: 'Ring at the exact time',
-                showChevron: s.status.exactAlarm != true,
-                onTap: () => bloc.add(const AlarmGuideExactAlarmRequested()),
-              ),
-              AppTile(
-                leading: checkBadge(s.status.notifications),
-                title: 'Notifications',
-                subtitle: 'Show the shift on the lock screen',
-                showChevron: s.status.notifications != true,
-                onTap: () => bloc.add(const AlarmGuideNotificationsRequested()),
-              ),
-              AppTile(
-                leading: checkBadge(s.status.batteryUnrestricted),
-                title: 'Battery',
-                subtitle: 'Runs in the background',
-                showChevron: s.status.batteryUnrestricted != true,
-                onTap: () =>
-                    bloc.add(const AlarmGuideBatterySettingsRequested()),
-              ),
-              AppTile(
-                leading: const StatusIconCircle(
-                  icon: Icons.info_outline,
-                  tone: Tone.neutral,
-                ),
-                title: 'Autostart',
-                subtitle: 'OEM phones (Tecno, Infinix, Xiaomi, Oppo)',
-                showChevron: true,
-                onTap: () => _showAutostartSheet(context),
-              ),
-            ],
-          ),
+            GroupedCard(children: requiredSteps),
+          ],
           Text(
             'Never use Force stop. It cancels every alarm.',
             style: context.text.bodyMedium?.copyWith(

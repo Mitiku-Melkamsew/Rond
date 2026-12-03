@@ -29,12 +29,30 @@ class RotationGenerator {
             (a.rotationOrder ?? 1 << 30).compareTo(b.rotationOrder ?? 1 << 30),
       );
     final fixed = guards.where((x) => x.fixedSlotId != null).toList();
+    final slotIdxById = {for (var j = 0; j < k; j++) sorted[j].id: j};
+    final fixedSlotIndices = <int>{
+      for (final f in fixed)
+        if (slotIdxById[f.fixedSlotId] != null) slotIdxById[f.fixedSlotId]!,
+    };
+    // BR-2: slots staffed by fixed guards are skipped by rotating guards,
+    // unless every slot has a fixed guard.
+    final rotatable = [
+      for (var j = 0; j < k; j++)
+        if (!fixedSlotIndices.contains(j)) j,
+    ];
+    final cycle = rotatable.isNotEmpty ? rotatable : [for (var j = 0; j < k; j++) j];
+    final m = cycle.length;
+
+    int nextCyclePosAfter(int rawIdx) {
+      final idx = cycle.indexWhere((j) => j > rawIdx);
+      return idx >= 0 ? idx : 0;
+    }
 
     final start = DateTime.utc(fromNight.year, fromNight.month, fromNight.day);
-    final base = <String, int>{}; // slot index on night 0
+    final basePos = <String, int>{}; // position in `cycle`
+    final night0Override = <String, int>{};
     if (initialSlotIndexByGuard.isNotEmpty) {
       final load = List<int>.filled(k, 0);
-      final slotIdxById = {for (var j = 0; j < k; j++) sorted[j].id: j};
       for (final f in fixed) {
         final j = slotIdxById[f.fixedSlotId];
         if (j != null) load[j]++;
@@ -46,25 +64,30 @@ class RotationGenerator {
           unassigned.add(r);
         } else {
           final idx = ((picked % k) + k) % k;
-          base[r.userId] = idx;
-          load[idx]++;
+          final pos = cycle.indexOf(idx);
+          if (pos >= 0) {
+            basePos[r.userId] = pos;
+            load[idx]++;
+          } else {
+            night0Override[r.userId] = idx;
+            basePos[r.userId] = (nextCyclePosAfter(idx) - 1 + m) % m;
+          }
         }
       }
       for (final r in unassigned) {
-        var best = 0;
-        for (var j = 1; j < k; j++) {
-          if (load[j] < load[best]) best = j;
+        var bestSlot = cycle.first;
+        for (final j in cycle.skip(1)) {
+          if (load[j] < load[bestSlot]) bestSlot = j;
         }
-        base[r.userId] = best;
-        load[best]++;
+        basePos[r.userId] = cycle.indexOf(bestSlot);
+        load[bestSlot]++;
       }
     } else if (lastSlotIndexByGuard.isEmpty) {
       for (var i = 0; i < rotating.length; i++) {
-        base[rotating[i].userId] = i % k;
+        basePos[rotating[i].userId] = i % m;
       }
     } else {
       final load = List<int>.filled(k, 0);
-      final slotIdxById = {for (var j = 0; j < k; j++) sorted[j].id: j};
       for (final f in fixed) {
         final j = slotIdxById[f.fixedSlotId];
         if (j != null) load[j]++;
@@ -75,19 +98,27 @@ class RotationGenerator {
         if (last == null) {
           newcomers.add(r);
         } else {
-          final idx = (last + 1) % k;
-          base[r.userId] = idx;
-          load[idx]++;
+          final pos = cycle.indexOf(last);
+          final nextPos = pos >= 0 ? (pos + 1) % m : nextCyclePosAfter(last);
+          basePos[r.userId] = nextPos;
+          load[cycle[nextPos]]++;
         }
       }
       for (final r in newcomers) {
-        var best = 0;
-        for (var j = 1; j < k; j++) {
-          if (load[j] < load[best]) best = j;
+        var bestSlot = cycle.first;
+        for (final j in cycle.skip(1)) {
+          if (load[j] < load[bestSlot]) bestSlot = j;
         }
-        base[r.userId] = best;
-        load[best]++;
+        basePos[r.userId] = cycle.indexOf(bestSlot);
+        load[bestSlot]++;
       }
+    }
+
+    int slotIndexFor(String userId, int nightOffset) {
+      if (nightOffset == 0 && night0Override.containsKey(userId)) {
+        return night0Override[userId]!;
+      }
+      return cycle[(basePos[userId]! + nightOffset) % m];
     }
 
     final out = <GeneratedShift>[];
@@ -98,7 +129,7 @@ class RotationGenerator {
         if (existing.contains(SlotNight(slot.id, night))) continue;
         final ids = <String>{
           for (final r in rotating)
-            if ((base[r.userId]! + t) % k == j) r.userId,
+            if (slotIndexFor(r.userId, t) == j) r.userId,
           for (final f in fixed)
             if (f.fixedSlotId == slot.id) f.userId,
         };

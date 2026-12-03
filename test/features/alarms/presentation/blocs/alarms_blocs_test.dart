@@ -86,6 +86,7 @@ void main() {
       when(() => perms.requestExactAlarm()).thenAnswer((_) async {});
       when(() => perms.requestNotifications()).thenAnswer((_) async {});
       when(() => perms.openBatterySettings()).thenAnswer((_) async {});
+      when(() => perms.confirmAutostart()).thenAnswer((_) async {});
       when(() => perms.ensureForTest()).thenAnswer((_) async {});
       when(() => testAlarm()).thenAnswer((_) async {});
 
@@ -93,6 +94,7 @@ void main() {
       expect(const AlarmGuideExactAlarmRequested().props, isEmpty);
       expect(const AlarmGuideNotificationsRequested().props, isEmpty);
       expect(const AlarmGuideBatterySettingsRequested().props, isEmpty);
+      expect(const AlarmGuideAutostartConfirmed().props, isEmpty);
       expect(const AlarmGuideTestAlarmScheduled().props, isEmpty);
       expect(const AlarmGuideFeedbackCleared().props, isEmpty);
 
@@ -103,6 +105,7 @@ void main() {
         ..add(const AlarmGuideExactAlarmRequested())
         ..add(const AlarmGuideNotificationsRequested())
         ..add(const AlarmGuideBatterySettingsRequested())
+        ..add(const AlarmGuideAutostartConfirmed())
         ..add(const AlarmGuideTestAlarmScheduled());
       await Future<void>.delayed(Duration.zero);
       expect(bloc.state.feedback, isNotNull);

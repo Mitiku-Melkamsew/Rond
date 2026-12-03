@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/time/time_formatter.dart';
-import '../../../../core/widgets/time_pickers.dart';
+import '../../../../core/widgets/shift_time_fields.dart';
 import '../../../places/domain/entities/slot.dart';
 
 typedef SlotInput = ({Duration start, int offset, int minutes});
@@ -41,41 +40,20 @@ class _SlotDialogState extends State<SlotDialog> {
     title: Text(
       widget.existing == null ? 'Add default shift' : 'Edit default shift',
     ),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        OutlinedButton(
-          onPressed: () async {
-            final t = await showAppTimePicker(context, initialTime: _start);
-            if (t != null) {
-              setState(() {
-                _start = t;
-                if (widget.existing == null) _after = t.hour < 12;
-              });
-            }
-          },
-          child: Text(
-            'Starts ${TimeFormatter.time(DateTime(2000, 1, 1, _start.hour, _start.minute))}',
-          ),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton(
-          onPressed: () async {
-            final t = await showAppTimePicker(context, initialTime: _end);
-            if (t != null) setState(() => _end = t);
-          },
-          child: Text(
-            'Ends ${TimeFormatter.time(DateTime(2000, 1, 1, _end.hour, _end.minute))}',
-          ),
-        ),
-        CheckboxListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Starts after midnight'),
-          value: _after,
-          onChanged: (v) => setState(() => _after = v ?? false),
-        ),
-      ],
+    content: SingleChildScrollView(
+      child: ShiftTimeFields(
+        start: _start,
+        end: _end,
+        afterMidnight: _after,
+        showPresets: widget.existing == null,
+        onChanged: ({required start, required end, required afterMidnight}) {
+          setState(() {
+            _start = start;
+            _end = end;
+            _after = afterMidnight;
+          });
+        },
+      ),
     ),
     actions: [
       TextButton(

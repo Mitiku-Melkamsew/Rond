@@ -112,11 +112,20 @@ class _AccountView extends StatelessWidget {
                   },
                 ),
               ),
-              AppTile(
-                title: 'Alarm setup guide',
-                showChevron: true,
-                onTap: () => context.push('/alarm-guide'),
-              ),
+              if (s.alarmSetupIncomplete)
+                AppTile(
+                  title: 'Finish alarm setup',
+                  subtitle: 'Some permissions are still needed on this phone',
+                  subtitleTone: Tone.warning,
+                  showChevron: true,
+                  onTap: () async {
+                    final bloc = context.read<AccountBloc>();
+                    await context.push('/alarm-guide');
+                    if (context.mounted) {
+                      bloc.add(const AccountAlarmReadinessChecked());
+                    }
+                  },
+                ),
             ],
           ),
           const SectionLabel('Display'),

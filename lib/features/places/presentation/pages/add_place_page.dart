@@ -4,11 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/time/time_formatter.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/info_banner.dart';
-import '../../../../core/widgets/time_pickers.dart';
+import '../../../../core/widgets/section_label.dart';
+import '../../../../core/widgets/shift_time_fields.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
 import '../blocs/place_form_bloc.dart';
 import '../blocs/place_form_event.dart';
@@ -83,34 +83,18 @@ class _FormState extends State<_Form> {
         const OfflineBanner(),
         if (s.error != null) InfoBanner(s.error!, tone: Tone.danger),
         AppTextField(label: 'Place name', controller: _name),
-        OutlinedButton(
-          onPressed: () async {
-            final t = await showAppTimePicker(context, initialTime: _start);
-            if (t != null) {
-              setState(() {
-                _start = t;
-                _afterMidnight = t.hour < 12;
-              });
-            }
+        const SectionLabel('First watch shift'),
+        ShiftTimeFields(
+          start: _start,
+          end: _end,
+          afterMidnight: _afterMidnight,
+          onChanged: ({required start, required end, required afterMidnight}) {
+            setState(() {
+              _start = start;
+              _end = end;
+              _afterMidnight = afterMidnight;
+            });
           },
-          child: Text(
-            'First shift starts ${TimeFormatter.time(DateTime(2000, 1, 1, _start.hour, _start.minute))}',
-          ),
-        ),
-        OutlinedButton(
-          onPressed: () async {
-            final t = await showAppTimePicker(context, initialTime: _end);
-            if (t != null) setState(() => _end = t);
-          },
-          child: Text(
-            'First shift ends ${TimeFormatter.time(DateTime(2000, 1, 1, _end.hour, _end.minute))}',
-          ),
-        ),
-        CheckboxListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Starts after midnight'),
-          value: _afterMidnight,
-          onChanged: (v) => setState(() => _afterMidnight = v ?? false),
         ),
         Text(
           'After saving, you can add guards and configure the nightly schedule.',

@@ -13,7 +13,11 @@ Future<TimeOfDay?> showAppTimePicker(
   required TimeOfDay initialTime,
 }) {
   if (!TimeFormatter.useEthiopianClock) {
-    return showTimePicker(context: context, initialTime: initialTime);
+    return showTimePicker(
+      context: context,
+      initialTime: initialTime,
+      initialEntryMode: TimePickerEntryMode.input,
+    );
   }
   return showModalBottomSheet<TimeOfDay>(
     context: context,

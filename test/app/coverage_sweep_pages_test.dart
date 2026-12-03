@@ -380,18 +380,16 @@ void main() {
       await tester.pumpAndSettle();
       r1.dispose();
 
-      // 2. AddPlacePage: time pickers & Starts after midnight checkbox
+      // 2. AddPlacePage: presets, duration chips & Starts after midnight checkbox
       when(
         () => pfb.state,
       ).thenReturn(const PlaceFormState(error: 'Place invalid'));
       final r3 = await pushPage(tester, const AddPlacePage());
-      await tester.tap(find.textContaining('First shift starts'));
+      await tester.tap(find.text('9 PM–12 AM'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
+      await tester.tap(find.text('4h'));
       await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('First shift ends'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
+      await tester.ensureVisible(find.text('Starts after midnight'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Starts after midnight'));
       await tester.pumpAndSettle();

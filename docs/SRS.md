@@ -99,7 +99,7 @@ A newly added rotating guard with no earlier slot takes the least-loaded free sl
 
 ### 3.3 Fixed guards (BR-2)
 
-A guard with a fixed slot is placed in that slot every night. Fixed guards do not take a rotation position and are ignored by the cycle rules above.
+A guard with a fixed slot is placed in that slot every night. Fixed guards do not take a rotation position and are ignored by the cycle rules above. Slots that have at least one fixed guard are skipped by the rotating cycle unless every slot at the place has a fixed guard, so rotating guards cycle only across the remaining unfixed slots.
 
 ### 3.4 Manual overrides (BR-3)
 
@@ -338,7 +338,7 @@ Rules:
 2. **Offline view:** Given a synced phone with no network, when the app opens, then home, place detail and call buttons work, and 'last synced' shows the old time.
 3. **Offline edit blocked:** Given no network, when a coordinator opens a shift, then edit controls are disabled with 'Connect to edit'.
 4. **Rotation:** Given the example in 3.6, when Generate runs for nights 0 to 2, then the assignments equal the table.
-5. **Fixed guard:** Given guard F has fixed slot 03:00, when Generate runs, then F is in the 03:00 shift every night and rotating guards' positions are unaffected.
+5. **Fixed guard:** Given guard F has fixed slot 03:00 and guards A and B rotate across 05:00 and 07:00, when Generate runs, then F stays in 03:00 every night while A and B cycle between 05:00 and 07:00, skipping 03:00.
 6. **Manual survives:** Given a manual shift on night 5, when Generate runs again, then that shift is unchanged.
 7. **Affected guards:** Given Y replaces X on a shift, when the coordinator saves, then the affected list shows X and Y with Call buttons and nothing is persisted.
 8. **Permissions:** Given a coordinator of place P, when they try to edit a shift of place Q, then the server rejects it; a GA can edit both.

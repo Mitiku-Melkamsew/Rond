@@ -15,7 +15,18 @@ data class AlarmRecord(
 object AlarmStore {
     private const val PREFS_NAME = "rond_native_alarms"
     private const val KEY_ALARMS = "scheduled_alarms_v1"
+    private const val KEY_AUTOSTART_CONFIRMED = "autostart_confirmed_v1"
     private const val GRACE_MILLIS = 60_000L
+
+    fun isAutostartConfirmed(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getBoolean(KEY_AUTOSTART_CONFIRMED, false)
+    }
+
+    fun setAutostartConfirmed(context: Context, confirmed: Boolean) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putBoolean(KEY_AUTOSTART_CONFIRMED, confirmed).apply()
+    }
 
     fun load(context: Context): List<AlarmRecord> {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

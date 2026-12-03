@@ -26,13 +26,14 @@ class PlatformPermissionGateway implements PermissionGateway {
 }
 
 class DeviceAlarmPermissions implements AlarmPermissions {
-  const DeviceAlarmPermissions([
+  DeviceAlarmPermissions([
     this._gateway = const PlatformPermissionGateway(),
     this._nativeApi,
   ]);
 
   final PermissionGateway _gateway;
   final NativeAlarmApi? _nativeApi;
+  bool _autostartConfirmed = false;
 
   Future<bool?> _safeIsGranted(
     Permission p, [
@@ -85,20 +86,54 @@ class DeviceAlarmPermissions implements AlarmPermissions {
   }
 
   @override
-  Future<AlarmPermissionStatus> checkStatus() async => AlarmPermissionStatus(
-    exactAlarm: await _safeIsGranted(
-      Permission.scheduleExactAlarm,
-      _nativeApi?.canScheduleExactAlarms,
-    ),
-    notifications: await _safeIsGranted(
-      Permission.notification,
-      _nativeApi?.areNotificationsEnabled,
-    ),
-    batteryUnrestricted: await _safeIsGranted(
-      Permission.ignoreBatteryOptimizations,
-      _nativeApi?.isIgnoringBatteryOptimizations,
-    ),
-  );
+  Future<AlarmPermissionStatus> checkStatus() async {
+    final api = _nativeApi;
+    if (api != null) {
+      try {
+        final info = await api.getAlarmSetupInfo();
+        if (info != null) {
+          final exactRequired = info['exactAlarmRequired'] as bool? ?? true;
+          final exact = exactRequired ? (info['exactAlarm'] as bool?) : true;
+          final notif = info['notifications'] as bool?;
+          final battery = info['batteryUnrestricted'] as bool?;
+          final autostartReq = info['autostartRequired'] as bool? ?? false;
+          final autostartConf =
+              (info['autostartConfirmed'] as bool? ?? false) ||
+              _autostartConfirmed;
+          return AlarmPermissionStatus(
+            exactAlarm: exact,
+            notifications: notif,
+            batteryUnrestricted: battery,
+            autostartRequired: autostartReq,
+            autostartConfirmed: autostartConf,
+          );
+        }
+      } catch (_) {}
+    }
+    return AlarmPermissionStatus(
+      exactAlarm: await _safeIsGranted(
+        Permission.scheduleExactAlarm,
+        _nativeApi?.canScheduleExactAlarms,
+      ),
+      notifications: await _safeIsGranted(
+        Permission.notification,
+        _nativeApi?.areNotificationsEnabled,
+      ),
+      batteryUnrestricted: await _safeIsGranted(
+        Permission.ignoreBatteryOptimizations,
+        _nativeApi?.isIgnoringBatteryOptimizations,
+      ),
+      autostartConfirmed: _autostartConfirmed,
+    );
+  }
+
+  @override
+  Future<void> confirmAutostart() async {
+    _autostartConfirmed = true;
+    try {
+      await _nativeApi?.setAutostartConfirmed(true);
+    } catch (_) {}
+  }
 
   @override
   Future<void> requestExactAlarm() => _requestOrOpen(

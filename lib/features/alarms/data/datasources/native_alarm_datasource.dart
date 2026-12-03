@@ -10,6 +10,8 @@ abstract interface class NativeAlarmApi {
   Future<void> openBatteryOptimizationSettings();
   Future<void> openExactAlarmSettings();
   Future<void> openNotificationSettings();
+  Future<Map<String, Object?>?> getAlarmSetupInfo();
+  Future<void> setAutostartConfirmed(bool confirmed);
 }
 
 class MethodChannelNativeAlarmApi implements NativeAlarmApi {
@@ -48,4 +50,12 @@ class MethodChannelNativeAlarmApi implements NativeAlarmApi {
   @override
   Future<void> openNotificationSettings() =>
       _channel.invokeMethod<void>('openNotificationSettings');
+
+  @override
+  Future<Map<String, Object?>?> getAlarmSetupInfo() =>
+      _channel.invokeMapMethod<String, Object?>('getAlarmSetupInfo');
+
+  @override
+  Future<void> setAutostartConfirmed(bool confirmed) =>
+      _channel.invokeMethod<void>('setAutostartConfirmed', confirmed);
 }

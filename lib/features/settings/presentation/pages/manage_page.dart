@@ -135,25 +135,24 @@ class ManagePage extends StatelessWidget {
                   ],
                 ),
               ),
-              const SectionLabel('Settings'),
-              GroupedCard(
-                children: [
-                  RoleGate(
-                    allowed: (p, u) => p.canEditTimeZone(u),
-                    child: AppTile(
-                      title: 'Community time zone',
-                      subtitle: 'Set shared time zone for shifts & alarms',
-                      showChevron: true,
-                      onTap: () => context.push('/manage/time-zone'),
+              RoleGate(
+                allowed: (p, u) => p.canEditTimeZone(u),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SectionLabel('Settings'),
+                    GroupedCard(
+                      children: [
+                        AppTile(
+                          title: 'Community time zone',
+                          subtitle: 'Set shared time zone for shifts & alarms',
+                          showChevron: true,
+                          onTap: () => context.push('/manage/time-zone'),
+                        ),
+                      ],
                     ),
-                  ),
-                  AppTile(
-                    title: 'Alarm guide',
-                    subtitle: 'Make sure alarms ring reliably',
-                    showChevron: true,
-                    onTap: () => context.push('/alarm-guide'),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           );

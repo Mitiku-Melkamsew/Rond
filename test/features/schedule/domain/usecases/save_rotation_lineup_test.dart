@@ -175,7 +175,18 @@ void main() {
             nightOffset: 1,
             slotIdx: 0,
           ),
-          ['Adane Kebede (Fixed)', 'Bahiru Tadesse'],
+          ['Adane Kebede (Fixed)'],
+        );
+        expect(
+          RotationLineupPlanner.previewNamesForSlot(
+            slots: const [s0, s1],
+            activeGuards: const [g1, g2, g3],
+            slotByUser: {'u1': 's0', 'u2': 's1'},
+            fixedUsers: const {'u1'},
+            nightOffset: 1,
+            slotIdx: 1,
+          ),
+          ['Bahiru Tadesse'],
         );
         expect(
           RotationLineupPlanner.initialSlotIndexByGuard(

@@ -1,6 +1,7 @@
 package com.rond.rond
 
 import com.rond.rond.alarms.AlarmRecord
+import com.rond.rond.alarms.AlarmStore
 import com.rond.rond.alarms.RondAlarmManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -62,6 +63,14 @@ class MainActivity : FlutterActivity() {
                     }
                     "openNotificationSettings" -> {
                         RondAlarmManager.openNotificationSettings(this)
+                        result.success(null)
+                    }
+                    "getAlarmSetupInfo" -> {
+                        result.success(RondAlarmManager.getAlarmSetupInfo(applicationContext))
+                    }
+                    "setAutostartConfirmed" -> {
+                        val confirmed = call.arguments as? Boolean ?: true
+                        AlarmStore.setAutostartConfirmed(applicationContext, confirmed)
                         result.success(null)
                     }
                     else -> result.notImplemented()

@@ -22,6 +22,10 @@ class AlarmGuideBatterySettingsRequested extends AlarmGuideEvent {
   const AlarmGuideBatterySettingsRequested();
 }
 
+class AlarmGuideAutostartConfirmed extends AlarmGuideEvent {
+  const AlarmGuideAutostartConfirmed();
+}
+
 class AlarmGuideTestAlarmScheduled extends AlarmGuideEvent {
   const AlarmGuideTestAlarmScheduled();
 }

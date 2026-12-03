@@ -97,6 +97,19 @@ class PreviewRotation {
         }
       }
     }
+    final fixedSlotIndices = <int>{
+      for (final m in guards)
+        if (m.fixedSlotId != null && slotIndex[m.fixedSlotId] != null)
+          slotIndex[m.fixedSlotId]!,
+    };
+    final rotatable = [
+      for (var j = 0; j < k; j++)
+        if (!fixedSlotIndices.contains(j)) j,
+    ];
+    final cycle = rotatable.isNotEmpty
+        ? rotatable
+        : [for (var j = 0; j < k; j++) j];
+
     final last = <String, int>{};
     if (latest != null) {
       final gap = fromNight
@@ -109,7 +122,21 @@ class PreviewRotation {
         if (idx == null) continue;
         for (final id in s.guardIds) {
           if (rotatingIds.contains(id)) {
-            last.putIfAbsent(id, () => (idx + gap) % k);
+            if (gap == 0) {
+              last.putIfAbsent(id, () => idx);
+            } else {
+              final pos = cycle.indexOf(idx);
+              if (pos >= 0) {
+                last.putIfAbsent(id, () => cycle[(pos + gap) % cycle.length]);
+              } else {
+                var nextPos = cycle.indexWhere((j) => j > idx);
+                if (nextPos < 0) nextPos = 0;
+                last.putIfAbsent(
+                  id,
+                  () => cycle[(nextPos + gap - 1) % cycle.length],
+                );
+              }
+            }
           }
         }
       }

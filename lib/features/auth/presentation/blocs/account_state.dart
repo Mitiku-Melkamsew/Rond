@@ -9,6 +9,7 @@ class AccountState extends Equatable {
     this.busy = false,
     this.feedback,
     this.isError = false,
+    this.alarmSetupIncomplete = false,
   });
 
   final bool loading;
@@ -16,6 +17,7 @@ class AccountState extends Equatable {
   final bool busy;
   final String? feedback;
   final bool isError;
+  final bool alarmSetupIncomplete;
 
   AccountState copyWith({
     bool? loading,
@@ -25,14 +27,23 @@ class AccountState extends Equatable {
     String? feedback,
     bool clearFeedback = false,
     bool? isError,
+    bool? alarmSetupIncomplete,
   }) => AccountState(
     loading: loading ?? this.loading,
     data: clearData ? null : (data ?? this.data),
     busy: busy ?? this.busy,
     feedback: clearFeedback ? null : (feedback ?? this.feedback),
     isError: isError ?? this.isError,
+    alarmSetupIncomplete: alarmSetupIncomplete ?? this.alarmSetupIncomplete,
   );
 
   @override
-  List<Object?> get props => [loading, data, busy, feedback, isError];
+  List<Object?> get props => [
+    loading,
+    data,
+    busy,
+    feedback,
+    isError,
+    alarmSetupIncomplete,
+  ];
 }

@@ -57,3 +57,7 @@ class AccountThemeModeChanged extends AccountEvent {
   @override
   List<Object?> get props => [mode];
 }
+
+class AccountAlarmReadinessChecked extends AccountEvent {
+  const AccountAlarmReadinessChecked();
+}

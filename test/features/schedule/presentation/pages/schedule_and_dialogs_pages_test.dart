@@ -460,7 +460,7 @@ void main() {
       expect(find.text('Fatal'), findsOneWidget);
       rPrev.dispose();
 
-      // SlotDialog toggle evening / after midnight & save existing shift
+      // SlotDialog inline numeric inputs, duration chips, & after-midnight save
       SlotInput? slotRes;
       await tester.pumpWidget(
         MaterialApp(
@@ -482,19 +482,25 @@ void main() {
       );
       await tester.tap(find.text('OpenSlot'));
       await tester.pumpAndSettle();
+      final textFields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      // textFields[0] = Start HH, textFields[1] = Start MM
+      await tester.enterText(textFields.at(0), '20');
+      await tester.pumpAndSettle();
+      await tester.enterText(textFields.at(1), '30');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('2h'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Starts after midnight'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('Starts ').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('Ends '));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(slotRes, isNotNull);
+      expect(slotRes!.start, const Duration(hours: 20, minutes: 30));
+      expect(slotRes!.minutes, 120);
+      expect(slotRes!.offset, 0);
     },
   );
 }

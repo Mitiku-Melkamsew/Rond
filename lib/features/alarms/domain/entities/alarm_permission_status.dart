@@ -5,20 +5,36 @@ class AlarmPermissionStatus extends Equatable {
     this.exactAlarm,
     this.notifications,
     this.batteryUnrestricted,
+    this.autostartRequired = false,
+    this.autostartConfirmed = false,
   });
 
   final bool? exactAlarm;
   final bool? notifications;
   final bool? batteryUnrestricted;
+  final bool autostartRequired;
+  final bool autostartConfirmed;
 
-  bool get isReady =>
-      exactAlarm == true && notifications == true && batteryUnrestricted == true;
+  bool get needsExactAlarm => exactAlarm == false;
+  bool get needsNotifications => notifications == false;
+  bool get needsBattery => batteryUnrestricted == false;
+  bool get needsAutostart => autostartRequired && !autostartConfirmed;
 
   bool get hasIncomplete =>
-      exactAlarm == false ||
-      notifications == false ||
-      batteryUnrestricted == false;
+      needsExactAlarm || needsNotifications || needsBattery || needsAutostart;
+
+  bool get isReady =>
+      !hasIncomplete &&
+      exactAlarm != false &&
+      notifications != false &&
+      batteryUnrestricted != false;
 
   @override
-  List<Object?> get props => [exactAlarm, notifications, batteryUnrestricted];
+  List<Object?> get props => [
+    exactAlarm,
+    notifications,
+    batteryUnrestricted,
+    autostartRequired,
+    autostartConfirmed,
+  ];
 }

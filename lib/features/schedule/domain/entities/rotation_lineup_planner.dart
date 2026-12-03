@@ -61,15 +61,26 @@ abstract final class RotationLineupPlanner {
       }
     }
 
-    if (slotByUser.isEmpty) {
+    if (slotByUser.length <= fixedUsers.length) {
+      final fixedSlotIds = {
+        for (final id in fixedUsers)
+          if (slotByUser[id] != null) slotByUser[id]!,
+      };
+      final rotatableSlots = [
+        for (final s in sortedSlots)
+          if (!fixedSlotIds.contains(s.id)) s,
+      ];
+      final targetSlots = rotatableSlots.isNotEmpty
+          ? rotatableSlots
+          : sortedSlots;
       final rotating = [
         for (final g in activeGuards)
           if (!fixedUsers.contains(g.user.id) &&
               g.membership.rotationOrder != null)
             g,
       ];
-      for (var i = 0; i < rotating.length && i < sortedSlots.length; i++) {
-        slotByUser[rotating[i].user.id] = sortedSlots[i].id;
+      for (var i = 0; i < rotating.length && i < targetSlots.length; i++) {
+        slotByUser[rotating[i].user.id] = targetSlots[i].id;
       }
     }
     return (slotByUser: slotByUser, fixedUsers: fixedUsers);
@@ -103,6 +114,15 @@ abstract final class RotationLineupPlanner {
   }) {
     if (slots.isEmpty) return const [];
     final targetSlot = slots[slotIdx];
+    final fixedSlotIds = {
+      for (final uid in fixedUsers)
+        if (slotByUser[uid] != null) slotByUser[uid]!,
+    };
+    final rotatable = [
+      for (final s in slots)
+        if (!fixedSlotIds.contains(s.id)) s,
+    ];
+    final cycle = rotatable.isNotEmpty ? rotatable : slots;
     final names = <String>[];
     for (final g in activeGuards) {
       final sid = slotByUser[g.user.id];
@@ -112,10 +132,28 @@ abstract final class RotationLineupPlanner {
           names.add('${g.user.displayName} (Fixed)');
         }
       } else {
-        final startIdx = slots.indexWhere((s) => s.id == sid);
-        if (startIdx >= 0 &&
-            (startIdx + nightOffset) % slots.length == slotIdx) {
-          names.add(g.user.displayName);
+        final cyclePos = cycle.indexWhere((s) => s.id == sid);
+        if (cyclePos >= 0) {
+          if (cycle[(cyclePos + nightOffset) % cycle.length].id ==
+              targetSlot.id) {
+            names.add(g.user.displayName);
+          }
+        } else {
+          final rawIdx = slots.indexWhere((s) => s.id == sid);
+          if (rawIdx >= 0) {
+            if (nightOffset == 0) {
+              if (sid == targetSlot.id) names.add(g.user.displayName);
+            } else {
+              var nextPos = cycle.indexWhere(
+                (s) => slots.indexWhere((x) => x.id == s.id) > rawIdx,
+              );
+              if (nextPos < 0) nextPos = 0;
+              if (cycle[(nextPos + nightOffset - 1) % cycle.length].id ==
+                  targetSlot.id) {
+                names.add(g.user.displayName);
+              }
+            }
+          }
         }
       }
     }

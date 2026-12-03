@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/result/result.dart';
 import '../../../../core/util/run_action.dart';
 import '../../../alarms/domain/entities/account_data.dart';
+import '../../../alarms/domain/repositories/alarm_permissions.dart';
 import '../../../alarms/domain/repositories/alarm_settings_repository.dart';
 import '../../../alarms/domain/usecases/save_alarm_settings.dart';
 import '../../../alarms/domain/usecases/watch_account.dart';
@@ -16,6 +17,7 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
     this._saveAlarmSettings,
     this._changePassword, [
     this._settingsRepo,
+    this._alarmPermissions,
   ]) : super(const AccountState()) {
     on<AccountStarted>(_onStarted);
     on<AccountAlarmsToggled>(_onAlarmsToggled);
@@ -25,19 +27,43 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
     on<AccountThemeModeChanged>(_onThemeModeChanged);
     on<AccountPasswordSubmitted>(_onPasswordSubmitted);
     on<AccountFeedbackCleared>(_onFeedbackCleared);
+    on<AccountAlarmReadinessChecked>(_onAlarmReadinessChecked);
   }
 
   final WatchAccount _watchAccount;
   final SaveAlarmSettings _saveAlarmSettings;
   final ChangePassword _changePassword;
   final AlarmSettingsRepository? _settingsRepo;
+  final AlarmPermissions? _alarmPermissions;
+
+  Future<void> _checkAlarmReadiness(Emitter<AccountState> emit) async {
+    final perms = _alarmPermissions;
+    if (perms == null) return;
+    try {
+      final status = await perms.checkStatus();
+      if (!isClosed) {
+        emit(state.copyWith(alarmSetupIncomplete: status.hasIncomplete));
+      }
+    } catch (_) {}
+  }
 
   Future<void> _onStarted(AccountStarted event, Emitter<AccountState> emit) =>
-      emit.forEach<AccountData?>(
-        _watchAccount(),
-        onData: (data) =>
-            state.copyWith(loading: false, data: data, clearData: data == null),
-      );
+      Future.wait([
+        emit.forEach<AccountData?>(
+          _watchAccount(),
+          onData: (data) => state.copyWith(
+            loading: false,
+            data: data,
+            clearData: data == null,
+          ),
+        ),
+        _checkAlarmReadiness(emit),
+      ]);
+
+  Future<void> _onAlarmReadinessChecked(
+    AccountAlarmReadinessChecked event,
+    Emitter<AccountState> emit,
+  ) => _checkAlarmReadiness(emit);
 
   Future<void> _onAlarmsToggled(
     AccountAlarmsToggled event,

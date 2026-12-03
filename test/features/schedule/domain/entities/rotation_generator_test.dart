@@ -1,9 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rond/core/time/community_time.dart';
+import 'package:rond/features/members/domain/entities/app_user.dart';
+import 'package:rond/features/members/domain/entities/member_item.dart';
+import 'package:rond/features/members/domain/entities/membership.dart';
 import 'package:rond/features/places/domain/entities/place.dart';
 import 'package:rond/features/places/domain/entities/slot.dart';
+import 'package:rond/features/schedule/domain/entities/night_view.dart';
 import 'package:rond/features/schedule/domain/entities/rotation_generator.dart';
 import 'package:rond/features/schedule/domain/entities/rotation_guard.dart';
+import 'package:rond/features/schedule/domain/entities/rotation_lineup_planner.dart';
+import 'package:rond/features/schedule/domain/entities/time_range.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 void main() {
@@ -167,7 +173,7 @@ void main() {
     );
 
     test(
-      'BR-2 keeps fixed guards in their fixed slot every night without taking rotation slots',
+      'BR-2 keeps fixed guards in their fixed slot every night and skips fixed slots in the rotating cycle',
       () {
         final anchor = DateTime.utc(2026, 11, 1);
         final guards = [
@@ -181,37 +187,31 @@ void main() {
           slots: slots3,
           guards: guards,
           fromNight: anchor,
-          nights: 2,
+          nights: 3,
           existing: const {},
           lastSlotIndexByGuard: const {},
         );
 
-        expect(
-          out
-              .firstWhere((g) => nightOf(g.start) == anchor && g.slotId == 's0')
-              .guardIds,
-          ['A', 'F'],
-        );
-        expect(
-          out
-              .firstWhere(
-                (g) =>
-                    nightOf(g.start) == DateTime.utc(2026, 11, 2) &&
-                    g.slotId == 's0',
-              )
-              .guardIds,
-          ['F'],
-        );
-        expect(
-          out
-              .firstWhere(
-                (g) =>
-                    nightOf(g.start) == DateTime.utc(2026, 11, 2) &&
-                    g.slotId == 's1',
-              )
-              .guardIds,
-          ['A'],
-        );
+        List<String> onNight(int day, String slotId) => out
+            .firstWhere(
+              (g) =>
+                  nightOf(g.start) == DateTime.utc(2026, 11, 1 + day) &&
+                  g.slotId == slotId,
+            )
+            .guardIds;
+
+        // Night 0: F->s0, A->s1, B->s2
+        expect(onNight(0, 's0'), ['F']);
+        expect(onNight(0, 's1'), ['A']);
+        expect(onNight(0, 's2'), ['B']);
+        // Night 1: F->s0, B->s1, A->s2 (s0 skipped!)
+        expect(onNight(1, 's0'), ['F']);
+        expect(onNight(1, 's1'), ['B']);
+        expect(onNight(1, 's2'), ['A']);
+        // Night 2: F->s0, A->s1, B->s2
+        expect(onNight(2, 's0'), ['F']);
+        expect(onNight(2, 's1'), ['A']);
+        expect(onNight(2, 's2'), ['B']);
       },
     );
 
@@ -303,6 +303,71 @@ void main() {
         expect(onNight(2, 's0'), ['A']);
         expect(onNight(2, 's1'), ['B']);
         expect(onNight(2, 's2'), ['C']);
+      },
+    );
+
+    test(
+      'RotationLineupPlanner seeds rotating guards into unfixed slots and skips fixed slots in preview',
+      () {
+        MemberItem makeMember(
+          String id,
+          String name, {
+          int? rotationOrder,
+          String? fixedSlotId,
+        }) => MemberItem(
+          Membership(
+            id: 'm-$id',
+            placeId: 'p1',
+            userId: id,
+            isCoordinator: false,
+            isGuard: true,
+            rotationOrder: rotationOrder,
+            fixedSlotId: fixedSlotId,
+          ),
+          AppUser(
+            id: id,
+            name: name,
+            phone: '091100000$id',
+            isGeneralAdmin: false,
+            hasSmartphone: true,
+            isActive: true,
+          ),
+          null,
+        );
+
+        final activeGuards = [
+          makeMember('f', 'Fixed Guard', fixedSlotId: 's0'),
+          makeMember('a', 'Alpha', rotationOrder: 0),
+          makeMember('b', 'Beta', rotationOrder: 1),
+        ];
+
+        final seeded = RotationLineupPlanner.seedInitialLineup(
+          sortedSlots: slots3,
+          activeGuards: activeGuards,
+          shifts: const [],
+          nights: NightViewBuilder(const CoverageChecker(), time),
+          now: DateTime.utc(2026, 11, 5, 14),
+        );
+
+        expect(seeded.fixedUsers, {'f'});
+        expect(seeded.slotByUser, {'f': 's0', 'a': 's1', 'b': 's2'});
+
+        List<String> preview(int offset, int slotIdx) =>
+            RotationLineupPlanner.previewNamesForSlot(
+              slots: slots3,
+              activeGuards: activeGuards,
+              slotByUser: seeded.slotByUser,
+              fixedUsers: seeded.fixedUsers,
+              nightOffset: offset,
+              slotIdx: slotIdx,
+            );
+
+        expect(preview(0, 0), ['Fixed Guard (Fixed)']);
+        expect(preview(0, 1), ['Alpha']);
+        expect(preview(0, 2), ['Beta']);
+        expect(preview(1, 0), ['Fixed Guard (Fixed)']);
+        expect(preview(1, 1), ['Beta']);
+        expect(preview(1, 2), ['Alpha']);
       },
     );
   });

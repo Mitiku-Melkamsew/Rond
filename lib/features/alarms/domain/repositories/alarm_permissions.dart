@@ -7,4 +7,5 @@ abstract interface class AlarmPermissions {
   Future<void> requestNotifications();
   Future<void> openBatterySettings();
   Future<void> ensureForTest();
+  Future<void> confirmAutostart();
 }
