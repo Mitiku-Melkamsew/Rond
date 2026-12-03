@@ -11,6 +11,7 @@ import '../../../../core/time/community_time_format.dart';
 import '../../../../core/time/time_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
+import '../../../../core/widgets/app_tile.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/empty_state.dart';
@@ -39,12 +40,15 @@ import '../widgets/shift_card.dart';
 
 /// SHF-1..7: place schedule timeline with quick guard replacement and Done/Undo sheets.
 class SchedulePage extends StatelessWidget {
-  const SchedulePage({super.key, required this.placeId});
+  const SchedulePage({super.key, required this.placeId, this.initialNight});
   final String placeId;
+  final DateTime? initialNight;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => sl<ScheduleBloc>()..add(ScheduleStarted(placeId)),
+    create: (_) =>
+        sl<ScheduleBloc>()
+          ..add(ScheduleStarted(placeId, initialNight: initialNight)),
     child: _View(placeId: placeId),
   );
 }
@@ -125,6 +129,34 @@ class _View extends StatelessWidget {
     }
   }
 
+  Future<void> _onAction(
+    BuildContext context,
+    ScheduleBloc bloc,
+    ScheduleState s,
+    _ScheduleAction action,
+  ) async {
+    switch (action) {
+      case _ScheduleAction.rotation:
+        await context.push('/manage/place/$placeId/rotation');
+      case _ScheduleAction.create:
+        if (!ensureOnline(context)) return;
+        await context.push('/manage/place/$placeId/rotation/preview');
+      case _ScheduleAction.reset:
+        if (!ensureOnline(context)) return;
+        final ok = await confirmDialog(
+          context,
+          title: 'Reset this night?',
+          message: 'This night and coming nights go back to the rotation.',
+          confirmLabel: 'Reset',
+        );
+        if (ok && context.mounted) {
+          bloc.add(
+            ScheduleNightResetRequested(placeId: placeId, fromNight: s.night),
+          );
+        }
+    }
+  }
+
   List<_TimelineEntry> _buildEntries(NightView view) {
     final entries = <_TimelineEntry>[
       for (final sv in view.shifts)
@@ -190,9 +222,30 @@ class _View extends StatelessWidget {
 
         return AppPage(
           title: s.place?.displayName ?? 'Schedule',
-          actions: const [
-            SyncChip(),
-            SizedBox(width: AppSpacing.md),
+          actions: [
+            if (canManage)
+              PopupMenuButton<_ScheduleAction>(
+                tooltip: 'More schedule actions',
+                onSelected: (a) => _onAction(context, bloc, s, a),
+                itemBuilder: (_) => [
+                  const PopupMenuItem(
+                    value: _ScheduleAction.rotation,
+                    child: Text('Rotation'),
+                  ),
+                  if (s.hasSlots)
+                    const PopupMenuItem(
+                      value: _ScheduleAction.create,
+                      child: Text('Create next 30 nights'),
+                    ),
+                  if (s.hasSlots)
+                    const PopupMenuItem(
+                      value: _ScheduleAction.reset,
+                      child: Text('Reset this night'),
+                    ),
+                ],
+              ),
+            const SyncChip(),
+            const SizedBox(width: AppSpacing.md),
           ],
           children: [
             Row(
@@ -338,15 +391,6 @@ class _View extends StatelessWidget {
                     ),
                   ],
                 ),
-              Text(
-                canManage
-                    ? 'Tap a guard to call or replace.'
-                    : 'Tap a guard to call.',
-                textAlign: TextAlign.center,
-                style: context.text.bodySmall?.copyWith(
-                  color: context.colors.muted,
-                ),
-              ),
             ],
             if (canManage && otherGaps.isNotEmpty)
               AppCard(
@@ -360,12 +404,10 @@ class _View extends StatelessWidget {
                       ),
                     ),
                     for (final u in otherGaps.take(5))
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        title: Text(
-                          '${TimeFormatter.day(u.night)} · ${time.range(u.range.start, u.range.end)}',
-                        ),
+                      AppTile(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        title:
+                            '${TimeFormatter.day(u.night)} · ${time.range(u.range.start, u.range.end)}',
                         trailing: Text(
                           u.shiftId != null ? 'Edit' : 'View',
                           style: context.text.bodyMedium?.copyWith(
@@ -394,43 +436,10 @@ class _View extends StatelessWidget {
                 icon: Icons.calendar_month_outlined,
               ),
             if (canManage && view.shifts.isNotEmpty)
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () =>
-                          context.push(_nightRouteForDate(s.night)),
-                      child: const Text('Edit night'),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: OnlineBuilder(
-                      builder: (_, online) => OutlinedButton(
-                        onPressed: s.resetting || !online || !s.hasSlots
-                            ? null
-                            : () async {
-                                final ok = await confirmDialog(
-                                  context,
-                                  title: 'Reset this night?',
-                                  message:
-                                      'This night and coming nights go back to the rotation.',
-                                  confirmLabel: 'Reset',
-                                );
-                                if (ok && context.mounted) {
-                                  bloc.add(
-                                    ScheduleNightResetRequested(
-                                      placeId: placeId,
-                                      fromNight: s.night,
-                                    ),
-                                  );
-                                }
-                              },
-                        child: const Text('Reset this night'),
-                      ),
-                    ),
-                  ),
-                ],
+              FilledButton.icon(
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Edit night'),
+                onPressed: () => context.push(_nightRouteForDate(s.night)),
               )
             else if (canManage)
               OnlineBuilder(
@@ -460,3 +469,5 @@ class _TimelineEntry {
   final ShiftView? shiftView;
   final TimeRange? gap;
 }
+
+enum _ScheduleAction { rotation, create, reset }

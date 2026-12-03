@@ -27,6 +27,7 @@ import '../features/schedule/presentation/pages/night_editor_page.dart';
 import '../features/schedule/presentation/pages/rotation_preview_page.dart';
 import '../features/schedule/presentation/pages/rotation_setup_page.dart';
 import '../features/schedule/presentation/pages/schedule_page.dart';
+import '../features/schedule/presentation/pages/tonight_timeline_page.dart';
 import '../features/settings/presentation/pages/manage_page.dart';
 import '../features/settings/presentation/pages/time_zone_page.dart';
 import 'home_shell.dart';
@@ -42,6 +43,23 @@ DateTime parseNightRouteDate(String? raw, [DateTime? fallback]) {
   }
   final base = fallback ?? DateTime.now();
   return DateTime.utc(base.year, base.month, base.day);
+}
+
+/// Optional calendar date param (`?date=YYYY-MM-DD`) when present in query.
+DateTime? tryParseNightRouteDate(String? raw) {
+  if (raw == null || raw.trim().isEmpty) return null;
+  final parsed = DateTime.tryParse(raw.trim());
+  if (parsed == null) return null;
+  return DateTime.utc(parsed.year, parsed.month, parsed.day);
+}
+
+String placeScheduleRoute(String placeId, [DateTime? night]) {
+  final base = '/manage/place/$placeId/schedule';
+  if (night == null) return base;
+  final y = night.year.toString().padLeft(4, '0');
+  final m = night.month.toString().padLeft(2, '0');
+  final d = night.day.toString().padLeft(2, '0');
+  return '$base?date=$y-$m-$d';
 }
 
 /// Route guards centralize client UX navigation policy via [Permissions].
@@ -147,6 +165,10 @@ GoRouter buildRouter(
           AffectedGuardsPage(rows: (s.extra as List<AffectedRow>?) ?? const []),
     ),
     GoRoute(
+      path: '/announcement/new',
+      builder: (_, _) => const NewAnnouncementPage(),
+    ),
+    GoRoute(
       path: '/announcement/edit',
       builder: (_, s) =>
           NewAnnouncementPage(existing: s.extra as Announcement?),
@@ -159,7 +181,10 @@ GoRouter buildRouter(
     ),
     GoRoute(
       path: '/manage/place/:placeId/schedule',
-      builder: (_, s) => SchedulePage(placeId: s.pathParameters['placeId']!),
+      builder: (_, s) => SchedulePage(
+        placeId: s.pathParameters['placeId']!,
+        initialNight: tryParseNightRouteDate(s.uri.queryParameters['date']),
+      ),
     ),
     GoRoute(
       path: '/manage/place/:placeId/night',
@@ -194,7 +219,11 @@ GoRouter buildRouter(
           NewAnnouncementPage(placeId: s.pathParameters['placeId']!),
     ),
 
-    // ---- general admin routes
+    // ---- general admin & cross-place routes
+    GoRoute(
+      path: '/manage/tonight',
+      builder: (_, _) => const TonightTimelinePage(),
+    ),
     GoRoute(
       path: '/manage/places/add',
       builder: (_, _) => const AddPlacePage(),

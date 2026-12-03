@@ -27,12 +27,18 @@ class GuardHomeData extends Equatable {
     required this.todayCompanions,
     required this.otherPlacesSameShiftToday,
     required this.upcomingShifts,
+    this.alarmsEnabled = true,
   });
 
+  /// The next watch to show in the hero: on duty now, otherwise tonight,
+  /// otherwise the next upcoming shift (DUT-1).
   final MyShift? todayShift;
   final List<AppUser> todayCompanions;
   final List<OtherPlaceShiftGroup> otherPlacesSameShiftToday;
   final List<MyShift> upcomingShifts;
+
+  /// Global alarm switch from this phone's settings (ALM-4).
+  final bool alarmsEnabled;
 
   @override
   List<Object?> get props => [
@@ -40,5 +46,6 @@ class GuardHomeData extends Equatable {
     todayCompanions,
     otherPlacesSameShiftToday,
     upcomingShifts,
+    alarmsEnabled,
   ];
 }

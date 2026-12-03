@@ -3,18 +3,20 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
+import '../../../../app/router.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/text/name_casing.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
 import '../../../../core/time/community_time_format.dart';
+import '../../../../core/time/time_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
-import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/grouped_card.dart';
 import '../../../../core/widgets/guard_tile.dart';
+import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/skeleton_card.dart';
 import '../../../auth/domain/entities/permissions.dart';
@@ -28,7 +30,8 @@ import '../blocs/place_detail_bloc.dart';
 import '../blocs/place_detail_event.dart';
 import '../blocs/place_detail_state.dart';
 
-/// DUT-2, CAL-2: on-duty guards, next shift, "Call next shift", and announcements.
+/// DUT-2, CAL-2: on-duty guards, next shift with inline Call buttons,
+/// manager gap health, and latest announcements.
 class PlaceDetailPage extends StatelessWidget {
   const PlaceDetailPage({super.key, required this.placeId});
   final String placeId;
@@ -93,6 +96,10 @@ class _PlaceDetailView extends StatelessWidget {
         ),
       );
 
+      final latestNews = data.announcements.take(2).toList();
+      final gapNight = data.firstGapNight;
+      final gapRange = data.firstGapRange;
+
       return AppPage(
         title: duty.place.displayName,
         actions: [
@@ -100,14 +107,41 @@ class _PlaceDetailView extends StatelessWidget {
             TextButton.icon(
               onPressed: () => context.push('/manage/place/$placeId'),
               icon: const Icon(Icons.tune, size: 18),
-              label: const Text('Manage'),
+              label: const Text('Manage place'),
             ),
           const SyncChip(),
           const SizedBox(width: AppSpacing.md),
         ],
+        bottom: !canManage
+            ? null
+            : FilledButton.icon(
+                icon: const Icon(Icons.tune),
+                label: const Text('Manage this place'),
+                onPressed: () => context.push('/manage/place/$placeId'),
+              ),
         onRefresh: () async =>
             context.read<SyncStatusBloc>().add(const SyncRefreshRequested()),
         children: [
+          if (canManage && data.uncoveredCount > 0 && gapNight != null)
+            InfoBanner(
+              gapRange == null
+                  ? '${data.uncoveredCount} ${data.uncoveredCount == 1 ? 'gap' : 'gaps'} in the next 30 nights'
+                  : 'Next gap: ${TimeFormatter.day(gapNight)} · ${time.range(gapRange.start, gapRange.end)}',
+              tone: Tone.warning,
+              icon: Icons.warning_amber_outlined,
+              trailing: TextButton(
+                onPressed: () =>
+                    context.push(placeScheduleRoute(placeId, gapNight)),
+                child: const Text('Fix'),
+              ),
+            )
+          else if (canManage && data.hasGeneratedSchedule)
+            Text(
+              'All covered for 30 nights',
+              style: context.text.bodySmall?.copyWith(
+                color: context.colors.muted,
+              ),
+            ),
           const SectionLabel(AppStrings.onDutyNow),
           if (duty.onDuty.isEmpty)
             AppCard(
@@ -146,16 +180,18 @@ class _PlaceDetailView extends StatelessWidget {
                 for (final g in duty.nextGuards) tile(g, withTime: false),
               ],
             ),
-            if (duty.nextGuards.isNotEmpty)
-              OutlinedButton.icon(
-                icon: const Icon(Icons.phone_outlined),
-                label: const Text(AppStrings.callNextShift),
-                onPressed: () => _showNextGuards(context, duty, tile),
-              ),
           ],
-          if (data.announcements.isNotEmpty) ...[
-            const SectionLabel(AppStrings.news),
-            for (final a in data.announcements)
+          if (latestNews.isNotEmpty) ...[
+            Row(
+              children: [
+                const Expanded(child: SectionLabel(AppStrings.news)),
+                TextButton(
+                  onPressed: () => context.go('/news'),
+                  child: const Text('See all in News'),
+                ),
+              ],
+            ),
+            for (final a in latestNews)
               AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,6 +200,8 @@ class _PlaceDetailView extends StatelessWidget {
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       a.body,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
                       style: context.text.bodyMedium?.copyWith(
                         color: context.colors.muted,
                       ),
@@ -176,20 +214,4 @@ class _PlaceDetailView extends StatelessWidget {
       );
     },
   );
-
-  void _showNextGuards(
-    BuildContext context,
-    PlaceDuty duty,
-    GuardTile Function(DutyGuard, {bool withTime}) tile,
-  ) {
-    final time = context.read<CommunityTime>();
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (_) => AppSheet(
-        title: AppStrings.nextShift,
-        subtitle: time.range(duty.nextShift!.start, duty.nextShift!.end),
-        children: [for (final g in duty.nextGuards) tile(g, withTime: false)],
-      ),
-    );
-  }
 }

@@ -403,6 +403,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Battery'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Autostart'));
       await tester.tap(find.text('Autostart'));
       await tester.pumpAndSettle();
       expect(find.text('Autostart on your phone'), findsOneWidget);

@@ -5,9 +5,11 @@ abstract interface class NativeAlarmApi {
   Future<void> cancelAll();
   Future<void> scheduleAll(List<Map<String, Object>> alarms);
   Future<bool?> canScheduleExactAlarms();
+  Future<bool?> areNotificationsEnabled();
   Future<bool?> isIgnoringBatteryOptimizations();
   Future<void> openBatteryOptimizationSettings();
   Future<void> openExactAlarmSettings();
+  Future<void> openNotificationSettings();
 }
 
 class MethodChannelNativeAlarmApi implements NativeAlarmApi {
@@ -28,6 +30,10 @@ class MethodChannelNativeAlarmApi implements NativeAlarmApi {
       _channel.invokeMethod<bool>('canScheduleExactAlarms');
 
   @override
+  Future<bool?> areNotificationsEnabled() =>
+      _channel.invokeMethod<bool>('areNotificationsEnabled');
+
+  @override
   Future<bool?> isIgnoringBatteryOptimizations() =>
       _channel.invokeMethod<bool>('isIgnoringBatteryOptimizations');
 
@@ -38,4 +44,8 @@ class MethodChannelNativeAlarmApi implements NativeAlarmApi {
   @override
   Future<void> openExactAlarmSettings() =>
       _channel.invokeMethod<void>('openExactAlarmSettings');
+
+  @override
+  Future<void> openNotificationSettings() =>
+      _channel.invokeMethod<void>('openNotificationSettings');
 }

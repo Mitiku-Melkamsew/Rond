@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
+import '../../../../app/router.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_page.dart';
@@ -11,18 +12,18 @@ import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/grouped_card.dart';
 import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/skeleton_card.dart';
-import '../../../../core/widgets/status_icon_circle.dart';
 import '../../../auth/domain/entities/permissions.dart';
 import '../../../auth/presentation/blocs/auth_bloc.dart';
 import '../../../auth/presentation/blocs/auth_state.dart';
 import '../../../auth/presentation/widgets/role_gate.dart';
+import '../../../places/domain/entities/place_admin_item.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
 import '../blocs/manage_dashboard_bloc.dart';
 import '../blocs/manage_dashboard_event.dart';
 import '../blocs/manage_dashboard_state.dart';
 
-/// Clean dashboard for general admins and coordinators. Places appear once each;
-/// tapping a place opens its full management hub (schedule, members, rotation, notices).
+/// Exception-based dashboard for general admins and coordinators:
+/// needs attention first, then places, people, and settings.
 class ManagePage extends StatelessWidget {
   const ManagePage({super.key});
 
@@ -43,6 +44,15 @@ class ManagePage extends StatelessWidget {
             for (final item in s.items)
               if (user.canManagePlace(item.place.id)) item,
           ];
+          final attention = _attentionFor(managed);
+          final guards = managed.fold<int>(
+            0,
+            (sum, item) => sum + item.guardCount,
+          );
+          final gaps = managed.fold<int>(
+            0,
+            (sum, item) => sum + item.uncoveredCount,
+          );
           return AppPage(
             heading: AppStrings.manage,
             headingTrailing: IconButton(
@@ -54,65 +64,27 @@ class ManagePage extends StatelessWidget {
               ),
             ),
             children: [
-              GroupedCard(
-                children: [
-                  AppTile(
-                    leading: const StatusIconCircle(
-                      icon: Icons.nightlight_outlined,
-                      tone: Tone.accent,
-                    ),
-                    title: 'Tonight',
-                    subtitle: "See who's on duty now",
-                    showChevron: true,
-                    onTap: () => context.go('/places'),
+              if (!s.loading && managed.isNotEmpty) ...[
+                Text(
+                  '${managed.length} ${managed.length == 1 ? 'place' : 'places'} · '
+                  '$guards ${guards == 1 ? 'guard' : 'guards'}'
+                  '${gaps > 0 ? ' · $gaps ${gaps == 1 ? 'gap' : 'gaps'}' : ''}',
+                  style: context.text.bodyMedium?.copyWith(
+                    color: context.colors.muted,
                   ),
-                ],
-              ),
-              RoleGate(
-                allowed: (p, u) => p.canManageUsers(u),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                ),
+                GroupedCard(
                   children: [
-                    const SectionLabel('General admin'),
-                    const SizedBox(height: 8),
-                    GroupedCard(
-                      children: [
-                        AppTile(
-                          leading: const StatusIconCircle(
-                            icon: Icons.people_outline,
-                            tone: Tone.accent,
-                          ),
-                          title: 'Users',
-                          subtitle:
-                              'Add guards & coordinators, reset passwords',
-                          showChevron: true,
-                          onTap: () => context.push('/manage/users'),
-                        ),
-                        AppTile(
-                          leading: const StatusIconCircle(
-                            icon: Icons.schedule_outlined,
-                            tone: Tone.accent,
-                          ),
-                          title: 'Community time zone',
-                          subtitle: 'Set shared time zone for shifts & alarms',
-                          showChevron: true,
-                          onTap: () => context.push('/manage/time-zone'),
-                        ),
-                        AppTile(
-                          leading: const StatusIconCircle(
-                            icon: Icons.campaign_outlined,
-                            tone: Tone.accent,
-                          ),
-                          title: 'Post announcement',
-                          subtitle: 'Broadcast notice to all places',
-                          showChevron: true,
-                          onTap: () => context.push('/announcement/edit'),
-                        ),
-                      ],
+                    AppTile(
+                      title: "Tonight's timeline",
+                      subtitle: 'All shifts across places tonight',
+                      showChevron: true,
+                      onTap: () => context.push('/manage/tonight'),
                     ),
                   ],
                 ),
-              ),
+              ],
+              if (attention.isNotEmpty) _NeedsAttentionCard(attention),
               Row(
                 children: [
                   Expanded(child: SectionLabel('Places (${managed.length})')),
@@ -141,43 +113,43 @@ class ManagePage extends StatelessWidget {
                 )
               else
                 GroupedCard(
+                  children: [for (final item in managed) _PlaceHealthRow(item)],
+                ),
+              RoleGate(
+                allowed: (p, u) => p.canManageUsers(u),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final item in managed)
-                      AppTile(
-                        title: item.place.displayName,
-                        subtitle:
-                            '${item.slotCount} ${item.slotCount == 1 ? 'shift' : 'shifts'} · '
-                            '${item.coordinators.isEmpty ? 'No coordinator yet' : 'Run by ${item.coordinators.map((c) => c.displayName).join(', ')}'}',
-                        subtitleTone: item.coordinators.isEmpty
-                            ? Tone.warning
-                            : null,
-                        showChevron: true,
-                        onTap: () =>
-                            context.push('/manage/place/${item.place.id}'),
-                      ),
+                    const SectionLabel('People'),
+                    GroupedCard(
+                      children: [
+                        AppTile(
+                          title: 'Users',
+                          subtitle:
+                              'Add guards & coordinators, reset passwords',
+                          showChevron: true,
+                          onTap: () => context.push('/manage/users'),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
-              const SectionLabel('Settings & alarms'),
+              ),
+              const SectionLabel('Settings'),
               GroupedCard(
                 children: [
-                  AppTile(
-                    leading: const StatusIconCircle(
-                      icon: Icons.account_circle_outlined,
-                      tone: Tone.accent,
+                  RoleGate(
+                    allowed: (p, u) => p.canEditTimeZone(u),
+                    child: AppTile(
+                      title: 'Community time zone',
+                      subtitle: 'Set shared time zone for shifts & alarms',
+                      showChevron: true,
+                      onTap: () => context.push('/manage/time-zone'),
                     ),
-                    title: 'Account',
-                    subtitle: 'Name, phone, and password',
-                    showChevron: true,
-                    onTap: () => context.push('/account'),
                   ),
                   AppTile(
-                    leading: const StatusIconCircle(
-                      icon: Icons.alarm_outlined,
-                      tone: Tone.accent,
-                    ),
-                    title: 'Alarms checklist',
-                    subtitle:
-                        'Ensure alarms ring reliably after app is cleared',
+                    title: 'Alarm guide',
+                    subtitle: 'Make sure alarms ring reliably',
                     showChevron: true,
                     onTap: () => context.push('/alarm-guide'),
                   ),
@@ -189,4 +161,148 @@ class ManagePage extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PlaceHealthRow extends StatelessWidget {
+  const _PlaceHealthRow(this.item);
+  final PlaceAdminItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final gaps = item.uncoveredCount;
+    final notMade = item.slotCount > 0 && !item.generatedAny;
+    final noCoordinator = item.coordinators.isEmpty;
+    return AppTile(
+      title: item.place.displayName,
+      subtitle:
+          '${item.guardCount} ${item.guardCount == 1 ? 'guard' : 'guards'} · '
+          '${noCoordinator ? 'No coordinator' : 'Run by ${item.coordinators.map((c) => c.displayName).join(', ')}'}',
+      subtitleTone: noCoordinator ? Tone.warning : null,
+      badge: gaps > 0
+          ? '$gaps ${gaps == 1 ? 'gap' : 'gaps'}'
+          : notMade
+          ? 'Not made'
+          : null,
+      badgeTone: gaps > 0 || notMade ? Tone.warning : Tone.neutral,
+      showChevron: true,
+      onTap: () => context.push('/manage/place/${item.place.id}'),
+    );
+  }
+}
+
+class _NeedsAttentionCard extends StatefulWidget {
+  const _NeedsAttentionCard(this.attention);
+  final List<_Attention> attention;
+
+  @override
+  State<_NeedsAttentionCard> createState() => _NeedsAttentionCardState();
+}
+
+class _NeedsAttentionCardState extends State<_NeedsAttentionCard> {
+  bool _showAll = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = _showAll
+        ? widget.attention
+        : widget.attention.take(5).toList();
+    final hasMore = widget.attention.length > 5;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: SectionLabel(
+                'Needs attention (${widget.attention.length})',
+              ),
+            ),
+            if (hasMore)
+              TextButton(
+                onPressed: () => setState(() => _showAll = !_showAll),
+                child: Text(
+                  _showAll
+                      ? 'Show fewer'
+                      : 'Show all (${widget.attention.length})',
+                ),
+              ),
+          ],
+        ),
+        GroupedCard(
+          children: [
+            for (final a in visible)
+              AppTile(
+                title: a.item.place.displayName,
+                subtitle: a.message,
+                subtitleTone: a.tone,
+                trailing: TextButton(
+                  onPressed: () => context.push(a.route),
+                  child: Text(a.action),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _Attention {
+  const _Attention(this.item, this.message, this.action, this.route, this.tone);
+  final PlaceAdminItem item;
+  final String message;
+  final String action;
+  final String route;
+  final Tone tone;
+}
+
+List<_Attention> _attentionFor(List<PlaceAdminItem> items) {
+  final out = <_Attention>[];
+  for (final item in items) {
+    final id = item.place.id;
+    if (item.uncoveredCount > 0) {
+      final n = item.uncoveredCount;
+      out.add(
+        _Attention(
+          item,
+          '$n ${n == 1 ? 'time' : 'times'} with no guard in the next 30 nights',
+          'Fix',
+          placeScheduleRoute(id, item.firstGapNight),
+          Tone.warning,
+        ),
+      );
+    } else if (item.slotCount == 0) {
+      out.add(
+        _Attention(
+          item,
+          'No rotation yet',
+          'Set up',
+          '/manage/place/$id/rotation',
+          Tone.accent,
+        ),
+      );
+    } else if (!item.generatedAny) {
+      out.add(
+        _Attention(
+          item,
+          'Next 30 nights not created',
+          'Create',
+          '/manage/place/$id/rotation/preview',
+          Tone.accent,
+        ),
+      );
+    }
+    if (item.coordinators.isEmpty) {
+      out.add(
+        _Attention(
+          item,
+          'No coordinator assigned',
+          'Assign',
+          '/manage/place/$id/members',
+          Tone.warning,
+        ),
+      );
+    }
+  }
+  return out;
 }

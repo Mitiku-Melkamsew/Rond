@@ -8,8 +8,7 @@ class Permissions {
   bool _manages(CurrentUser u, String placeId) =>
       u.isGeneralAdmin || u.coordinatorPlaceIds.contains(placeId);
 
-  String landingRoute(CurrentUser u) =>
-      u.isGeneralAdmin ? '/manage' : '/places';
+  String landingRoute(CurrentUser u) => '/places';
 
   bool canSeeManageTab(CurrentUser u) => u.canManageAnything;
 

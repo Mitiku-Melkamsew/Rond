@@ -10,25 +10,35 @@ class MyShiftsState extends Equatable {
     this.shifts = const [],
     this.settings,
     this.overrides = const [],
+    this.alarmSetupIncomplete = false,
   });
 
   final bool loading;
   final List<MyShift> shifts;
   final AlarmSettingsData? settings;
   final List<OfflineAlarmOverride> overrides;
+  final bool alarmSetupIncomplete;
 
   MyShiftsState copyWith({
     bool? loading,
     List<MyShift>? shifts,
     AlarmSettingsData? settings,
     List<OfflineAlarmOverride>? overrides,
+    bool? alarmSetupIncomplete,
   }) => MyShiftsState(
     loading: loading ?? this.loading,
     shifts: shifts ?? this.shifts,
     settings: settings ?? this.settings,
     overrides: overrides ?? this.overrides,
+    alarmSetupIncomplete: alarmSetupIncomplete ?? this.alarmSetupIncomplete,
   );
 
   @override
-  List<Object?> get props => [loading, shifts, settings, overrides];
+  List<Object?> get props => [
+    loading,
+    shifts,
+    settings,
+    overrides,
+    alarmSetupIncomplete,
+  ];
 }

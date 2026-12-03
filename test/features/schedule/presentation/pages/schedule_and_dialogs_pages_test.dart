@@ -378,6 +378,8 @@ void main() {
         () => rb.add(const RotationSetupSlotsReordered(['sl1', 'sl0'])),
       ).called(2);
 
+      await tester.tap(find.text("2. Tonight's lineup"));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.byType(InputChip), 200);
       await tester.tap(find.byType(InputChip).first);
       verify(

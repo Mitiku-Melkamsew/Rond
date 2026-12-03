@@ -17,7 +17,9 @@ import '../blocs/announcement_form_bloc.dart';
 import '../blocs/announcement_form_event.dart';
 import '../blocs/announcement_form_state.dart';
 
-/// ANN-1, ANN-2: post to one place, or to all places (general admin only). Also edits [existing].
+/// ANN-1, ANN-2: post to one place, or to all places (general admin only).
+/// Also edits [existing]. Reached from News with [placeId] null for the
+/// scope selector, or from a place with [placeId] set.
 class NewAnnouncementPage extends StatelessWidget {
   const NewAnnouncementPage({super.key, this.placeId, this.existing});
   final String? placeId;
@@ -25,15 +27,26 @@ class NewAnnouncementPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) =>
-        sl<AnnouncementFormBloc>()
-          ..add(AnnouncementFormStarted(placeId: placeId, existing: existing)),
-    child: _Form(existing: existing),
+    create: (ctx) {
+      final auth = ctx.read<AuthBloc>().state;
+      final canPostAll =
+          auth is Authenticated &&
+          sl<Permissions>().canPostAnnouncement(auth.user, null);
+      return sl<AnnouncementFormBloc>()..add(
+        AnnouncementFormStarted(
+          placeId: placeId,
+          existing: existing,
+          canPostAll: canPostAll,
+        ),
+      );
+    },
+    child: _Form(placeId: placeId, existing: existing),
   );
 }
 
 class _Form extends StatefulWidget {
-  const _Form({required this.existing});
+  const _Form({required this.placeId, required this.existing});
+  final String? placeId;
   final Announcement? existing;
 
   @override
@@ -61,7 +74,7 @@ class _FormState extends State<_Form> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthBloc>().state;
-    final canTargetAll =
+    final canPostAll =
         auth is Authenticated &&
         sl<Permissions>().canPostAnnouncement(auth.user, null);
 
@@ -87,33 +100,11 @@ class _FormState extends State<_Form> {
           children: [
             const OfflineBanner(),
             if (s.error != null) InfoBanner(s.error!, tone: Tone.danger),
-            if (!s.editing && s.placeId != null && canTargetAll)
-              SegmentedButton<bool>(
-                segments: [
-                  ButtonSegment(
-                    value: false,
-                    label: Text(s.placeName ?? 'This place'),
-                  ),
-                  const ButtonSegment(value: true, label: Text('All places')),
-                ],
-                selected: {s.allPlaces},
-                onSelectionChanged: (v) => context
-                    .read<AnnouncementFormBloc>()
-                    .add(AnnouncementTargetChanged(v.first)),
-              )
-            else
-              Text(
-                s.editing
-                    ? (s.existing!.placeId == null
-                          ? 'Sent to all places'
-                          : 'Sent to ${s.placeName ?? 'this place'}')
-                    : (s.placeId == null
-                          ? 'Sending to all places'
-                          : 'Sending to ${s.placeName ?? 'this place'}'),
-                style: context.text.bodyMedium?.copyWith(
-                  color: context.colors.muted,
-                ),
-              ),
+            _Destination(
+              state: s,
+              placeId: widget.placeId,
+              canPostAll: canPostAll,
+            ),
             AppTextField(label: 'Title', controller: _title),
             AppTextField(
               label: 'Message',
@@ -124,6 +115,83 @@ class _FormState extends State<_Form> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Editing keeps its original target. Place-scoped compose keeps the two-way
+/// segmented control. News compose gets a scope selector (ANN-1, ANN-2).
+class _Destination extends StatelessWidget {
+  const _Destination({
+    required this.state,
+    required this.placeId,
+    required this.canPostAll,
+  });
+
+  final AnnouncementFormState state;
+  final String? placeId;
+  final bool canPostAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = state;
+    if (s.editing) {
+      return Text(
+        s.existing!.placeId == null
+            ? 'Sent to all places'
+            : 'Sent to ${s.placeName ?? 'this place'}',
+        style: context.text.bodyMedium?.copyWith(color: context.colors.muted),
+      );
+    }
+    if (placeId != null) {
+      if (!canPostAll) {
+        return Text(
+          'Sending to ${s.placeName ?? 'this place'}',
+          style: context.text.bodyMedium?.copyWith(color: context.colors.muted),
+        );
+      }
+      return SegmentedButton<bool>(
+        segments: [
+          ButtonSegment(value: false, label: Text(s.placeName ?? 'This place')),
+          const ButtonSegment(value: true, label: Text('All places')),
+        ],
+        selected: {s.allPlaces},
+        onSelectionChanged: (v) => context.read<AnnouncementFormBloc>().add(
+          AnnouncementTargetChanged(v.first),
+        ),
+      );
+    }
+
+    final choices = <DropdownMenuItem<String>>[
+      if (canPostAll)
+        const DropdownMenuItem(value: '', child: Text('All places')),
+      for (final p in s.places)
+        DropdownMenuItem(value: p.id, child: Text(p.displayName)),
+    ];
+    if (choices.isEmpty) {
+      return Text(
+        'You do not manage a place yet.',
+        style: context.text.bodyMedium?.copyWith(color: context.colors.muted),
+      );
+    }
+    final selected = s.allPlaces ? '' : s.placeId;
+    final hasSelected =
+        selected != null && choices.any((c) => c.value == selected);
+    return InputDecorator(
+      decoration: const InputDecoration(labelText: 'Send to'),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          isExpanded: true,
+          value: hasSelected ? selected : null,
+          items: choices,
+          onChanged: (v) {
+            if (v == null) return;
+            context.read<AnnouncementFormBloc>().add(
+              AnnouncementDestinationChanged(v.isEmpty ? null : v),
+            );
+          },
+        ),
+      ),
     );
   }
 }

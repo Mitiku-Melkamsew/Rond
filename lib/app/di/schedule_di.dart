@@ -19,11 +19,13 @@ import '../../features/schedule/domain/usecases/save_shift.dart';
 import '../../features/schedule/domain/usecases/watch_edit_shift_data.dart';
 import '../../features/schedule/domain/usecases/watch_night_editor_data.dart';
 import '../../features/schedule/domain/usecases/watch_schedule_data.dart';
+import '../../features/schedule/domain/usecases/watch_tonight_timeline.dart';
 import '../../features/schedule/presentation/blocs/edit_shift_bloc.dart';
 import '../../features/schedule/presentation/blocs/night_editor_bloc.dart';
 import '../../features/schedule/presentation/blocs/rotation_preview_bloc.dart';
 import '../../features/schedule/presentation/blocs/rotation_setup_bloc.dart';
 import '../../features/schedule/presentation/blocs/schedule_bloc.dart';
+import '../../features/schedule/presentation/blocs/tonight_timeline_bloc.dart';
 
 void registerScheduleDependencies(GetIt sl) {
   sl
@@ -50,6 +52,9 @@ void registerScheduleDependencies(GetIt sl) {
     )
     ..registerLazySingleton<WatchScheduleData>(
       () => WatchScheduleData(sl(), sl(), sl()),
+    )
+    ..registerLazySingleton<WatchTonightTimeline>(
+      () => WatchTonightTimeline(sl(), sl(), sl(), sl(), sl()),
     )
     ..registerLazySingleton<WatchNightEditorData>(
       () => WatchNightEditorData(sl(), sl(), sl()),
@@ -100,5 +105,6 @@ void registerScheduleDependencies(GetIt sl) {
     )
     ..registerFactory<RotationPreviewBloc>(
       () => RotationPreviewBloc(sl(), sl(), sl(), sl(), sl(), sl()),
-    );
+    )
+    ..registerFactory<TonightTimelineBloc>(() => TonightTimelineBloc(sl()));
 }

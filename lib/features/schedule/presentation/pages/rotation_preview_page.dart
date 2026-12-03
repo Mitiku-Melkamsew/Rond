@@ -95,8 +95,8 @@ class _View extends StatelessWidget {
                       : const Text('Apply'),
                 ),
               ),
-              const SizedBox(height: 8),
-              OutlinedButton(
+              const SizedBox(height: 4),
+              TextButton(
                 onPressed: () => context.pop(),
                 child: const Text('Back'),
               ),

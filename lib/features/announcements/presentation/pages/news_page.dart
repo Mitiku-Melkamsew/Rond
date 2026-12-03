@@ -15,13 +15,16 @@ import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/gap.dart';
 import '../../../../core/widgets/skeleton_card.dart';
 import '../../../../core/widgets/status_chip.dart';
+import '../../../auth/presentation/blocs/auth_bloc.dart';
+import '../../../auth/presentation/blocs/auth_state.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
 import '../../domain/entities/feed_item.dart';
 import '../blocs/news_bloc.dart';
 import '../blocs/news_event.dart';
 import '../blocs/news_state.dart';
 
-/// ANN-3: announcements for all places and my places. Managers can edit or delete (ANN-1, ANN-2).
+/// ANN-3: announcements for all places and my places. Managers can compose,
+/// edit or delete (ANN-1, ANN-2).
 class NewsPage extends StatelessWidget {
   const NewsPage({super.key});
 
@@ -36,101 +39,71 @@ class _NewsView extends StatelessWidget {
   const _NewsView();
 
   @override
-  Widget build(BuildContext context) => BlocConsumer<NewsBloc, NewsState>(
-    listener: (context, s) {
-      if (s.error != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(s.error!),
-            backgroundColor: context.colors.danger,
-          ),
-        );
-        context.read<NewsBloc>().add(const NewsFeedbackCleared());
-      }
-    },
-    builder: (context, s) {
-      if (s.loading) {
-        return const AppPage(
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthBloc>().state;
+    final canCompose = auth is Authenticated && auth.user.canManageAnything;
+    return BlocConsumer<NewsBloc, NewsState>(
+      listener: (context, s) {
+        if (s.error != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(s.error!),
+              backgroundColor: context.colors.danger,
+            ),
+          );
+          context.read<NewsBloc>().add(const NewsFeedbackCleared());
+        }
+      },
+      builder: (context, s) {
+        if (s.loading) {
+          return const AppPage(
+            heading: AppStrings.news,
+            children: [SkeletonList()],
+          );
+        }
+        final time = context.read<CommunityTime>();
+        return AppPage(
           heading: AppStrings.news,
-          children: [SkeletonList()],
-        );
-      }
-      final time = context.read<CommunityTime>();
-      return AppPage(
-        heading: AppStrings.news,
-        headingTrailing: IconButton(
-          tooltip: 'Account',
-          onPressed: () => context.push('/account'),
-          icon: Icon(
-            Icons.account_circle_outlined,
-            color: context.colors.muted,
+          headingTrailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (canCompose)
+                IconButton(
+                  tooltip: 'New announcement',
+                  onPressed: () => context.push('/announcement/new'),
+                  icon: Icon(Icons.add, color: context.colors.muted),
+                ),
+              IconButton(
+                tooltip: 'Account',
+                onPressed: () => context.push('/account'),
+                icon: Icon(
+                  Icons.account_circle_outlined,
+                  color: context.colors.muted,
+                ),
+              ),
+            ],
           ),
-        ),
-        children: [
-          if (s.items.isEmpty)
-            const SizedBox(
-              height: 320,
-              child: EmptyState(
-                icon: Icons.notifications_outlined,
-                title: 'No announcements',
-                message: 'Notices from your coordinator appear here.',
+          children: [
+            if (s.items.isEmpty)
+              const SizedBox(
+                height: 320,
+                child: EmptyState(
+                  icon: Icons.notifications_outlined,
+                  title: 'No announcements',
+                  message: 'Notices from your coordinator appear here.',
+                ),
               ),
-            ),
-          for (final item in s.items)
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          item.announcement.title,
-                          style: context.text.titleMedium,
-                        ),
-                      ),
-                      StatusChip(
-                        item.placeName == null
-                            ? 'All places'
-                            : NameCasing.titleCase(item.placeName!),
-                        tone: item.placeName == null
-                            ? Tone.accent
-                            : Tone.success,
-                      ),
-                      if (item.canManage)
-                        PopupMenuButton<String>(
-                          onSelected: (v) => _menu(context, v, item),
-                          itemBuilder: (_) => const [
-                            PopupMenuItem(value: 'edit', child: Text('Edit')),
-                            PopupMenuItem(
-                              value: 'delete',
-                              child: Text('Delete'),
-                            ),
-                          ],
-                        ),
-                    ],
-                  ),
-                  Gap.xs,
-                  Text(
-                    item.announcement.body,
-                    style: context.text.bodyMedium?.copyWith(
-                      color: context.colors.muted,
-                    ),
-                  ),
-                  Gap.sm,
-                  Text(
-                    '${time.day(item.announcement.createdAt)}, ${time.clock(item.announcement.createdAt)}',
-                    style: context.text.bodySmall?.copyWith(
-                      color: context.colors.muted,
-                    ),
-                  ),
-                ],
+            for (final item in s.items)
+              _AnnouncementCard(
+                item: item,
+                time: time,
+                onMenu: (action) => _menu(context, action, item),
               ),
-            ),
-        ],
-      );
-    },
-  );
+          ],
+        );
+      },
+    );
+  }
 
   Future<void> _menu(BuildContext context, String action, FeedItem item) async {
     if (!ensureOnline(context)) return;
@@ -148,5 +121,88 @@ class _NewsView extends StatelessWidget {
     if (ok && context.mounted) {
       context.read<NewsBloc>().add(NewsDeleteRequested(item.announcement.id));
     }
+  }
+}
+
+class _AnnouncementCard extends StatefulWidget {
+  const _AnnouncementCard({
+    required this.item,
+    required this.time,
+    required this.onMenu,
+  });
+
+  final FeedItem item;
+  final CommunityTime time;
+  final ValueChanged<String> onMenu;
+
+  @override
+  State<_AnnouncementCard> createState() => _AnnouncementCardState();
+}
+
+class _AnnouncementCardState extends State<_AnnouncementCard> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final body = item.announcement.body;
+    final canExpand = body.length > 160 || body.contains('\n');
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  item.announcement.title,
+                  style: context.text.titleMedium,
+                ),
+              ),
+              StatusChip(
+                item.placeName == null
+                    ? 'All places'
+                    : NameCasing.titleCase(item.placeName!),
+                tone: item.placeName == null ? Tone.accent : Tone.success,
+              ),
+              if (item.canManage)
+                PopupMenuButton<String>(
+                  onSelected: widget.onMenu,
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'edit', child: Text('Edit')),
+                    PopupMenuItem(value: 'delete', child: Text('Delete')),
+                  ],
+                ),
+            ],
+          ),
+          Gap.xs,
+          Text(
+            body,
+            maxLines: _expanded ? null : 3,
+            overflow: _expanded ? null : TextOverflow.ellipsis,
+            style: context.text.bodyMedium?.copyWith(
+              color: context.colors.muted,
+            ),
+          ),
+          if (canExpand)
+            TextButton(
+              onPressed: () => setState(() => _expanded = !_expanded),
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, 32),
+                alignment: Alignment.centerLeft,
+              ),
+              child: Text(_expanded ? 'Show less' : 'Read more'),
+            ),
+          Gap.xs,
+          Text(
+            '${widget.time.day(item.announcement.createdAt)}, ${widget.time.clock(item.announcement.createdAt)}',
+            style: context.text.bodySmall?.copyWith(
+              color: context.colors.muted,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

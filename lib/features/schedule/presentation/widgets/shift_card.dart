@@ -32,6 +32,7 @@ class TimeRailStamp extends StatelessWidget {
             style: context.text.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
               height: 1.1,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
           Text(
@@ -145,6 +146,10 @@ class ShiftCard extends StatelessWidget {
                     ),
                     if (!g.isActive)
                       const StatusChip('Unavailable', tone: Tone.neutral),
+                    if (!g.isActive &&
+                        i == 0 &&
+                        view.shift.source == ShiftSource.manual)
+                      const SizedBox(width: AppSpacing.xs),
                     if (i == 0 && view.shift.source == ShiftSource.manual)
                       const StatusChip('Edited', tone: Tone.accent),
                   ],

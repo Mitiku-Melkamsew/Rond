@@ -83,13 +83,20 @@ class WatchGuardHome {
       DateTime shiftNight(Shift s) => _nights.nightOf(s.start);
       final targetNight = _nights.activeOrUpcomingNight(now, slots);
 
-      final todayMatch =
-          upcoming.where((m) => !m.shift.start.isAfter(now)).firstOrNull ??
-          upcoming.where((m) => shiftNight(m.shift) == targetNight).firstOrNull;
+      final onDutyNow = upcoming
+          .where((m) => !m.shift.start.isAfter(now))
+          .firstOrNull;
+      final tonight = upcoming
+          .where((m) => shiftNight(m.shift) == targetNight)
+          .firstOrNull;
+      // DUT-1: the hero always answers "when do I work next?" — on duty now,
+      // otherwise tonight, otherwise the next upcoming watch.
+      final todayMatch = onDutyNow ?? tonight ?? upcoming.firstOrNull;
 
-      final todayShiftNight = todayMatch == null
-          ? null
-          : shiftNight(todayMatch.shift);
+      final isToday =
+          todayMatch != null &&
+          (onDutyNow != null || shiftNight(todayMatch.shift) == targetNight);
+      final todayShiftNight = isToday ? shiftNight(todayMatch.shift) : null;
 
       final otherGroups = <OtherPlaceShiftGroup>[];
       if (todayMatch != null && todayShiftNight != null) {
@@ -125,6 +132,7 @@ class WatchGuardHome {
         todayCompanions: todayMatch?.companions ?? const [],
         otherPlacesSameShiftToday: otherGroups,
         upcomingShifts: upcoming,
+        alarmsEnabled: settings.enabled,
       );
     },
   );

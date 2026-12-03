@@ -270,7 +270,7 @@ void main() {
         'p1',
         const <String, int>{},
       ]);
-      expect(const ScheduleStarted('p1').props, ['p1']);
+      expect(const ScheduleStarted('p1').props, ['p1', null]);
       expect(const ScheduleDaysMoved(1).props, [1]);
       expect(ScheduleNightSelected(DateTime.utc(2026, 11, 26)).props, [
         DateTime.utc(2026, 11, 26),

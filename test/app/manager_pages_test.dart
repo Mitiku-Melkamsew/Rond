@@ -429,18 +429,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Market'), findsOneWidget);
     expect(find.text('Rotation setup'), findsNothing);
-    expect(find.text('General admin'), findsAtLeastNWidgets(1));
+    expect(find.text('People'), findsOneWidget);
     expect(find.text('Add place'), findsOneWidget);
     expect(find.byType(FloatingActionButton), findsNothing);
 
     await tester.pumpWidget(wrap(const ManagePlacePage(placeId: 'p1')));
     await tester.pumpAndSettle();
     expect(find.text('Market'), findsOneWidget);
-    expect(find.text('Schedule & shifts'), findsOneWidget);
+    expect(find.text('Schedule'), findsOneWidget);
     expect(find.text('Members & guards'), findsOneWidget);
-    expect(find.text('Rotation'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Post announcement'), 200);
-    expect(find.text('Post announcement'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Create next 30 nights'), 200);
+    expect(find.text('Create next 30 nights'), findsOneWidget);
 
     await pumpPushed(tester, const AdminUsersPage());
     expect(find.text('Daniel Tesfaye'), findsOneWidget);
@@ -771,6 +770,8 @@ void main() {
         ),
       ).called(1);
 
+      await tester.tap(find.text("2. Tonight's lineup"));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('2. Day 1 shifts'), 200);
       expect(find.text('2. Day 1 shifts'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Assign'), 200);
@@ -854,7 +855,7 @@ void main() {
     },
   );
 
-  testWidgets('GA defaults to /manage on startup', (tester) async {
+  testWidgets('GA defaults to /places (Tonight) on startup', (tester) async {
     final watchPlaceAdmin = _MockWatchPlaceAdminItems();
     final watchDuties = _MockWatchPlaceDuties();
     final watchGuardHome = _MockWatchGuardHome();
@@ -903,8 +904,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(ManagePage), findsOneWidget);
-    expect(find.byType(PlacesPage), findsNothing);
+    expect(find.byType(PlacesPage), findsOneWidget);
+    expect(find.byType(ManagePage), findsNothing);
     router.dispose();
   });
 }

@@ -98,6 +98,19 @@ class _ShiftDetailView extends StatelessWidget {
       final lead = alarm?.leadMinutes ?? 10;
       final globalOn = alarm?.enabled ?? true;
 
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final heroColor = isDark
+          ? AppPalette.darkPrimarySoft
+          : context.scheme.primary;
+      final heroPillColor = isDark
+          ? context.colors.accent.withAlpha(56)
+          : AppPalette.primaryOnDark;
+      final relLabel = time.relativeShiftLabel(
+        now,
+        match.shift.start,
+        match.shift.end,
+      );
+
       return AppPage(
         title: match.placeName,
         actions: const [
@@ -106,14 +119,17 @@ class _ShiftDetailView extends StatelessWidget {
         ],
         children: [
           AppCard(
-            color: context.scheme.primary,
+            color: heroColor,
+            borderColor: isDark ? context.colors.accent.withAlpha(140) : null,
             borderRadius: AppRadius.xl,
             padding: const EdgeInsets.all(AppSpacing.xl),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  time.day(match.shift.start),
+                  relLabel == null
+                      ? 'Your shift · ${time.day(match.shift.start)}'
+                      : '$relLabel · ${time.day(match.shift.start)}',
                   style: context.text.titleMedium?.copyWith(
                     color: Colors.white.withAlpha(230),
                     fontWeight: FontWeight.w500,
@@ -126,6 +142,7 @@ class _ShiftDetailView extends StatelessWidget {
                     fontSize: AppFont.display,
                     color: Colors.white,
                     height: 1.15,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
                 Gap.sm,
@@ -139,7 +156,7 @@ class _ShiftDetailView extends StatelessWidget {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: AppPalette.primaryOnDark,
+                        color: heroPillColor,
                         borderRadius: BorderRadius.circular(AppRadius.pill),
                       ),
                       child: Text(
@@ -147,6 +164,7 @@ class _ShiftDetailView extends StatelessWidget {
                         style: context.text.bodySmall?.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.w600,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ),
@@ -186,7 +204,7 @@ class _ShiftDetailView extends StatelessWidget {
                     ? 'Alarms paused on this phone'
                     : (match.alarmOn ? 'Alarm on' : 'Alarm off'),
                 subtitle: !globalOn
-                    ? 'Turn on alarms in My shifts to ring before watch'
+                    ? 'Turn on alarms in Account to ring before watch'
                     : (match.alarmOn
                           ? 'Rings $lead min before shift'
                           : 'Muted for this shift'),
@@ -197,16 +215,23 @@ class _ShiftDetailView extends StatelessWidget {
                   ),
                 ),
               ),
-              AppTile(
-                leading: const StatusIconCircle(
-                  icon: Icons.notifications_active_outlined,
-                  tone: Tone.accent,
+              if (state.alarmSetupIncomplete)
+                AppTile(
+                  leading: const StatusIconCircle(
+                    icon: Icons.warning_amber_rounded,
+                    tone: Tone.warning,
+                  ),
+                  title: 'Finish alarm setup',
+                  subtitle: 'Allow permissions so Rond rings on time',
+                  showChevron: true,
+                  onTap: () async {
+                    final bloc = context.read<MyShiftsBloc>();
+                    await context.push('/alarm-guide');
+                    if (context.mounted) {
+                      bloc.add(const MyShiftsAlarmReadinessChecked());
+                    }
+                  },
                 ),
-                title: 'Alarms checklist',
-                subtitle: 'Keep alarms ringing after clearing the app',
-                showChevron: true,
-                onTap: () => context.push('/alarm-guide'),
-              ),
             ],
           ),
           const SectionLabel('With you'),

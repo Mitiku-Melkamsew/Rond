@@ -44,6 +44,9 @@ class MainActivity : FlutterActivity() {
                     "canScheduleExactAlarms" -> {
                         result.success(RondAlarmManager.canScheduleExactAlarms(applicationContext))
                     }
+                    "areNotificationsEnabled" -> {
+                        result.success(RondAlarmManager.areNotificationsEnabled(applicationContext))
+                    }
                     "isIgnoringBatteryOptimizations" -> {
                         result.success(
                             RondAlarmManager.isIgnoringBatteryOptimizations(applicationContext),
@@ -55,6 +58,10 @@ class MainActivity : FlutterActivity() {
                     }
                     "openExactAlarmSettings" -> {
                         RondAlarmManager.openExactAlarmSettings(this)
+                        result.success(null)
+                    }
+                    "openNotificationSettings" -> {
+                        RondAlarmManager.openNotificationSettings(this)
                         result.success(null)
                     }
                     else -> result.notImplemented()

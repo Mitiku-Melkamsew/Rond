@@ -158,7 +158,7 @@ void main() {
   );
 
   testWidgets(
-    'DUT-2, CAL-2 PlaceDetailPage renders no guard on duty, Call next shift sheet, and announcements',
+    'DUT-2, CAL-2 PlaceDetailPage renders no guard on duty, inline next-shift Call buttons, and latest announcements',
     (tester) async {
       const nextGuard = AppUser(
         id: 'u2',
@@ -191,6 +191,20 @@ void main() {
             body: 'Bring raincoats',
             createdAt: DateTime.utc(2026, 11, 25),
           ),
+          Announcement(
+            id: 'a2',
+            placeId: 'p1',
+            title: 'Flashlights',
+            body: 'Check batteries',
+            createdAt: DateTime.utc(2026, 11, 24),
+          ),
+          Announcement(
+            id: 'a3',
+            placeId: 'p1',
+            title: 'Older notice',
+            body: 'Should stay in News',
+            createdAt: DateTime.utc(2026, 11, 23),
+          ),
         ],
       );
 
@@ -200,12 +214,12 @@ void main() {
 
       expect(find.text(AppStrings.noGuardOnDuty), findsOneWidget);
       expect(find.text('Mulu A.'), findsOneWidget);
+      expect(find.byTooltip('Call Mulu A.'), findsOneWidget);
+      expect(find.text(AppStrings.callNextShift), findsNothing);
       expect(find.text('Rain gear'), findsOneWidget);
-      expect(find.text(AppStrings.callNextShift), findsOneWidget);
-
-      await tester.tap(find.text(AppStrings.callNextShift));
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('Call Mulu A.'), findsNWidgets(2));
+      expect(find.text('Flashlights'), findsOneWidget);
+      expect(find.text('Older notice'), findsNothing);
+      expect(find.text('See all in News'), findsOneWidget);
     },
   );
 
@@ -286,7 +300,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Off duty'), findsOneWidget);
-      await tester.tap(find.text('Manage'));
+      expect(find.text('Manage this place'), findsOneWidget);
+      await tester.tap(find.text('Manage place'));
       await tester.pumpAndSettle();
       expect(find.text('Place hub'), findsOneWidget);
       router.dispose();
@@ -375,6 +390,68 @@ void main() {
       expect(find.text('Unavailable'), findsOneWidget);
       expect(find.text('Other places'), findsOneWidget);
       expect(find.text('Frew Tadesse'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'DUT-1 PlacesPage keeps own place in All places right now when next shift is in the future',
+    (tester) async {
+      final futureStart = DateTime.now().toUtc().add(const Duration(days: 2));
+      final futureEnd = futureStart.add(const Duration(hours: 2));
+      final futureShift = Shift(
+        id: 'sh-future',
+        placeId: 'p1',
+        start: futureStart,
+        end: futureEnd,
+        source: ShiftSource.generated,
+        guardIds: const ['u1'],
+      );
+      const onDutyGuard = AppUser(
+        id: 'u3',
+        firstName: 'abebe',
+        lastName: 'bikila',
+        name: 'abebe bikila',
+        phone: '0911000009',
+        isGeneralAdmin: false,
+        hasSmartphone: true,
+        isActive: true,
+      );
+      final liveShift = Shift(
+        id: 'sh-now',
+        placeId: 'p1',
+        start: DateTime.now().toUtc().subtract(const Duration(hours: 1)),
+        end: DateTime.now().toUtc().add(const Duration(hours: 1)),
+        source: ShiftSource.generated,
+        guardIds: const ['u3'],
+      );
+
+      when(() => watchGuardHome()).thenAnswer(
+        (_) => Stream.value(
+          GuardHomeData(
+            todayShift: MyShift(futureShift, 'North Gate', true),
+            todayCompanions: const [],
+            otherPlacesSameShiftToday: const [],
+            upcomingShifts: [MyShift(futureShift, 'North Gate', true)],
+          ),
+        ),
+      );
+      when(() => watchDuties()).thenAnswer(
+        (_) => Stream.value([
+          PlaceDuty(
+            place: const Place(id: 'p1', name: 'north gate'),
+            onDuty: [DutyGuard(user: onDutyGuard, shift: liveShift)],
+            nextShift: null,
+            nextGuards: const [],
+          ),
+        ]),
+      );
+
+      await tester.pumpWidget(wrap(const PlacesPage()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('All places right now'), findsOneWidget);
+      expect(find.text('Abebe Bikila'), findsOneWidget);
+      expect(find.text('North Gate · on duty now'), findsOneWidget);
     },
   );
 }

@@ -221,7 +221,7 @@ void main() {
             userId: 'u2',
             isCoordinator: true,
             isGuard: true,
-            fixedSlotId: 's0',
+            rotationOrder: 1,
           ),
           uFixedDormant,
           slot,
@@ -232,7 +232,7 @@ void main() {
         () => wm('p1'),
       ).thenAnswer((_) => Stream.value(const MembersData(items, [slot])));
       when(
-        () => move(placeId: 'p1', membershipId: 'm1', delta: -1),
+        () => move(placeId: 'p1', membershipId: 'm1', delta: 1),
       ).thenAnswer((_) async => const Err<void>(OfflineFailure()));
       when(() => upd(any())).thenAnswer((_) async => const Ok<void>(null));
       when(() => count('u1', placeId: 'p1')).thenAnswer((_) async => 2);
@@ -247,10 +247,8 @@ void main() {
       expect(find.text('Unavailable'), findsOneWidget);
       expect(find.text('Coordinator'), findsOneWidget);
 
-      // Move up (shows error snackbar)
-      await tester.tap(find.byType(PopupMenuButton<String>).first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Move up'));
+      // Move down via the visible reorder control (shows error snackbar)
+      await tester.tap(find.byTooltip('Move Adane Kebede down'));
       await tester.pumpAndSettle();
       expect(find.byType(SnackBar), findsOneWidget);
       ScaffoldMessenger.of(

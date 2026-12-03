@@ -33,9 +33,28 @@ class RotationSetupPage extends StatelessWidget {
   );
 }
 
-class _RotationSetupView extends StatelessWidget {
+class _RotationSetupView extends StatefulWidget {
   const _RotationSetupView({required this.placeId});
   final String placeId;
+
+  @override
+  State<_RotationSetupView> createState() => _RotationSetupViewState();
+}
+
+class _RotationSetupViewState extends State<_RotationSetupView> {
+  int _step = 0;
+
+  String get placeId => widget.placeId;
+
+  String? _disabledReason(RotationSetupState s, bool online) {
+    if (!online) return 'Connect to preview and create nights';
+    if (s.slots.isEmpty) return 'Add at least one shift to continue';
+    if (s.activeGuards.isEmpty) {
+      return 'Add at least one guard in Members to continue';
+    }
+    if (!s.lineupComplete) return 'Assign every shift to continue';
+    return null;
+  }
 
   Future<void> _editSlot(BuildContext context, [Slot? existing]) async {
     if (!ensureOnline(context)) return;
@@ -164,238 +183,274 @@ class _RotationSetupView extends StatelessWidget {
       return AppPage(
         title: '${place.displayName} schedule',
         bottom: OnlineBuilder(
-          builder: (_, online) => FilledButton(
-            onPressed:
-                slots.isEmpty ||
-                    activeGuards.isEmpty ||
-                    !s.lineupComplete ||
-                    !online ||
-                    s.saving
-                ? null
-                : () => bloc.add(const RotationSetupGenerateRequested()),
-            child: const Text('Preview & generate'),
-          ),
+          builder: (_, online) {
+            final disabledReason = _disabledReason(s, online);
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (disabledReason != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text(
+                      disabledReason,
+                      textAlign: TextAlign.center,
+                      style: context.text.bodySmall?.copyWith(
+                        color: context.colors.muted,
+                      ),
+                    ),
+                  ),
+                FilledButton(
+                  onPressed: disabledReason != null || s.saving
+                      ? null
+                      : () => bloc.add(const RotationSetupGenerateRequested()),
+                  child: const Text('Preview & generate'),
+                ),
+              ],
+            );
+          },
         ),
         children: [
           const OfflineBanner(),
-          if (!s.isChronological)
-            InfoBanner(
-              'Default shifts are not in chronological night order, so rotation may jump times.',
-              trailing: TextButton(
-                onPressed: () {
-                  if (!ensureOnline(context)) return;
-                  bloc.add(
-                    RotationSetupSlotsReordered([
-                      for (final x in s.chronologicalSlots) x.id,
-                    ]),
-                  );
-                },
-                child: const Text('Sort by time'),
-              ),
-            ),
-          const SectionLabel('1. Default nightly shifts'),
-          for (var i = 0; i < slots.length; i++)
-            () {
-              final slot = slots[i];
-              return AppCard(
-                onTap: () => _editSlot(context, slot),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            slotLabel(slot),
-                            style: context.text.titleMedium,
-                          ),
-                          Text(
-                            slot.startDayOffset == 1
-                                ? 'After midnight (next morning)'
-                                : 'Same evening',
-                            style: context.text.bodySmall?.copyWith(
-                              color: context.colors.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (slots.length > 1)
-                      IconButton(
-                        tooltip: 'Move up',
-                        onPressed: i == 0
-                            ? null
-                            : () {
-                                if (!ensureOnline(context)) return;
-                                final ids = [for (final x in slots) x.id];
-                                final tmp = ids[i - 1];
-                                ids[i - 1] = ids[i];
-                                ids[i] = tmp;
-                                bloc.add(RotationSetupSlotsReordered(ids));
-                              },
-                        icon: const Icon(Icons.arrow_upward, size: 18),
-                      ),
-                    if (slots.length > 1)
-                      IconButton(
-                        tooltip: 'Move down',
-                        onPressed: i == slots.length - 1
-                            ? null
-                            : () {
-                                if (!ensureOnline(context)) return;
-                                final ids = [for (final x in slots) x.id];
-                                final tmp = ids[i + 1];
-                                ids[i + 1] = ids[i];
-                                ids[i] = tmp;
-                                bloc.add(RotationSetupSlotsReordered(ids));
-                              },
-                        icon: const Icon(Icons.arrow_downward, size: 18),
-                      ),
-                    IconButton(
-                      tooltip: 'Delete shift',
-                      color: context.colors.danger,
-                      onPressed: () => _deleteSlot(context, slot),
-                      icon: const Icon(Icons.delete_outline),
-                    ),
-                  ],
-                ),
-              );
-            }(),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.add),
-            label: const Text('Add shift'),
-            onPressed: () => _editSlot(context),
+          SegmentedButton<int>(
+            segments: const [
+              ButtonSegment(value: 0, label: Text('1. Shifts')),
+              ButtonSegment(value: 1, label: Text("2. Tonight's lineup")),
+            ],
+            selected: {_step},
+            onSelectionChanged: (v) => setState(() => _step = v.first),
           ),
-          const SectionLabel('2. Day 1 shifts'),
-          if (activeGuards.isEmpty)
-            InfoBanner(
-              'Add active guards in Members before assigning shifts.',
-              tone: Tone.accent,
-              trailing: TextButton(
-                onPressed: () => context.push('/manage/place/$placeId/members'),
-                child: const Text('Members'),
-              ),
-            )
-          else ...[
-            Text(
-              'Pick the guard(s) starting in each shift. Teams working together move forward one shift every night.',
-              style: context.text.bodySmall?.copyWith(
-                color: context.colors.muted,
-              ),
-            ),
-            if (!s.lineupComplete)
+          if (_step == 0) ...[
+            if (!s.isChronological)
               InfoBanner(
-                activeGuards.length >= slots.length
-                    ? 'Assign at least 1 guard to every shift before generating.'
-                    : 'Assign all ${activeGuards.length} guards to shifts before generating.',
-                tone: Tone.warning,
+                'Default shifts are not in chronological night order, so rotation may jump times.',
+                trailing: TextButton(
+                  onPressed: () {
+                    if (!ensureOnline(context)) return;
+                    bloc.add(
+                      RotationSetupSlotsReordered([
+                        for (final x in s.chronologicalSlots) x.id,
+                      ]),
+                    );
+                  },
+                  child: const Text('Sort by time'),
+                ),
               ),
-            for (final slot in slots)
+            const SectionLabel('1. Default nightly shifts'),
+            for (var i = 0; i < slots.length; i++)
               () {
-                final assigned = [
-                  for (final e in s.slotByUser.entries)
-                    if (e.value == slot.id && guardById[e.key] != null)
-                      guardById[e.key]!,
-                ];
+                final slot = slots[i];
                 return AppCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  onTap: () => _editSlot(context, slot),
+                  child: Row(
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
                               slotLabel(slot),
                               style: context.text.titleMedium,
                             ),
-                          ),
-                          TextButton.icon(
-                            onPressed: () =>
-                                _pickGuardForSlot(context, slot, s),
-                            icon: const Icon(Icons.person_add_alt_1, size: 18),
-                            label: const Text('Assign'),
-                          ),
-                        ],
-                      ),
-                      if (assigned.isEmpty)
-                        Text(
-                          'No guard assigned for today',
-                          style: context.text.bodySmall?.copyWith(
-                            color: context.colors.warning,
-                          ),
-                        )
-                      else
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          children: [
-                            for (final u in assigned)
-                              InputChip(
-                                label: Text(
-                                  '${u.displayName} · ${s.fixedUsers.contains(u.id) ? 'Fixed' : 'Rotates'}',
-                                ),
-                                onPressed: () => bloc.add(
-                                  RotationSetupGuardFixedToggled(u.id),
-                                ),
-                                onDeleted: () => bloc.add(
-                                  RotationSetupGuardUnassigned(u.id),
-                                ),
+                            Text(
+                              slot.startDayOffset == 1
+                                  ? 'After midnight (next morning)'
+                                  : 'Same evening',
+                              style: context.text.bodySmall?.copyWith(
+                                color: context.colors.muted,
                               ),
+                            ),
                           ],
                         ),
+                      ),
+                      if (slots.length > 1)
+                        IconButton(
+                          tooltip: 'Move up',
+                          onPressed: i == 0
+                              ? null
+                              : () {
+                                  if (!ensureOnline(context)) return;
+                                  final ids = [for (final x in slots) x.id];
+                                  final tmp = ids[i - 1];
+                                  ids[i - 1] = ids[i];
+                                  ids[i] = tmp;
+                                  bloc.add(RotationSetupSlotsReordered(ids));
+                                },
+                          icon: const Icon(Icons.arrow_upward, size: 18),
+                        ),
+                      if (slots.length > 1)
+                        IconButton(
+                          tooltip: 'Move down',
+                          onPressed: i == slots.length - 1
+                              ? null
+                              : () {
+                                  if (!ensureOnline(context)) return;
+                                  final ids = [for (final x in slots) x.id];
+                                  final tmp = ids[i + 1];
+                                  ids[i + 1] = ids[i];
+                                  ids[i] = tmp;
+                                  bloc.add(RotationSetupSlotsReordered(ids));
+                                },
+                          icon: const Icon(Icons.arrow_downward, size: 18),
+                        ),
+                      IconButton(
+                        tooltip: 'Delete shift',
+                        color: context.colors.danger,
+                        onPressed: () => _deleteSlot(context, slot),
+                        icon: const Icon(Icons.delete_outline),
+                      ),
                     ],
                   ),
                 );
               }(),
-            if (s.unassignedGuards.isNotEmpty)
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Not on a shift today',
-                      style: context.text.titleSmall,
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: [
-                        for (final g in s.unassignedGuards)
-                          StatusChip(g.user.displayName, tone: Tone.neutral),
-                      ],
-                    ),
-                  ],
+            OutlinedButton.icon(
+              icon: const Icon(Icons.add),
+              label: const Text('Add shift'),
+              onPressed: () => _editSlot(context),
+            ),
+            if (slots.isNotEmpty)
+              TextButton.icon(
+                onPressed: () => setState(() => _step = 1),
+                icon: const Icon(Icons.arrow_forward, size: 18),
+                label: const Text("Next: Tonight's lineup"),
+              ),
+          ] else ...[
+            const SectionLabel('2. Day 1 shifts'),
+            if (activeGuards.isEmpty)
+              InfoBanner(
+                'Add active guards in Members before assigning shifts.',
+                tone: Tone.accent,
+                trailing: TextButton(
+                  onPressed: () =>
+                      context.push('/manage/place/$placeId/members'),
+                  child: const Text('Members'),
+                ),
+              )
+            else ...[
+              Text(
+                'Fixed = same shift every night · Rotates = moves one shift later each night.',
+                style: context.text.bodySmall?.copyWith(
+                  color: context.colors.muted,
                 ),
               ),
-          ],
-          const SectionLabel('How default rotation works'),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Each shift team moves forward one shift every night and wraps back to the first shift. Fixed guards stay on their chosen shift.',
-                  style: context.text.bodySmall?.copyWith(
-                    color: context.colors.muted,
+              if (!s.lineupComplete)
+                InfoBanner(
+                  activeGuards.length >= slots.length
+                      ? 'Assign at least 1 guard to every shift before generating.'
+                      : 'Assign all ${activeGuards.length} guards to shifts before generating.',
+                  tone: Tone.warning,
+                ),
+              for (final slot in slots)
+                () {
+                  final assigned = [
+                    for (final e in s.slotByUser.entries)
+                      if (e.value == slot.id && guardById[e.key] != null)
+                        guardById[e.key]!,
+                  ];
+                  return AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                slotLabel(slot),
+                                style: context.text.titleMedium,
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed: () =>
+                                  _pickGuardForSlot(context, slot, s),
+                              icon: const Icon(
+                                Icons.person_add_alt_1,
+                                size: 18,
+                              ),
+                              label: const Text('Assign'),
+                            ),
+                          ],
+                        ),
+                        if (assigned.isEmpty)
+                          Text(
+                            'No guard assigned for today',
+                            style: context.text.bodySmall?.copyWith(
+                              color: context.colors.warning,
+                            ),
+                          )
+                        else
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              for (final u in assigned)
+                                InputChip(
+                                  label: Text(
+                                    '${u.displayName} · ${s.fixedUsers.contains(u.id) ? 'Fixed' : 'Rotates'}',
+                                  ),
+                                  onPressed: () => bloc.add(
+                                    RotationSetupGuardFixedToggled(u.id),
+                                  ),
+                                  onDeleted: () => bloc.add(
+                                    RotationSetupGuardUnassigned(u.id),
+                                  ),
+                                ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  );
+                }(),
+              if (s.unassignedGuards.isNotEmpty)
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Not on a shift today',
+                        style: context.text.titleSmall,
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          for (final g in s.unassignedGuards)
+                            StatusChip(g.user.displayName, tone: Tone.neutral),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                if (slots.isNotEmpty && s.slotByUser.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  for (var n = 0; n < 3; n++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Text(
-                        '${n == 0 ? 'Today' : (n == 1 ? 'Tomorrow' : 'Day 3')}: ${[for (var j = 0; j < slots.length; j++) () {
-                            final names = RotationLineupPlanner.previewNamesForSlot(slots: slots, activeGuards: activeGuards, slotByUser: s.slotByUser, fixedUsers: s.fixedUsers, nightOffset: n, slotIdx: j);
-                            return '${slotLabel(slots[j])} (${names.isEmpty ? 'Open' : names.join(', ')})';
-                          }()].join(' · ')}',
-                        style: context.text.bodySmall,
-                      ),
+            ],
+            const SectionLabel('How default rotation works'),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Each shift team moves forward one shift every night and wraps back to the first shift. Fixed guards stay on their chosen shift.',
+                    style: context.text.bodySmall?.copyWith(
+                      color: context.colors.muted,
                     ),
+                  ),
+                  if (slots.isNotEmpty && s.slotByUser.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    for (var n = 0; n < 3; n++)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(
+                          '${n == 0 ? 'Today' : (n == 1 ? 'Tomorrow' : 'Day 3')}: ${[for (var j = 0; j < slots.length; j++) () {
+                              final names = RotationLineupPlanner.previewNamesForSlot(slots: slots, activeGuards: activeGuards, slotByUser: s.slotByUser, fixedUsers: s.fixedUsers, nightOffset: n, slotIdx: j);
+                              return '${slotLabel(slots[j])} (${names.isEmpty ? 'Open' : names.join(', ')})';
+                            }()].join(' · ')}',
+                          style: context.text.bodySmall,
+                        ),
+                      ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
+          ],
         ],
       );
     },

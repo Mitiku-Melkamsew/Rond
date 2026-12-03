@@ -7,10 +7,11 @@ sealed class ScheduleEvent extends Equatable {
 }
 
 class ScheduleStarted extends ScheduleEvent {
-  const ScheduleStarted(this.placeId);
+  const ScheduleStarted(this.placeId, {this.initialNight});
   final String placeId;
+  final DateTime? initialNight;
   @override
-  List<Object?> get props => [placeId];
+  List<Object?> get props => [placeId, initialNight];
 }
 
 class ScheduleDaysMoved extends ScheduleEvent {

@@ -27,24 +27,50 @@ class ScheduleBloc extends Bloc<ScheduleEvent, ScheduleState> {
   final Clock _clock;
   final ResetToDefaultSchedule? _resetToDefault;
 
-  Future<void> _onStarted(ScheduleStarted event, Emitter<ScheduleState> emit) =>
-      emit.forEach<ScheduleData?>(
-        _watch(event.placeId),
-        onData: (d) {
-          if (d == null) return state;
-          final firstLoad = state.data == null;
-          final night = (firstLoad && !state.userNavigated)
-              ? _builder.activeOrUpcomingNight(_clock.now(), d.slots)
-              : state.night;
-          return _buildState(
-            d: d,
-            night: night,
-            userNavigated: state.userNavigated,
+  Future<void> _onStarted(ScheduleStarted event, Emitter<ScheduleState> emit) {
+    final initial = event.initialNight == null
+        ? null
+        : DateTime.utc(
+            event.initialNight!.year,
+            event.initialNight!.month,
+            event.initialNight!.day,
           );
-        },
-        onError: (e, _) =>
-            ScheduleState(night: state.night, loading: false, error: '$e'),
+    if (initial != null) {
+      emit(
+        ScheduleState(
+          night: initial,
+          loading: state.loading,
+          place: state.place,
+          view: state.view,
+          hasSlots: state.hasSlots,
+          upcomingUncovered: state.upcomingUncovered,
+          ungeneratedNights: state.ungeneratedNights,
+          data: state.data,
+          userNavigated: true,
+          resetting: state.resetting,
+          feedback: state.feedback,
+          error: state.error,
+        ),
       );
+    }
+    return emit.forEach<ScheduleData?>(
+      _watch(event.placeId),
+      onData: (d) {
+        if (d == null) return state;
+        final firstLoad = state.data == null;
+        final night = (firstLoad && !state.userNavigated)
+            ? (initial ?? _builder.activeOrUpcomingNight(_clock.now(), d.slots))
+            : state.night;
+        return _buildState(
+          d: d,
+          night: night,
+          userNavigated: state.userNavigated,
+        );
+      },
+      onError: (e, _) =>
+          ScheduleState(night: state.night, loading: false, error: '$e'),
+    );
+  }
 
   void _onDaysMoved(ScheduleDaysMoved event, Emitter<ScheduleState> emit) {
     final target = DateTime.utc(

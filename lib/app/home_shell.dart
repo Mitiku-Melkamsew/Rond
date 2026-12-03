@@ -7,6 +7,9 @@ import '../core/theme/app_colors.dart';
 import '../features/auth/domain/entities/permissions.dart';
 import '../features/auth/presentation/blocs/auth_bloc.dart';
 import '../features/auth/presentation/blocs/auth_state.dart';
+import '../features/settings/presentation/blocs/manage_dashboard_bloc.dart';
+import '../features/settings/presentation/blocs/manage_dashboard_event.dart';
+import '../features/settings/presentation/blocs/manage_dashboard_state.dart';
 import '../features/sync/presentation/blocs/sync_status_bloc.dart';
 import '../features/sync/presentation/blocs/sync_status_event.dart';
 import '../features/sync/presentation/widgets/sync_status_bar.dart';
@@ -32,26 +35,16 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthBloc>().state;
     final perms = sl<Permissions>();
-    final canManage = auth is Authenticated && perms.canSeeManageTab(auth.user);
+    final user = auth is Authenticated ? auth.user : null;
+    final canManage = user != null && perms.canSeeManageTab(user);
     final idx = widget.shell.currentIndex;
     final selected = (!canManage && idx > 2) ? 0 : idx;
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            const SyncStatusBar(),
-            Expanded(
-              child: MediaQuery.removePadding(
-                context: context,
-                removeTop: true,
-                child: widget.shell,
-              ),
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: DecoratedBox(
+
+    Widget buildNav(int gapCount) {
+      Widget manageIcon(IconData icon) => gapCount > 0
+          ? Badge.count(count: gapCount, child: Icon(icon))
+          : Icon(icon);
+      return DecoratedBox(
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: context.colors.outline)),
         ),
@@ -78,14 +71,47 @@ class _HomeShellState extends State<HomeShell> {
               label: AppStrings.news,
             ),
             if (canManage)
-              const NavigationDestination(
-                icon: Icon(Icons.admin_panel_settings_outlined),
-                selectedIcon: Icon(Icons.admin_panel_settings),
+              NavigationDestination(
+                icon: manageIcon(Icons.admin_panel_settings_outlined),
+                selectedIcon: manageIcon(Icons.admin_panel_settings),
                 label: AppStrings.manage,
               ),
           ],
         ),
+      );
+    }
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            const SyncStatusBar(),
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: widget.shell,
+              ),
+            ),
+          ],
+        ),
       ),
+      bottomNavigationBar: canManage && sl.isRegistered<ManageDashboardBloc>()
+          ? BlocProvider(
+              create: (_) =>
+                  sl<ManageDashboardBloc>()
+                    ..add(const ManageDashboardStarted()),
+              child: BlocBuilder<ManageDashboardBloc, ManageDashboardState>(
+                builder: (_, s) {
+                  final gaps = s.items
+                      .where((i) => user.canManagePlace(i.place.id))
+                      .fold<int>(0, (sum, i) => sum + i.uncoveredCount);
+                  return buildNav(gaps);
+                },
+              ),
+            )
+          : buildNav(0),
     );
   }
 }

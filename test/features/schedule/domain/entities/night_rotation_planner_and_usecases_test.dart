@@ -557,9 +557,12 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Abebe'), findsOneWidget);
 
-        expect(find.text('Save this night only'), findsOneWidget);
-        expect(find.text('Save & rotate coming nights'), findsOneWidget);
-        await tester.tap(find.text('Save this night only'));
+        expect(find.text('Save'), findsOneWidget);
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        expect(find.text('This night only'), findsOneWidget);
+        expect(find.text('This night and coming nights'), findsOneWidget);
+        await tester.tap(find.text('This night only'));
         await tester.pumpAndSettle();
         expect(find.text('GoNight'), findsOneWidget);
         verify(

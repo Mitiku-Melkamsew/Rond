@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:rond/core/result/failure.dart';
 import 'package:rond/core/result/result.dart';
+import 'package:rond/core/time/community_time.dart';
 import 'package:rond/features/members/domain/entities/app_user.dart';
 import 'package:rond/features/members/domain/entities/membership.dart';
 import 'package:rond/features/members/domain/repositories/members_repository.dart';
@@ -18,16 +19,25 @@ import 'package:rond/features/places/domain/usecases/watch_place.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_admin_items.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_slots.dart';
 import 'package:rond/features/places/domain/usecases/watch_places.dart';
+import 'package:rond/features/schedule/domain/entities/night_view.dart';
+import 'package:rond/features/schedule/domain/entities/time_range.dart';
+import 'package:rond/features/schedule/domain/repositories/schedule_repository.dart';
 import 'package:rond/features/sync/domain/usecases/sync_snapshot.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+
+import '../../../../helpers/fake_clock.dart';
 
 class _MockPlaces extends Mock implements PlacesRepository {}
 
 class _MockMembers extends Mock implements MembersRepository {}
 
+class _MockSchedule extends Mock implements ScheduleRepository {}
+
 class _MockSync extends Mock implements SyncSnapshot {}
 
 void main() {
   setUpAll(() {
+    tzdata.initializeTimeZones();
     registerFallbackValue(Duration.zero);
   });
 
@@ -239,13 +249,31 @@ void main() {
           ]),
         );
 
-        final adminItems = await WatchPlaceAdminItems(repo, members)().first;
+        final schedule = _MockSchedule();
+        when(
+          () => schedule.watchShifts(),
+        ).thenAnswer((_) => Stream.value(const []));
+
+        final adminItems = await WatchPlaceAdminItems(
+          repo,
+          members,
+          schedule,
+          NightViewBuilder(
+            const CoverageChecker(),
+            TimezoneCommunityTime('Africa/Nairobi'),
+          ),
+          FakeClock(DateTime.utc(2026, 11, 25, 18)),
+        )().first;
         expect(adminItems.single.slotCount, 1);
         expect(adminItems.single.coordinators, [coord]);
         expect(adminItems.single.props, [
           p1,
           1,
           [coord],
+          0,
+          0,
+          false,
+          null,
         ]);
         expect(await WatchPlaceSlots(repo)('p1').first, [slot]);
         expect(await WatchPlace(repo)('p1').first, p1);

@@ -47,3 +47,7 @@ class MyShiftsOfflineAlarmDeleted extends MyShiftsEvent {
   @override
   List<Object?> get props => [id];
 }
+
+class MyShiftsAlarmReadinessChecked extends MyShiftsEvent {
+  const MyShiftsAlarmReadinessChecked();
+}

@@ -28,35 +28,37 @@ void main() {
     });
 
     test(
-      'checkStatus reads all 3 permissions and falls back to nativeApi when plugin throws',
+      'checkStatus prefers nativeApi live OS checks and falls back to gateway when native returns null or throws',
       () async {
+        when(() => nativeApi.canScheduleExactAlarms()).thenAnswer((_) async => true);
+        when(() => nativeApi.areNotificationsEnabled()).thenAnswer((_) async => false);
+        when(
+          () => nativeApi.isIgnoringBatteryOptimizations(),
+        ).thenThrow(Exception('native err'));
+        when(
+          () => gateway.isGranted(Permission.ignoreBatteryOptimizations),
+        ).thenAnswer((_) async => true);
+
+        final status = await perms.checkStatus();
+        expect(status.exactAlarm, isTrue);
+        expect(status.notifications, isFalse);
+        expect(status.batteryUnrestricted, isTrue);
+        verifyNever(() => gateway.isGranted(Permission.scheduleExactAlarm));
+        verifyNever(() => gateway.isGranted(Permission.notification));
+
         when(
           () => gateway.isGranted(Permission.scheduleExactAlarm),
         ).thenThrow(MissingPluginException());
-        when(
-          () => nativeApi.canScheduleExactAlarms(),
-        ).thenAnswer((_) async => true);
         when(
           () => gateway.isGranted(Permission.notification),
         ).thenAnswer((_) async => true);
         when(
           () => gateway.isGranted(Permission.ignoreBatteryOptimizations),
         ).thenThrow(Exception('boom'));
-        when(
-          () => nativeApi.isIgnoringBatteryOptimizations(),
-        ).thenAnswer((_) async => false);
-
-        final status = await perms.checkStatus();
-        expect(status.exactAlarm, isTrue);
-        expect(status.notifications, isTrue);
-        expect(status.batteryUnrestricted, isFalse);
-
-        when(
-          () => nativeApi.isIgnoringBatteryOptimizations(),
-        ).thenThrow(Exception('native err'));
         final permsNoNative = DeviceAlarmPermissions(gateway);
         final nullStatus = await permsNoNative.checkStatus();
         expect(nullStatus.exactAlarm, isNull);
+        expect(nullStatus.notifications, isTrue);
         expect(nullStatus.batteryUnrestricted, isNull);
       },
     );
@@ -65,12 +67,22 @@ void main() {
       'requestExactAlarm, requestNotifications, openBatterySettings, and ensureForTest cover all branches',
       () async {
         when(
+          () => nativeApi.canScheduleExactAlarms(),
+        ).thenAnswer((_) async => false);
+        when(
           () => gateway.request(Permission.scheduleExactAlarm),
         ).thenAnswer((_) async => false);
         when(() => nativeApi.openExactAlarmSettings()).thenAnswer((_) async {});
+
+        when(
+          () => nativeApi.areNotificationsEnabled(),
+        ).thenAnswer((_) async => false);
         when(
           () => gateway.request(Permission.notification),
         ).thenAnswer((_) async => true);
+        when(
+          () => nativeApi.openNotificationSettings(),
+        ).thenAnswer((_) async {});
         when(
           () => nativeApi.openBatteryOptimizationSettings(),
         ).thenAnswer((_) async {});
@@ -84,49 +96,40 @@ void main() {
         verify(() => gateway.openSettings()).called(1);
 
         await perms.requestNotifications();
+        verifyNever(() => nativeApi.openNotificationSettings());
 
         when(
           () => gateway.request(Permission.notification),
         ).thenThrow(MissingPluginException());
         await perms.requestNotifications();
+        verify(() => nativeApi.openNotificationSettings()).called(1);
 
-        when(
-          () => gateway.request(Permission.scheduleExactAlarm),
-        ).thenThrow(Exception('unexpected'));
         when(
           () => nativeApi.openBatteryOptimizationSettings(),
         ).thenThrow(Exception('native battery err'));
         when(() => gateway.openSettings()).thenThrow(Exception('settings err'));
-        await perms.requestExactAlarm();
         await perms.openBatterySettings();
+        verify(() => gateway.openSettings()).called(1);
 
-        when(
-          () => gateway.isGranted(Permission.notification),
-        ).thenAnswer((_) async => false);
-        when(
-          () => gateway.isGranted(Permission.scheduleExactAlarm),
-        ).thenAnswer((_) async => false);
         when(
           () => gateway.request(Permission.notification),
         ).thenAnswer((_) async => true);
-        when(
-          () => gateway.request(Permission.scheduleExactAlarm),
-        ).thenAnswer((_) async => true);
         await perms.ensureForTest();
         verify(() => gateway.request(Permission.notification)).called(3);
-        verify(() => gateway.request(Permission.scheduleExactAlarm)).called(4);
+        verify(() => gateway.request(Permission.scheduleExactAlarm)).called(3);
 
-        when(
-          () => gateway.isGranted(any()),
-        ).thenThrow(Exception('ignore error'));
+        when(() => nativeApi.areNotificationsEnabled()).thenAnswer((_) async => true);
+        when(() => nativeApi.canScheduleExactAlarms()).thenAnswer((_) async => true);
         await perms.ensureForTest();
+        // Already granted via nativeApi: should not prompt again.
+        verifyNoMoreInteractions(gateway);
       },
     );
   });
 
   group('MethodChannelNativeAlarmApi', () {
     test(
-      'forwards all 6 methods across the com.rond.rond/alarms channel',
+      'forwards all 8 methods across the com.rond.rond/alarms channel',
       () async {
         final calls = <MethodCall>[];
         const channel = MethodChannel('com.rond.rond/alarms');
@@ -134,6 +137,7 @@ void main() {
             .setMockMethodCallHandler(channel, (call) async {
               calls.add(call);
               if (call.method == 'canScheduleExactAlarms') return true;
+              if (call.method == 'areNotificationsEnabled') return true;
               if (call.method == 'isIgnoringBatteryOptimizations') return false;
               return null;
             });
@@ -156,17 +160,21 @@ void main() {
           },
         ]);
         expect(await api.canScheduleExactAlarms(), isTrue);
+        expect(await api.areNotificationsEnabled(), isTrue);
         expect(await api.isIgnoringBatteryOptimizations(), isFalse);
         await api.openBatteryOptimizationSettings();
         await api.openExactAlarmSettings();
+        await api.openNotificationSettings();
 
         expect(calls.map((c) => c.method).toList(), [
           'cancelAll',
           'scheduleAll',
           'canScheduleExactAlarms',
+          'areNotificationsEnabled',
           'isIgnoringBatteryOptimizations',
           'openBatteryOptimizationSettings',
           'openExactAlarmSettings',
+          'openNotificationSettings',
         ]);
       },
     );

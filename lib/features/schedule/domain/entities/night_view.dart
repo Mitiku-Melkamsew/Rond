@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import '../../../../core/time/community_time.dart';
 import '../../../members/domain/entities/app_user.dart';
 import '../../../places/domain/entities/slot.dart';
+import 'horizon_summary.dart';
 import 'shift.dart';
 import 'time_range.dart';
 
@@ -114,6 +115,54 @@ class NightViewBuilder {
           ]),
       ],
       uncovered: _coverage.uncovered(inNight, windows),
+    );
+  }
+
+  /// Summarizes generation status and future coverage gaps across the next
+  /// [days] nights starting from [activeOrUpcomingNight].
+  HorizonSummary summarizeHorizon({
+    required DateTime now,
+    required List<Slot> slots,
+    required List<Shift> shifts,
+    required List<AppUser> users,
+    int days = 30,
+  }) {
+    if (slots.isEmpty) {
+      return const HorizonSummary(generatedAny: false, uncoveredCount: 0);
+    }
+    final baseNight = activeOrUpcomingNight(now, slots);
+    var generatedAny = false;
+    var uncoveredCount = 0;
+    DateTime? firstGapNight;
+    TimeRange? firstGapRange;
+
+    for (var i = 0; i < days; i++) {
+      final night = DateTime.utc(
+        baseNight.year,
+        baseNight.month,
+        baseNight.day + i,
+      );
+      final view = build(
+        night: night,
+        slots: slots,
+        shifts: shifts,
+        users: users,
+      );
+      if (view.shifts.isEmpty) continue;
+      generatedAny = true;
+      for (final gap in view.uncovered) {
+        if (!gap.end.isAfter(now)) continue;
+        uncoveredCount++;
+        firstGapNight ??= night;
+        firstGapRange ??= gap;
+      }
+    }
+
+    return HorizonSummary(
+      generatedAny: generatedAny,
+      uncoveredCount: uncoveredCount,
+      firstGapNight: firstGapNight,
+      firstGapRange: firstGapRange,
     );
   }
 }

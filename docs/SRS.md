@@ -169,7 +169,7 @@ This matches the real practice: 'if Abebe and Kebede are together on 05:00 tonig
 
 ### 4.6 Duty lookup (DUT)
 
-- DUT-1 (P1): On app launch, a General Admin defaults to the Manage dashboard (`/manage`), while guards and non-GA coordinators open on the home screen (`/places`). The home screen lists all places (each showing guards currently on duty under BR-4; unavailable guards remain visible in muted dormant style). For any user with guard shifts, the home screen opens above the all-places list with a personal watch summary showing their upcoming shifts, today's companions with one-tap Call buttons, and guards working the same watch window at other places for today/tonight only.
+- DUT-1 (P1): On app launch, all users (guards, coordinators, and General Admins) open on the home screen (`/places`). The home screen lists all places (each showing guards currently on duty under BR-4; unavailable guards remain visible in muted dormant style). For any user with guard shifts, the home screen opens above the all-places list with a personal watch summary showing their upcoming shifts, today's companions with one-tap Call buttons, and guards working the same watch window at other places for today/tonight only.
 - DUT-2 (P1): The place detail screen shows: guards on duty now (name, phone, Call button), the next shift (time, guards, Call buttons), and the place's announcements. Unavailable guards still on active/upcoming shifts render in muted/strikethrough dormant style with an `'Unavailable'` badge.
 - DUT-3 (P1): If nobody is on duty during scheduled watch hours, show 'No guard on duty' and the next shift; during daytime or scheduled breaks outside configured slots, show 'Off duty' and the next shift.
 - DUT-4 (P1): All of the above works offline from the local snapshot, using the phone's current time. The screen MUST refresh at shift boundaries without user action.
@@ -177,7 +177,7 @@ This matches the real practice: 'if Abebe and Kebede are together on 05:00 tonig
 ### 4.7 Calling (CAL)
 
 - CAL-1 (P1): Every guard name with a phone number has a Call button that opens the phone's dialer with the number pre-filled (`tel:` link). The user presses dial.
-- CAL-2 (P1): There is a 'Call next shift' action on the place detail screen that lists the next shift's guards, each with a Call button, for use when they have not responded to their alarm.
+- CAL-2 (P1): On the place detail screen, every guard listed under the next shift has an inline Call button so anyone can reach them directly if they have not responded to their alarm.
 
 ### 4.8 Affected guards (AFF)
 

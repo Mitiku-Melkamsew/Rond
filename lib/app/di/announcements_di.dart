@@ -9,6 +9,7 @@ import '../../features/announcements/domain/usecases/post_announcement.dart';
 import '../../features/announcements/domain/usecases/update_announcement.dart';
 import '../../features/announcements/domain/usecases/watch_announcement_feed.dart';
 import '../../features/announcements/domain/usecases/watch_announcements.dart';
+import '../../features/announcements/domain/usecases/watch_postable_places.dart';
 import '../../features/announcements/presentation/blocs/announcement_form_bloc.dart';
 import '../../features/announcements/presentation/blocs/news_bloc.dart';
 
@@ -27,6 +28,9 @@ void registerAnnouncementsDependencies(GetIt sl) {
     ..registerLazySingleton<WatchAnnouncementFeed>(
       () => WatchAnnouncementFeed(sl(), sl(), sl(), sl()),
     )
+    ..registerLazySingleton<WatchPostablePlaces>(
+      () => WatchPostablePlaces(sl(), sl(), sl()),
+    )
     ..registerLazySingleton<PostAnnouncement>(
       () => PostAnnouncement(sl(), sl(), sl()),
     )
@@ -38,6 +42,6 @@ void registerAnnouncementsDependencies(GetIt sl) {
     )
     ..registerFactory<NewsBloc>(() => NewsBloc(sl(), sl()))
     ..registerFactory<AnnouncementFormBloc>(
-      () => AnnouncementFormBloc(sl(), sl(), sl()),
+      () => AnnouncementFormBloc(sl(), sl(), sl(), watchPostablePlaces: sl()),
     );
 }

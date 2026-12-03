@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../schedule/domain/entities/time_range.dart';
 import 'place.dart';
 import 'slot.dart';
 
@@ -11,6 +12,8 @@ class ManagePlaceSummary extends Equatable {
     required this.coordinators,
     required this.generatedAny,
     required this.uncoveredCount,
+    this.firstGapNight,
+    this.firstGapRange,
   });
 
   final Place place;
@@ -19,6 +22,8 @@ class ManagePlaceSummary extends Equatable {
   final List<String> coordinators;
   final bool generatedAny;
   final int uncoveredCount;
+  final DateTime? firstGapNight;
+  final TimeRange? firstGapRange;
 
   @override
   List<Object?> get props => [
@@ -28,5 +33,7 @@ class ManagePlaceSummary extends Equatable {
     coordinators,
     generatedAny,
     uncoveredCount,
+    firstGapNight,
+    firstGapRange,
   ];
 }

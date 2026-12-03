@@ -205,4 +205,72 @@ void main() {
       expect(empty.upcomingShifts, isEmpty);
     },
   );
+
+  test('DUT-1 hero falls back to the next upcoming watch', () async {
+    final auth = _MockAuth();
+    final schedule = _MockSchedule();
+    final places = _MockPlaces();
+    final members = _MockMembers();
+    final settings = _MockSettings();
+    final time = TimezoneCommunityTime('Africa/Nairobi');
+    // 06:00 UTC = 9:00 AM EAT; the active night is the one that began yesterday.
+    final clock = FakeClock(DateTime.utc(2026, 11, 25, 6, 0));
+
+    const me = CurrentUser(
+      id: 'u1',
+      firstName: 'adane',
+      lastName: 'kebede',
+      name: 'adane kebede',
+      phone: '0911000001',
+      isGeneralAdmin: false,
+      coordinatorPlaceIds: {},
+    );
+    const u1 = AppUser(
+      id: 'u1',
+      firstName: 'adane',
+      lastName: 'kebede',
+      name: 'adane kebede',
+      phone: '0911000001',
+      isGeneralAdmin: false,
+      hasSmartphone: true,
+      isActive: true,
+    );
+    final north = Place(id: 'p1', name: 'north gate');
+    final shifts = [
+      Shift(
+        id: 'my-later',
+        placeId: 'p1',
+        start: DateTime.utc(2026, 11, 25, 19),
+        end: DateTime.utc(2026, 11, 25, 21),
+        source: ShiftSource.generated,
+        guardIds: const ['u1'],
+      ),
+    ];
+
+    when(() => auth.watchCurrentUser()).thenAnswer((_) => Stream.value(me));
+    when(() => schedule.watchShifts()).thenAnswer((_) => Stream.value(shifts));
+    when(() => places.watchPlaces()).thenAnswer((_) => Stream.value([north]));
+    when(
+      () => places.watchAllSlots(),
+    ).thenAnswer((_) => Stream.value(const []));
+    when(
+      () => members.watchUsers(),
+    ).thenAnswer((_) => Stream.value(const [u1]));
+    when(
+      () => settings.watch(),
+    ).thenAnswer((_) => Stream.value(const AlarmSettingsData()));
+
+    final home = await WatchGuardHome(
+      auth,
+      schedule,
+      places,
+      members,
+      settings,
+      NightViewBuilder(const CoverageChecker(), time),
+      clock,
+    )().first;
+
+    expect(home.todayShift?.shift.id, 'my-later');
+    expect(home.otherPlacesSameShiftToday, isEmpty);
+  });
 }

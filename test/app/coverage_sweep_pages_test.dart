@@ -412,7 +412,10 @@ void main() {
 
       when(() => authBloc.state).thenReturn(const Authenticated(coordOnly));
       final r5 = await pushPage(tester, const ManagePage());
-      expect(find.text('Tonight'), findsOneWidget);
+      expect(
+        find.text('Ask a general admin to assign you to a place.'),
+        findsOneWidget,
+      );
       r5.dispose();
     },
   );
@@ -721,16 +724,9 @@ void main() {
         ..registerFactory<AdminUsersBloc>(() => aub)
         ..registerFactory<TimeZoneBloc>(() => tzb);
 
-      // 1. ManagePlacePage: View uncovered, Create next 30 nights bottom button, all 4 MenuRows
+      // 1. ManagePlacePage: contextual gap CTA and both hub rows
       final r1 = await pushPage(tester, const ManagePlacePage(placeId: 'p1'));
-      for (final label in [
-        'View',
-        'Schedule & shifts',
-        'Members & guards',
-        'Rotation',
-        'Post announcement',
-        'Create next 30 nights',
-      ]) {
+      for (final label in ['Schedule', 'Members & guards', 'Fix 1 gap']) {
         await tester.ensureVisible(find.text(label));
         await tester.tap(find.text(label));
         await tester.pumpAndSettle();
@@ -776,6 +772,8 @@ void main() {
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
       verify(() => rsb.add(const RotationSetupSlotDeleted('s0'))).called(1);
+      await tester.tap(find.text("2. Tonight's lineup"));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.byType(InputChip).first);
       await tester.tap(
         find.descendant(

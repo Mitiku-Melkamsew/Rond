@@ -16,10 +16,19 @@ import '../../../../core/widgets/guard_tile.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../domain/entities/place_duty.dart';
 
-/// Compact place row inside a grouped list on the Places home screen, matching the clean mockup.
+/// Compact place row inside a grouped list on the Tonight home screen.
+/// Managers get a one-tap route into the place's management hub.
 class PlaceDutyRow extends StatelessWidget {
-  const PlaceDutyRow(this.duty, {super.key});
+  const PlaceDutyRow(this.duty, {super.key, this.canManage = false});
   final PlaceDuty duty;
+  final bool canManage;
+
+  Widget _manageButton(BuildContext context) => IconButton(
+    tooltip: 'Manage place',
+    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+    onPressed: () => context.push('/manage/place/${duty.place.id}'),
+    icon: Icon(Icons.tune, color: context.colors.muted),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -36,10 +45,18 @@ class PlaceDutyRow extends StatelessWidget {
         title: title,
         subtitle: '${duty.place.displayName} · on duty now',
         dormant: !first.user.isActive,
-        trailing: CallButton(
-          name: first.user.displayName,
-          phone: first.user.phone,
-        ),
+        trailing: canManage
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CallButton(
+                    name: first.user.displayName,
+                    phone: first.user.phone,
+                  ),
+                  _manageButton(context),
+                ],
+              )
+            : CallButton(name: first.user.displayName, phone: first.user.phone),
       );
     }
 
@@ -58,6 +75,16 @@ class PlaceDutyRow extends StatelessWidget {
       ),
       title: duty.place.displayName,
       subtitle: duty.offDuty ? 'Off duty' : 'Nobody on duty',
+      trailing: canManage
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _manageButton(context),
+                Icon(Icons.chevron_right, color: context.colors.muted),
+              ],
+            )
+          : null,
+      showChevron: !canManage,
     );
   }
 }

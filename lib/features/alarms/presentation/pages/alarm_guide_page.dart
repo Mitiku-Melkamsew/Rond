@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/app_tile.dart';
 import '../../../../core/widgets/gap.dart';
 import '../../../../core/widgets/grouped_card.dart';
+import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/status_icon_circle.dart';
 import '../../domain/repositories/alarm_permissions.dart';
 import '../blocs/alarm_guide_bloc.dart';
@@ -136,8 +137,14 @@ class _AlarmGuideViewState extends State<_AlarmGuideView>
       final (primaryLabel, onPrimary) = _primaryAction(context, s);
 
       Widget checkBadge(bool? granted) => StatusIconCircle(
-        icon: granted == true ? Icons.check : Icons.warning_amber_rounded,
-        tone: granted == true ? Tone.success : Tone.warning,
+        icon: granted == true
+            ? Icons.check
+            : (granted == false
+                  ? Icons.warning_amber_rounded
+                  : Icons.help_outline),
+        tone: granted == true
+            ? Tone.success
+            : (granted == false ? Tone.warning : Tone.neutral),
       );
 
       return AppPage(
@@ -157,43 +164,50 @@ class _AlarmGuideViewState extends State<_AlarmGuideView>
           ],
         ),
         children: [
-          Text(
-            'Alarms keep ringing after you clear the app, as long as these are on.',
-            style: context.text.bodyLarge?.copyWith(
-              color: context.colors.muted,
+          if (s.status.isReady)
+            const InfoBanner(
+              'Alarms are ready on this phone.',
+              tone: Tone.success,
+              icon: Icons.check_circle_outline,
+            )
+          else
+            Text(
+              'Alarms keep ringing after you clear the app, as long as these are on.',
+              style: context.text.bodyLarge?.copyWith(
+                color: context.colors.muted,
+              ),
             ),
-          ),
           GroupedCard(
             children: [
               AppTile(
                 leading: checkBadge(s.status.exactAlarm),
                 title: 'Exact alarms',
-                subtitle: 'Rings at the exact minute',
+                subtitle: 'Ring at the exact time',
                 showChevron: s.status.exactAlarm != true,
                 onTap: () => bloc.add(const AlarmGuideExactAlarmRequested()),
               ),
               AppTile(
                 leading: checkBadge(s.status.notifications),
                 title: 'Notifications',
-                subtitle: 'Shows your shift on the lock screen',
+                subtitle: 'Show the shift on the lock screen',
                 showChevron: s.status.notifications != true,
                 onTap: () => bloc.add(const AlarmGuideNotificationsRequested()),
               ),
               AppTile(
                 leading: checkBadge(s.status.batteryUnrestricted),
                 title: 'Battery',
-                subtitle: 'Set to Unrestricted',
+                subtitle: 'Runs in the background',
                 showChevron: s.status.batteryUnrestricted != true,
                 onTap: () =>
                     bloc.add(const AlarmGuideBatterySettingsRequested()),
               ),
               AppTile(
                 leading: const StatusIconCircle(
-                  icon: Icons.warning_amber_rounded,
-                  tone: Tone.warning,
+                  icon: Icons.info_outline,
+                  tone: Tone.neutral,
                 ),
                 title: 'Autostart',
-                subtitle: 'Tecno, Infinix, Xiaomi, Oppo',
+                subtitle: 'OEM phones (Tecno, Infinix, Xiaomi, Oppo)',
                 showChevron: true,
                 onTap: () => _showAutostartSheet(context),
               ),

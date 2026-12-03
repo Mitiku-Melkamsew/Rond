@@ -251,7 +251,7 @@ void main() {
     expect(const NewsStarted().props, isEmpty);
     expect(const NewsDeleteRequested('a1').props, ['a1']);
     expect(const NewsFeedbackCleared().props, isEmpty);
-    expect(const AnnouncementFormStarted().props, [null, null]);
+    expect(const AnnouncementFormStarted().props, [null, null, true]);
     expect(const AnnouncementTargetChanged(true).props, [true]);
     expect(const AnnouncementSubmitted(title: 't', body: 'b').props, [
       't',
@@ -291,13 +291,13 @@ void main() {
     expect(const RotationPreviewApplied().props, isEmpty);
     expect(const RotationSetupGenerateRequested().props, isEmpty);
     expect(const RotationSetupNavigationCleared().props, isEmpty);
-    expect(const ScheduleStarted('p1').props, ['p1']);
+    expect(const ScheduleStarted('p1').props, ['p1', null]);
     expect(const MyShiftsStarted().props, isEmpty);
     expect(const AlarmGuideRefreshed().props, isEmpty);
 
     // Additional non-const event props & AffectedRow & slot labels
     expect(MyShiftsLeadMinutesChanged(15).props, [15]);
-    expect(AnnouncementFormStarted(placeId: 'p1').props, ['p1', null]);
+    expect(AnnouncementFormStarted(placeId: 'p1').props, ['p1', null, true]);
     expect(AccountAlarmsToggled(true).props, [true]);
     expect(AccountLeadMinutesChanged(10).props, [10]);
     expect(AccountPasswordSubmitted('secret1').props, ['secret1']);

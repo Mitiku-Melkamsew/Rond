@@ -205,6 +205,15 @@ void main() {
       await bloc.close();
       await freshBloc.close();
       await errBloc.close();
+
+      final jumpedBloc = ScheduleBloc(
+        watch,
+        NightViewBuilder(const CoverageChecker(), time),
+        clock,
+      )..add(ScheduleStarted('p1', initialNight: DateTime.utc(2026, 11, 30)));
+      await Future<void>.delayed(Duration.zero);
+      expect(jumpedBloc.state.night, DateTime.utc(2026, 11, 30));
+      await jumpedBloc.close();
     },
   );
 }

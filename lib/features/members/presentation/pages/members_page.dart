@@ -86,6 +86,15 @@ class _MembersView extends StatelessWidget {
         if (s.loading) {
           return const AppPage(title: 'Members', children: [SkeletonList()]);
         }
+        final rotatingItems = [
+          for (final item in s.data.items)
+            if (item.membership.isGuard && item.membership.fixedSlotId == null)
+              item,
+        ];
+        final rotatingIndex = {
+          for (var i = 0; i < rotatingItems.length; i++)
+            rotatingItems[i].membership.id: i,
+        };
         var rotationNo = 0;
         return AppPage(
           title: 'Members',
@@ -101,6 +110,7 @@ class _MembersView extends StatelessWidget {
                 final m = item.membership;
                 final rotating = m.isGuard && m.fixedSlotId == null;
                 final no = rotating ? ++rotationNo : null;
+                final orderIndex = rotatingIndex[m.id];
                 return AppCard(
                   child: Row(
                     children: [
@@ -155,19 +165,31 @@ class _MembersView extends StatelessWidget {
                           ],
                         ),
                       ),
+                      if (orderIndex != null)
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'Move ${item.user.displayName} up',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: orderIndex == 0
+                                  ? null
+                                  : () => _move(context, m.id, -1),
+                              icon: const Icon(Icons.keyboard_arrow_up),
+                            ),
+                            IconButton(
+                              tooltip: 'Move ${item.user.displayName} down',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: orderIndex == rotatingItems.length - 1
+                                  ? null
+                                  : () => _move(context, m.id, 1),
+                              icon: const Icon(Icons.keyboard_arrow_down),
+                            ),
+                          ],
+                        ),
                       PopupMenuButton<String>(
                         onSelected: (v) => _act(context, v, item, s.data),
                         itemBuilder: (_) => [
-                          if (rotating)
-                            const PopupMenuItem(
-                              value: 'up',
-                              child: Text('Move up'),
-                            ),
-                          if (rotating)
-                            const PopupMenuItem(
-                              value: 'down',
-                              child: Text('Move down'),
-                            ),
                           if (m.isGuard)
                             const PopupMenuItem(
                               value: 'fixed',
@@ -198,13 +220,16 @@ class _MembersView extends StatelessWidget {
                   ),
                 );
               }(),
-            OutlinedButton(
-              onPressed: () => context.push('/manage/place/$placeId/rotation'),
-              child: const Text('Rotation'),
-            ),
           ],
         );
       },
+    );
+  }
+
+  void _move(BuildContext context, String membershipId, int delta) {
+    if (!ensureOnline(context)) return;
+    context.read<MembersBloc>().add(
+      MemberMoved(membershipId: membershipId, delta: delta),
     );
   }
 
@@ -218,11 +243,6 @@ class _MembersView extends StatelessWidget {
     final bloc = context.read<MembersBloc>();
     final m = item.membership;
     switch (action) {
-      case 'up':
-      case 'down':
-        bloc.add(
-          MemberMoved(membershipId: m.id, delta: action == 'up' ? -1 : 1),
-        );
       case 'fixed':
         final choice = await showModalBottomSheet<String>(
           context: context,

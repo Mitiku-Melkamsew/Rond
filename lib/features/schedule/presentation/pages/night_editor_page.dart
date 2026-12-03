@@ -118,6 +118,80 @@ class _NightEditorView extends StatelessWidget {
     );
   }
 
+  Future<void> _showSaveScopeSheet(
+    BuildContext context,
+    NightEditorBloc bloc,
+    String nightLabel,
+    int shiftCount,
+  ) async {
+    final shiftWord = shiftCount == 1 ? 'shift' : 'shifts';
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => AppSheet(
+        title: 'Save changes',
+        subtitle: '$nightLabel · $shiftCount $shiftWord',
+        children: [
+          AppCard(
+            showBorder: true,
+            onTap: () {
+              Navigator.pop(ctx);
+              bloc.add(const NightEditorSaved(applyForward: false));
+            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'This night only',
+                        style: ctx.text.titleMedium,
+                      ),
+                    ),
+                    Text(
+                      'Recommended',
+                      style: ctx.text.bodySmall?.copyWith(
+                        color: ctx.colors.accent,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                Gap.xs,
+                Text(
+                  'Only updates $nightLabel. Coming nights stay as they are.',
+                  style: ctx.text.bodySmall?.copyWith(color: ctx.colors.muted),
+                ),
+              ],
+            ),
+          ),
+          Gap.sm,
+          AppCard(
+            showBorder: true,
+            onTap: () {
+              Navigator.pop(ctx);
+              bloc.add(const NightEditorSaved(applyForward: true));
+            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'This night and coming nights',
+                  style: ctx.text.titleMedium,
+                ),
+                Gap.xs,
+                Text(
+                  'Updates $nightLabel and rotates these $shiftCount $shiftWord forward for the next 30 nights.',
+                  style: ctx.text.bodySmall?.copyWith(color: ctx.colors.muted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final time = context.read<CommunityTime>();
@@ -142,28 +216,21 @@ class _NightEditorView extends StatelessWidget {
         return AppPage(
           title: '${d.place.displayName} · $nightLabel',
           bottom: OnlineBuilder(
-            builder: (_, online) => Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FilledButton(
-                  onPressed: s.saving || !online
-                      ? null
-                      : () => bloc.add(
-                          const NightEditorSaved(applyForward: true),
-                        ),
-                  child: const Text('Save & rotate coming nights'),
-                ),
-                Gap.xs,
-                OutlinedButton(
-                  onPressed: s.saving || !online
-                      ? null
-                      : () => bloc.add(
-                          const NightEditorSaved(applyForward: false),
-                        ),
-                  child: const Text('Save this night only'),
-                ),
-              ],
+            builder: (_, online) => FilledButton(
+              onPressed: s.saving || !online
+                  ? null
+                  : () => _showSaveScopeSheet(
+                      context,
+                      bloc,
+                      nightLabel,
+                      s.drafts.length,
+                    ),
+              child: s.saving
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Save'),
             ),
           ),
           children: [

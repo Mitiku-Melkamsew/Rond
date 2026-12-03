@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
+import '../../../../app/router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
@@ -12,7 +13,6 @@ import '../../../../core/widgets/grouped_card.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/skeleton_card.dart';
 import '../../../../core/widgets/status_chip.dart';
-import '../../../../core/widgets/status_icon_circle.dart';
 import '../../../auth/domain/entities/permissions.dart';
 import '../../../auth/presentation/blocs/auth_bloc.dart';
 import '../../../auth/presentation/blocs/auth_state.dart';
@@ -22,7 +22,6 @@ import '../blocs/manage_place_bloc.dart';
 import '../blocs/manage_place_event.dart';
 import '../blocs/manage_place_state.dart';
 import '../widgets/place_actions_menu.dart';
-import '../widgets/slot_labels.dart';
 
 /// Unified hub for managing one place: members, slots, rotation, schedule, and announcements.
 class ManagePlacePage extends StatelessWidget {
@@ -104,22 +103,12 @@ class _ManagePlaceView extends StatelessWidget {
           ],
           bottom: !canManageThisPlace
               ? null
-              : OnlineBuilder(
-                  builder: (_, online) => FilledButton.icon(
-                    icon: const Icon(Icons.auto_fix_high_outlined),
-                    label: Text(
-                      summary.generatedAny
-                          ? 'Create next 30 nights'
-                          : 'Set up rotation',
-                    ),
-                    onPressed: online && slots.isNotEmpty
-                        ? () => context.push(
-                            summary.generatedAny
-                                ? '/manage/place/$placeId/rotation/preview'
-                                : '/manage/place/$placeId/rotation',
-                          )
-                        : null,
-                  ),
+              : _PlaceCta(
+                  placeId: placeId,
+                  slotsEmpty: slots.isEmpty,
+                  generatedAny: summary.generatedAny,
+                  uncoveredCount: summary.uncoveredCount,
+                  firstGapNight: summary.firstGapNight,
                 ),
           children: [
             const OfflineBanner(),
@@ -171,77 +160,99 @@ class _ManagePlaceView extends StatelessWidget {
                         context.push('/manage/place/$placeId/members/add'),
                     child: const Text('Add guard'),
                   ),
-                )
-              else if (slots.isNotEmpty && !summary.generatedAny)
-                const InfoBanner(
-                  'No upcoming nights yet. Create them when your rotation is ready.',
-                  tone: Tone.accent,
-                  icon: Icons.calendar_month_outlined,
-                )
-              else if (summary.uncoveredCount > 0)
-                InfoBanner(
-                  '${summary.uncoveredCount} ${summary.uncoveredCount == 1 ? 'time' : 'times'} with no guard in the next 30 nights.',
-                  tone: Tone.warning,
-                  trailing: TextButton(
-                    onPressed: () =>
-                        context.push('/manage/place/$placeId/schedule'),
-                    child: const Text('View'),
-                  ),
                 ),
               GroupedCard(
                 children: [
                   AppTile(
-                    leading: const StatusIconCircle(
-                      icon: Icons.calendar_today_outlined,
-                      tone: Tone.accent,
-                    ),
-                    title: 'Schedule & shifts',
-                    subtitle: 'View night by night, fix gaps, edit shifts',
+                    title: 'Schedule',
+                    subtitle: 'Nights, rotation, gaps, and shifts',
                     showChevron: true,
                     onTap: () =>
                         context.push('/manage/place/$placeId/schedule'),
                   ),
                   AppTile(
-                    leading: const StatusIconCircle(
-                      icon: Icons.groups_outlined,
-                      tone: Tone.accent,
-                    ),
                     title: 'Members & guards',
                     subtitle:
                         '$guardCount guards · order, fixed shifts, coordinators',
                     showChevron: true,
                     onTap: () => context.push('/manage/place/$placeId/members'),
                   ),
-                  AppTile(
-                    leading: const StatusIconCircle(
-                      icon: Icons.loop_outlined,
-                      tone: Tone.accent,
-                    ),
-                    title: 'Rotation',
-                    subtitle: slots.isEmpty
-                        ? 'Set your nightly shifts'
-                        : '${slots.length} shifts (${slots.map(slotLabel).take(2).join(' · ')}${slots.length > 2 ? '…' : ''})',
-                    showChevron: true,
-                    onTap: () =>
-                        context.push('/manage/place/$placeId/rotation'),
-                  ),
-                  AppTile(
-                    leading: const StatusIconCircle(
-                      icon: Icons.campaign_outlined,
-                      tone: Tone.accent,
-                    ),
-                    title: 'Post announcement',
-                    subtitle: 'Send a notice to guards of ${place.displayName}',
-                    showChevron: true,
-                    onTap: () =>
-                        context.push('/manage/place/$placeId/announcement'),
-                  ),
                 ],
+              ),
+              Text(
+                summary.uncoveredCount == 0
+                    ? (summary.generatedAny
+                          ? 'All covered for the next 30 nights.'
+                          : 'No nights created yet.')
+                    : '${summary.uncoveredCount} ${summary.uncoveredCount == 1 ? 'time' : 'times'} with no guard in the next 30 nights.',
+                style: context.text.bodySmall?.copyWith(
+                  color: summary.uncoveredCount == 0
+                      ? context.colors.muted
+                      : context.colors.warning,
+                ),
               ),
             ],
           ],
         );
       },
+    );
+  }
+}
+
+/// Contextual primary action: the next thing this place actually needs.
+class _PlaceCta extends StatelessWidget {
+  const _PlaceCta({
+    required this.placeId,
+    required this.slotsEmpty,
+    required this.generatedAny,
+    required this.uncoveredCount,
+    this.firstGapNight,
+  });
+
+  final String placeId;
+  final bool slotsEmpty;
+  final bool generatedAny;
+  final int uncoveredCount;
+  final DateTime? firstGapNight;
+
+  @override
+  Widget build(BuildContext context) {
+    if (slotsEmpty) {
+      return OnlineBuilder(
+        builder: (_, online) => FilledButton.icon(
+          icon: const Icon(Icons.add),
+          label: const Text('Set up rotation'),
+          onPressed: online
+              ? () => context.push('/manage/place/$placeId/rotation')
+              : null,
+        ),
+      );
+    }
+    if (!generatedAny) {
+      return OnlineBuilder(
+        builder: (_, online) => FilledButton.icon(
+          icon: const Icon(Icons.auto_fix_high_outlined),
+          label: const Text('Create next 30 nights'),
+          onPressed: online
+              ? () => context.push('/manage/place/$placeId/rotation/preview')
+              : null,
+        ),
+      );
+    }
+    if (uncoveredCount > 0) {
+      return FilledButton.icon(
+        icon: const Icon(Icons.build_outlined),
+        label: Text(
+          'Fix $uncoveredCount ${uncoveredCount == 1 ? 'gap' : 'gaps'}',
+        ),
+        onPressed: () =>
+            context.push(placeScheduleRoute(placeId, firstGapNight)),
+      );
+    }
+    return FilledButton.icon(
+      icon: const Icon(Icons.calendar_today_outlined),
+      label: const Text('View schedule'),
+      onPressed: () => context.push('/manage/place/$placeId/schedule'),
     );
   }
 }

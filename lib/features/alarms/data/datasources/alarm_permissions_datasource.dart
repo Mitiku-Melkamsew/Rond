@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../domain/entities/alarm_permission_status.dart';
@@ -37,14 +36,14 @@ class DeviceAlarmPermissions implements AlarmPermissions {
 
   Future<bool?> _safeIsGranted(
     Permission p, [
-    Future<bool?> Function()? nativeFallback,
+    Future<bool?> Function()? nativeCheck,
   ]) async {
+    final native = await _safeNativeBool(nativeCheck);
+    if (native != null) return native;
     try {
       return await _gateway.isGranted(p);
-    } on MissingPluginException {
-      return await _safeNativeBool(nativeFallback);
     } catch (_) {
-      return await _safeNativeBool(nativeFallback);
+      return null;
     }
   }
 
@@ -58,22 +57,30 @@ class DeviceAlarmPermissions implements AlarmPermissions {
   }
 
   Future<void> _requestOrOpen(
-    Permission p,
+    Permission p, {
+    Future<bool?> Function()? nativeCheck,
     Future<void> Function()? nativeOpener,
-  ) async {
+  }) async {
+    final already = await _safeNativeBool(nativeCheck);
+    if (already == true) return;
+    var granted = false;
     try {
-      final granted = await _gateway.request(p);
-      if (!granted) {
-        if (nativeOpener != null) {
-          await nativeOpener();
-        } else {
-          await _gateway.openSettings();
-        }
-      }
-    } on MissingPluginException {
-      // Ignored outside platform runtime.
+      granted = await _gateway.request(p);
     } catch (_) {
-      await openBatterySettings();
+      granted = false;
+    }
+    if (!granted) {
+      final after = await _safeNativeBool(nativeCheck);
+      if (after == true) return;
+      if (nativeOpener != null) {
+        try {
+          await nativeOpener();
+          return;
+        } catch (_) {}
+      }
+      try {
+        await _gateway.openSettings();
+      } catch (_) {}
     }
   }
 
@@ -83,7 +90,10 @@ class DeviceAlarmPermissions implements AlarmPermissions {
       Permission.scheduleExactAlarm,
       _nativeApi?.canScheduleExactAlarms,
     ),
-    notifications: await _safeIsGranted(Permission.notification),
+    notifications: await _safeIsGranted(
+      Permission.notification,
+      _nativeApi?.areNotificationsEnabled,
+    ),
     batteryUnrestricted: await _safeIsGranted(
       Permission.ignoreBatteryOptimizations,
       _nativeApi?.isIgnoringBatteryOptimizations,
@@ -93,12 +103,16 @@ class DeviceAlarmPermissions implements AlarmPermissions {
   @override
   Future<void> requestExactAlarm() => _requestOrOpen(
     Permission.scheduleExactAlarm,
-    _nativeApi?.openExactAlarmSettings,
+    nativeCheck: _nativeApi?.canScheduleExactAlarms,
+    nativeOpener: _nativeApi?.openExactAlarmSettings,
   );
 
   @override
-  Future<void> requestNotifications() =>
-      _requestOrOpen(Permission.notification, null);
+  Future<void> requestNotifications() => _requestOrOpen(
+    Permission.notification,
+    nativeCheck: _nativeApi?.areNotificationsEnabled,
+    nativeOpener: _nativeApi?.openNotificationSettings,
+  );
 
   @override
   Future<void> openBatterySettings() async {
@@ -116,10 +130,18 @@ class DeviceAlarmPermissions implements AlarmPermissions {
   @override
   Future<void> ensureForTest() async {
     try {
-      if (!(await _gateway.isGranted(Permission.notification))) {
+      final notifOk = await _safeIsGranted(
+        Permission.notification,
+        _nativeApi?.areNotificationsEnabled,
+      );
+      if (notifOk != true) {
         await _gateway.request(Permission.notification);
       }
-      if (!(await _gateway.isGranted(Permission.scheduleExactAlarm))) {
+      final exactOk = await _safeIsGranted(
+        Permission.scheduleExactAlarm,
+        _nativeApi?.canScheduleExactAlarms,
+      );
+      if (exactOk != true) {
         await _gateway.request(Permission.scheduleExactAlarm);
       }
     } catch (_) {}

@@ -47,10 +47,10 @@ void registerPlacesDependencies(GetIt sl) {
       () => WatchGuardHome(sl(), sl(), sl(), sl(), sl(), sl(), sl()),
     )
     ..registerLazySingleton<WatchPlaceDetail>(
-      () => WatchPlaceDetail(sl(), sl()),
+      () => WatchPlaceDetail(sl(), sl(), watchSummary: sl()),
     )
     ..registerLazySingleton<WatchPlaceAdminItems>(
-      () => WatchPlaceAdminItems(sl(), sl()),
+      () => WatchPlaceAdminItems(sl(), sl(), sl(), sl(), sl()),
     )
     ..registerLazySingleton<WatchManagePlaceSummary>(
       () => WatchManagePlaceSummary(sl(), sl(), sl(), sl(), sl()),
@@ -64,7 +64,16 @@ void registerPlacesDependencies(GetIt sl) {
     ..registerLazySingleton<SaveSlot>(() => SaveSlot(sl(), sl()))
     ..registerLazySingleton<DeleteSlot>(() => DeleteSlot(sl(), sl()))
     ..registerLazySingleton<ReorderSlots>(() => ReorderSlots(sl(), sl()))
-    ..registerFactory<PlacesBloc>(() => PlacesBloc(sl(), sl()))
+    ..registerFactory<PlacesBloc>(
+      () => PlacesBloc(
+        sl(),
+        sl(),
+        saveAlarmSettings: sl(),
+        toggleShiftAlarm: sl(),
+        settingsRepo: sl(),
+        alarmPermissions: sl(),
+      ),
+    )
     ..registerFactory<PlaceDetailBloc>(() => PlaceDetailBloc(sl()))
     ..registerFactory<PlaceFormBloc>(() => PlaceFormBloc(sl()))
     ..registerFactory<ManagePlaceBloc>(() => ManagePlaceBloc(sl(), sl(), sl()));

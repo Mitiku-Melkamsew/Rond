@@ -62,38 +62,22 @@ class WatchManagePlaceSummary {
                 users[m.userId]!.displayName,
           ];
 
-          final now = _clock.now();
-          final baseNight = _nightViewBuilder.activeOrUpcomingNight(now, slots);
-          var uncoveredCount = 0;
-          var generatedAny = false;
-          if (slots.isNotEmpty) {
-            for (var i = 0; i < 30; i++) {
-              final n = DateTime.utc(
-                baseNight.year,
-                baseNight.month,
-                baseNight.day + i,
-              );
-              final nv = _nightViewBuilder.build(
-                night: n,
-                slots: slots,
-                shifts: placeShifts,
-                users: usersList,
-              );
-              if (nv.shifts.isEmpty) continue;
-              generatedAny = true;
-              for (final g in nv.uncovered) {
-                if (g.end.isAfter(now)) uncoveredCount++;
-              }
-            }
-          }
+          final horizon = _nightViewBuilder.summarizeHorizon(
+            now: _clock.now(),
+            slots: slots,
+            shifts: placeShifts,
+            users: usersList,
+          );
 
           return ManagePlaceSummary(
             place: place,
             slots: slots,
             guardCount: guardCount,
             coordinators: coordinators,
-            generatedAny: generatedAny,
-            uncoveredCount: uncoveredCount,
+            generatedAny: horizon.generatedAny,
+            uncoveredCount: horizon.uncoveredCount,
+            firstGapNight: horizon.firstGapNight,
+            firstGapRange: horizon.firstGapRange,
           );
         },
       );

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
+import '../../../../core/clock/clock.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
@@ -21,8 +22,10 @@ import '../../../../core/widgets/guard_avatar.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/skeleton_card.dart';
+import '../../../../core/widgets/status_chip.dart';
 import '../../../../core/widgets/status_icon_circle.dart';
 import '../../../../core/widgets/time_pickers.dart';
+import '../../../schedule/domain/entities/shift.dart';
 import '../../domain/entities/offline_alarm_override.dart';
 import '../blocs/my_shifts_bloc.dart';
 import '../blocs/my_shifts_event.dart';
@@ -54,6 +57,9 @@ class _MyShiftsView extends StatelessWidget {
         );
       }
       final time = context.read<CommunityTime>();
+      final now = sl.isRegistered<Clock>()
+          ? sl<Clock>().now()
+          : DateTime.now().toUtc();
       final alarm = state.settings;
       final shifts = state.shifts;
       return AppPage(
@@ -89,12 +95,38 @@ class _MyShiftsView extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(s.placeName, style: context.text.titleMedium),
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(s.placeName, style: context.text.titleMedium),
+                            if (time.relativeShiftLabel(
+                                  now,
+                                  s.shift.start,
+                                  s.shift.end,
+                                ) !=
+                                null)
+                              StatusChip(
+                                time.relativeShiftLabel(
+                                  now,
+                                  s.shift.start,
+                                  s.shift.end,
+                                )!,
+                                tone: !s.shift.start.isAfter(now)
+                                    ? Tone.success
+                                    : Tone.accent,
+                              ),
+                            if (s.shift.source == ShiftSource.manual)
+                              const StatusChip('Edited', tone: Tone.neutral),
+                          ],
+                        ),
                         const SizedBox(height: 2),
                         Text(
                           time.dayRange(s.shift.start, s.shift.end),
                           style: context.text.bodyMedium?.copyWith(
                             color: context.colors.muted,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         if (s.companions.isNotEmpty) ...[

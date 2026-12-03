@@ -13,6 +13,7 @@ class AppCard extends StatelessWidget {
     this.color,
     this.borderRadius = AppRadius.lg,
     this.showBorder = false,
+    this.borderColor,
   });
 
   final Widget child;
@@ -21,18 +22,22 @@ class AppCard extends StatelessWidget {
   final Color? color;
   final double borderRadius;
   final bool showBorder;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(borderRadius);
     final bg = color ?? context.colors.surface;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bordered = showBorder || (isDark && color == null);
+    final bordered =
+        borderColor != null || showBorder || (isDark && color == null);
     return Container(
       decoration: BoxDecoration(
         color: bg,
         borderRadius: radius,
-        border: bordered ? Border.all(color: context.colors.outline) : null,
+        border: bordered
+            ? Border.all(color: borderColor ?? context.colors.outline)
+            : null,
         boxShadow: isDark
             ? null
             : color != null

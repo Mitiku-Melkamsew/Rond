@@ -82,6 +82,7 @@ void registerAlarmsDependencies(
         settingsRepo: sl(),
         saveOverride: sl(),
         deleteOverride: sl(),
+        alarmPermissions: sl(),
       ),
     )
     ..registerFactory<AlarmGuideBloc>(() => AlarmGuideBloc(sl(), sl()));

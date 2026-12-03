@@ -79,6 +79,7 @@ import 'package:rond/features/schedule/presentation/blocs/edit_shift_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/rotation_preview_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/rotation_setup_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/schedule_bloc.dart';
+import 'package:rond/features/schedule/presentation/blocs/tonight_timeline_bloc.dart';
 import 'package:rond/features/settings/domain/repositories/settings_repository.dart';
 import 'package:rond/features/settings/domain/usecases/set_time_zone.dart';
 import 'package:rond/features/settings/domain/usecases/watch_time_zone.dart';
@@ -203,6 +204,7 @@ void main() {
         sl<EditShiftBloc>(),
         sl<RotationSetupBloc>(),
         sl<RotationPreviewBloc>(),
+        sl<TonightTimelineBloc>(),
         sl<LoginBloc>(),
         sl<AccountBloc>(),
       ];

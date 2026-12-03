@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/entities/alarm_settings_data.dart';
 import '../../domain/entities/my_shift.dart';
 import '../../domain/entities/offline_alarm_override.dart';
+import '../../domain/repositories/alarm_permissions.dart';
 import '../../domain/repositories/alarm_settings_repository.dart';
 import '../../domain/usecases/delete_offline_alarm_override.dart';
 import '../../domain/usecases/save_alarm_settings.dart';
@@ -22,9 +23,11 @@ class MyShiftsBloc extends Bloc<MyShiftsEvent, MyShiftsState> {
     AlarmSettingsRepository? settingsRepo,
     SaveOfflineAlarmOverride? saveOverride,
     DeleteOfflineAlarmOverride? deleteOverride,
+    AlarmPermissions? alarmPermissions,
   }) : _settingsRepo = settingsRepo,
        _saveOverride = saveOverride,
        _deleteOverride = deleteOverride,
+       _alarmPermissions = alarmPermissions,
        super(const MyShiftsState()) {
     on<MyShiftsStarted>(_onStarted);
     on<MyShiftsGlobalToggled>(_onGlobalToggled);
@@ -32,6 +35,7 @@ class MyShiftsBloc extends Bloc<MyShiftsEvent, MyShiftsState> {
     on<MyShiftsShiftAlarmToggled>(_onShiftAlarmToggled);
     on<MyShiftsOfflineAlarmSaved>(_onOfflineSaved);
     on<MyShiftsOfflineAlarmDeleted>(_onOfflineDeleted);
+    on<MyShiftsAlarmReadinessChecked>(_onAlarmReadinessChecked);
   }
 
   final WatchMyShifts _watchMyShifts;
@@ -41,6 +45,18 @@ class MyShiftsBloc extends Bloc<MyShiftsEvent, MyShiftsState> {
   final AlarmSettingsRepository? _settingsRepo;
   final SaveOfflineAlarmOverride? _saveOverride;
   final DeleteOfflineAlarmOverride? _deleteOverride;
+  final AlarmPermissions? _alarmPermissions;
+
+  Future<void> _checkAlarmReadiness(Emitter<MyShiftsState> emit) async {
+    final perms = _alarmPermissions;
+    if (perms == null) return;
+    try {
+      final status = await perms.checkStatus();
+      if (!isClosed) {
+        emit(state.copyWith(alarmSetupIncomplete: status.hasIncomplete));
+      }
+    } catch (_) {}
+  }
 
   Future<void> _onStarted(MyShiftsStarted event, Emitter<MyShiftsState> emit) =>
       Future.wait([
@@ -57,6 +73,7 @@ class MyShiftsBloc extends Bloc<MyShiftsEvent, MyShiftsState> {
             _settingsRepo.watchOverrides(),
             onData: (overrides) => state.copyWith(overrides: overrides),
           ),
+        _checkAlarmReadiness(emit),
       ]);
 
   Future<void> _onGlobalToggled(
@@ -95,4 +112,9 @@ class MyShiftsBloc extends Bloc<MyShiftsEvent, MyShiftsState> {
   ) async {
     await _deleteOverride?.call(event.id);
   }
+
+  Future<void> _onAlarmReadinessChecked(
+    MyShiftsAlarmReadinessChecked event,
+    Emitter<MyShiftsState> emit,
+  ) => _checkAlarmReadiness(emit);
 }

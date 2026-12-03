@@ -145,12 +145,20 @@ void main() {
         ]),
       );
 
+      final expectedGapStart = time.instantFor(
+        nightDate: night,
+        timeOfDay: const Duration(hours: 21),
+        dayOffset: 0,
+      );
+      final expectedGapEnd = expectedGapStart.add(const Duration(minutes: 180));
       final summary = (await uc('p1').first)!;
       expect(summary.slots.map((s) => s.id), ['s0', 's1']);
       expect(summary.guardCount, 1);
       expect(summary.coordinators, ['Dan Tadesse']);
       expect(summary.generatedAny, isTrue);
       expect(summary.uncoveredCount, 1);
+      expect(summary.firstGapNight, night);
+      expect(summary.firstGapRange, TimeRange(expectedGapStart, expectedGapEnd));
       expect(summary.props, [
         place,
         summary.slots,
@@ -158,6 +166,8 @@ void main() {
         const ['Dan Tadesse'],
         true,
         1,
+        night,
+        TimeRange(expectedGapStart, expectedGapEnd),
       ]);
     },
   );

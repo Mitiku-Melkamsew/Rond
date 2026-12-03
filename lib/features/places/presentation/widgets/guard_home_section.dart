@@ -12,6 +12,7 @@ import '../../../../core/time/community_time_format.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_tile.dart';
 import '../../../../core/widgets/call_button.dart';
+import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/gap.dart';
 import '../../../../core/widgets/grouped_card.dart';
 import '../../../../core/widgets/guard_avatar.dart';
@@ -20,6 +21,8 @@ import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../domain/entities/guard_home_data.dart';
 import '../../domain/entities/place_duty.dart';
+import '../blocs/places_bloc.dart';
+import '../blocs/places_event.dart';
 
 class GuardHomeSection extends StatelessWidget {
   const GuardHomeSection(this.home, {super.key, this.duties = const []});
@@ -38,6 +41,31 @@ class GuardHomeSection extends StatelessWidget {
     return rem == 0 ? 'Starts in $hours h' : 'Starts in $hours h $rem min';
   }
 
+  static String _watchLabel(
+    CommunityTime time,
+    DateTime now,
+    DateTime start,
+    DateTime end,
+  ) {
+    if (!start.isAfter(now) && end.isAfter(now)) return 'On duty now';
+    if (start.difference(now).inHours < 18) {
+      return _countdownLabel(now, start, end);
+    }
+    return 'Next watch · ${time.day(start)}';
+  }
+
+  Future<void> _turnOnAlarm(BuildContext context, String shiftId) async {
+    final ok = await confirmDialog(
+      context,
+      title: 'Turn on this alarm?',
+      message: 'Rond will ring before this watch starts.',
+      confirmLabel: 'Turn on',
+    );
+    if (ok && context.mounted) {
+      context.read<PlacesBloc>().add(PlacesAlarmTurnedOn(shiftId: shiftId));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final time = context.read<CommunityTime>();
@@ -53,13 +81,26 @@ class GuardHomeSection extends StatelessWidget {
         : duties.where((d) => d.place.id == today.shift.placeId).firstOrNull;
     final nextShift = todayDuty?.nextShift;
     final nextGuards = todayDuty?.nextGuards ?? const [];
+    final showNextShift =
+        nextShift != null &&
+        nextGuards.isNotEmpty &&
+        (today == null || nextShift.id != today.shift.id);
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final heroColor = isDark
+        ? AppPalette.darkPrimarySoft
+        : context.scheme.primary;
+    final heroPillColor = isDark
+        ? context.colors.accent.withAlpha(56)
+        : AppPalette.primaryOnDark;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (today != null) ...[
           AppCard(
-            color: context.scheme.primary,
+            color: heroColor,
+            borderColor: isDark ? context.colors.accent.withAlpha(140) : null,
             borderRadius: AppRadius.xl,
             padding: const EdgeInsets.all(AppSpacing.xl),
             onTap: () => context.push('/places/${today.shift.placeId}'),
@@ -77,24 +118,11 @@ class GuardHomeSection extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (!today.alarmOn)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withAlpha(36),
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                        ),
-                        child: Text(
-                          'Alarm off',
-                          style: context.text.bodySmall?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
+                    _AlarmChip(
+                      on: home.alarmsEnabled && today.alarmOn,
+                      globalOff: !home.alarmsEnabled,
+                      onTap: () => _turnOnAlarm(context, today.shift.id),
+                    ),
                   ],
                 ),
                 Gap.xs,
@@ -104,6 +132,7 @@ class GuardHomeSection extends StatelessWidget {
                     fontSize: AppFont.display,
                     color: Colors.white,
                     height: 1.15,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
                 Gap.sm,
@@ -113,14 +142,15 @@ class GuardHomeSection extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: AppPalette.primaryOnDark,
+                    color: heroPillColor,
                     borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                   child: Text(
-                    _countdownLabel(now, today.shift.start, today.shift.end),
+                    _watchLabel(time, now, today.shift.start, today.shift.end),
                     style: context.text.bodySmall?.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
@@ -152,7 +182,7 @@ class GuardHomeSection extends StatelessWidget {
               ],
             ),
           ),
-          if (nextShift != null && nextGuards.isNotEmpty) ...[
+          if (showNextShift) ...[
             const SizedBox(height: AppSpacing.lg),
             SectionLabel('Next shift · ${time.clock(nextShift.start)}'),
             GroupedCard(
@@ -166,7 +196,7 @@ class GuardHomeSection extends StatelessWidget {
               ],
             ),
           ],
-          if (home.otherPlacesSameShiftToday.isNotEmpty && duties.isEmpty) ...[
+          if (home.otherPlacesSameShiftToday.isNotEmpty) ...[
             Gap.sm,
             const SectionLabel('Other places'),
             GroupedCard(
@@ -215,6 +245,63 @@ class GuardHomeSection extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _AlarmChip extends StatelessWidget {
+  const _AlarmChip({
+    required this.on,
+    required this.globalOff,
+    required this.onTap,
+  });
+
+  final bool on;
+  final bool globalOff;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = on
+        ? 'Alarm on'
+        : globalOff
+        ? 'Alarms off · Turn on'
+        : 'Alarm off · Turn on';
+    return Semantics(
+      button: !on,
+      label: label,
+      child: InkWell(
+        onTap: on ? null : onTap,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: 6,
+          ),
+          decoration: BoxDecoration(
+            color: Colors.white.withAlpha(36),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                on ? Icons.alarm_on_outlined : Icons.alarm_add_outlined,
+                size: 15,
+                color: Colors.white,
+              ),
+              Gap.xs,
+              Text(
+                label,
+                style: context.text.bodySmall?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
