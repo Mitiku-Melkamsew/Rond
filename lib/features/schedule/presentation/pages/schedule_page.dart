@@ -178,6 +178,15 @@ class _View extends StatelessWidget {
             if (u.night != s.night) u,
         ];
         final timeline = _buildEntries(view);
+        final now = sl.isRegistered<Clock>()
+            ? sl<Clock>().now()
+            : DateTime.now().toUtc();
+        final nowLocal = time.toLocal(now.subtract(const Duration(hours: 12)));
+        final todayNight = DateTime.utc(
+          nowLocal.year,
+          nowLocal.month,
+          nowLocal.day,
+        );
 
         return AppPage(
           title: s.place?.displayName ?? 'Schedule',
@@ -235,6 +244,11 @@ class _View extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (s.night != todayNight)
+                  TextButton(
+                    onPressed: () => bloc.add(const ScheduleTodayRequested()),
+                    child: const Text('Today'),
+                  ),
                 IconButton(
                   tooltip: 'Next night',
                   onPressed: () => bloc.add(const ScheduleDaysMoved(1)),
@@ -251,8 +265,8 @@ class _View extends StatelessWidget {
                   title: 'No shifts for this night',
                   message: canManage
                       ? (s.hasSlots
-                            ? 'Tap Generate next 30 days below to schedule this place.'
-                            : 'Set up default shifts first, then generate.')
+                            ? 'Create the next 30 nights to schedule this place.'
+                            : 'Set up your rotation first, then create nights.')
                       : 'No shifts are scheduled for this night.',
                 ),
               )
@@ -340,7 +354,7 @@ class _View extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${otherGaps.length} uncovered ${otherGaps.length == 1 ? 'period' : 'periods'} in next 30 days',
+                      '${otherGaps.length} ${otherGaps.length == 1 ? 'time' : 'times'} with no guard in the next 30 nights',
                       style: context.text.titleMedium?.copyWith(
                         color: context.colors.warning,
                       ),
@@ -398,10 +412,10 @@ class _View extends StatelessWidget {
                             : () async {
                                 final ok = await confirmDialog(
                                   context,
-                                  title: 'Back to default?',
+                                  title: 'Reset this night?',
                                   message:
-                                      'Reset this night and coming nights back to the default shifts and rotation order.',
-                                  confirmLabel: 'Reset to default',
+                                      'This night and coming nights go back to the rotation.',
+                                  confirmLabel: 'Reset',
                                 );
                                 if (ok && context.mounted) {
                                   bloc.add(
@@ -412,7 +426,7 @@ class _View extends StatelessWidget {
                                   );
                                 }
                               },
-                        child: const Text('Back to default'),
+                        child: const Text('Reset this night'),
                       ),
                     ),
                   ),
@@ -429,7 +443,7 @@ class _View extends StatelessWidget {
                               : '/manage/place/$placeId/rotation',
                         ),
                   child: Text(
-                    s.hasSlots ? 'Generate next 30 days' : 'Default schedule',
+                    s.hasSlots ? 'Create next 30 nights' : 'Set up rotation',
                   ),
                 ),
               ),

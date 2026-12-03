@@ -147,15 +147,12 @@ class _RotationSetupView extends StatelessWidget {
     },
     builder: (context, s) {
       if (s.loading) {
-        return const AppPage(
-          title: 'Default schedule',
-          children: [SkeletonList()],
-        );
+        return const AppPage(title: 'Rotation', children: [SkeletonList()]);
       }
       final place = s.place;
       if (place == null) {
         return const AppPage(
-          title: 'Default schedule',
+          title: 'Rotation',
           children: [Text('Place not found')],
         );
       }

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 /// ===========================================================================
 ///  THE ONLY PLACE TO CHANGE THE APP'S COLORS.
-///  Light, calm, high-contrast watch palette with cobalt primary accent.
+///  Light, calm, high-contrast watch palette with cobalt primary accent,
+///  plus a deep night palette for 2–4 AM use.
 /// ===========================================================================
 abstract final class AppPalette {
+  // ---- Light
   static const Color primary = Color(0xFF1D5CE5);
   static const Color primarySoft = Color(0xFFEEF4FF);
   static const Color primaryOnDark = Color(0xFF3E75EE);
@@ -26,6 +28,25 @@ abstract final class AppPalette {
 
   static const Color textPrimary = Color(0xFF0F172A);
   static const Color textMuted = Color(0xFF64748B);
+
+  // ---- Dark
+  static const Color darkPrimary = Color(0xFF5B8DEF);
+  static const Color darkPrimarySoft = Color(0xFF16233D);
+  static const Color darkSuccess = Color(0xFF4ADE80);
+  static const Color darkSuccessSoft = Color(0xFF0F2A1D);
+  static const Color darkWarning = Color(0xFFF59E0B);
+  static const Color darkWarningSoft = Color(0xFF2A2110);
+  static const Color darkDanger = Color(0xFFF87171);
+  static const Color darkDangerSoft = Color(0xFF2A1416);
+  static const Color darkDangerBorder = Color(0xFF7F1D1D);
+
+  static const Color darkBackground = Color(0xFF0B1220);
+  static const Color darkSurface = Color(0xFF111A2B);
+  static const Color darkSurfaceSubtle = Color(0xFF162033);
+  static const Color darkOutline = Color(0xFF24324A);
+
+  static const Color darkTextPrimary = Color(0xFFE6EAF2);
+  static const Color darkTextMuted = Color(0xFF94A3B8);
 
   static const List<(Color bg, Color fg)> avatarTones = [
     (Color(0xFFD1FAE5), Color(0xFF065F46)), // soft mint

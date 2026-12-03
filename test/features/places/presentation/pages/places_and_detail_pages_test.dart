@@ -109,7 +109,7 @@ void main() {
     ),
   );
 
-  testWidgets('DUT-1, SYN-4 PlacesPage renders empty state and offline chip', (
+  testWidgets('DUT-1 PlacesPage renders empty state without a page sync chip', (
     tester,
   ) async {
     when(() => watchDuties()).thenAnswer((_) => Stream.value(const []));
@@ -117,7 +117,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(AppStrings.noPlacesYet), findsOneWidget);
-    expect(find.text(AppStrings.offline), findsOneWidget);
+    expect(find.text(AppStrings.tonight), findsOneWidget);
+    expect(find.text(AppStrings.offline), findsNothing);
   });
 
   testWidgets(

@@ -20,6 +20,10 @@ class ScheduleDaysMoved extends ScheduleEvent {
   List<Object?> get props => [days];
 }
 
+class ScheduleTodayRequested extends ScheduleEvent {
+  const ScheduleTodayRequested();
+}
+
 class ScheduleNightSelected extends ScheduleEvent {
   const ScheduleNightSelected(this.night);
   final DateTime night;

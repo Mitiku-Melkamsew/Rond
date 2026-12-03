@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme_preference.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
@@ -118,9 +119,55 @@ class _AccountView extends StatelessWidget {
               ),
             ],
           ),
-          const SectionLabel('Time & calendar'),
+          const SectionLabel('Display'),
           GroupedCard(
             children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Appearance', style: context.text.titleMedium),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'System follows your phone. Dark is easier at night.',
+                      style: context.text.bodySmall?.copyWith(
+                        color: context.colors.muted,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<AppThemePreference>(
+                        segments: const [
+                          ButtonSegment(
+                            value: AppThemePreference.system,
+                            label: Text('System'),
+                          ),
+                          ButtonSegment(
+                            value: AppThemePreference.light,
+                            label: Text('Light'),
+                          ),
+                          ButtonSegment(
+                            value: AppThemePreference.dark,
+                            label: Text('Dark'),
+                          ),
+                        ],
+                        selected: {alarm.themeMode},
+                        showSelectedIcon: false,
+                        onSelectionChanged: (v) => context
+                            .read<AccountBloc>()
+                            .add(AccountThemeModeChanged(v.first)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               AppTile(
                 title: 'Ethiopian clock',
                 subtitle: 'Show Ethiopian hours (e.g. 9:00 Night for 3:00 AM)',
@@ -143,6 +190,7 @@ class _AccountView extends StatelessWidget {
               ),
             ],
           ),
+          const SectionLabel('Security'),
           OutlinedButton(
             onPressed: s.busy ? null : () => _changePassword(context),
             child: const Text('Change password'),

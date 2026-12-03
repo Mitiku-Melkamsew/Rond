@@ -9,6 +9,7 @@ import '../features/auth/presentation/blocs/auth_bloc.dart';
 import '../features/auth/presentation/blocs/auth_state.dart';
 import '../features/sync/presentation/blocs/sync_status_bloc.dart';
 import '../features/sync/presentation/blocs/sync_status_event.dart';
+import '../features/sync/presentation/widgets/sync_status_bar.dart';
 import 'injection.dart';
 
 /// Bottom navigation. Delegates tab visibility to [Permissions].
@@ -35,7 +36,21 @@ class _HomeShellState extends State<HomeShell> {
     final idx = widget.shell.currentIndex;
     final selected = (!canManage && idx > 2) ? 0 : idx;
     return Scaffold(
-      body: widget.shell,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            const SyncStatusBar(),
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: widget.shell,
+              ),
+            ),
+          ],
+        ),
+      ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: context.colors.outline)),
@@ -48,9 +63,9 @@ class _HomeShellState extends State<HomeShell> {
           ),
           destinations: [
             const NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: AppStrings.places,
+              icon: Icon(Icons.nightlight_outlined),
+              selectedIcon: Icon(Icons.nightlight),
+              label: AppStrings.tonight,
             ),
             const NavigationDestination(
               icon: Icon(Icons.calendar_today_outlined),
@@ -64,9 +79,9 @@ class _HomeShellState extends State<HomeShell> {
             ),
             if (canManage)
               const NavigationDestination(
-                icon: Icon(Icons.menu),
-                selectedIcon: Icon(Icons.menu),
-                label: 'More',
+                icon: Icon(Icons.admin_panel_settings_outlined),
+                selectedIcon: Icon(Icons.admin_panel_settings),
+                label: AppStrings.manage,
               ),
           ],
         ),

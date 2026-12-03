@@ -67,100 +67,6 @@ class _MyShiftsView extends StatelessWidget {
           ),
         ),
         children: [
-          if (alarm != null)
-            GroupedCard(
-              children: [
-                AppTile(
-                  leading: StatusIconCircle(
-                    icon: alarm.enabled
-                        ? Icons.alarm_on_outlined
-                        : Icons.alarm_off_outlined,
-                    tone: alarm.enabled ? Tone.accent : Tone.neutral,
-                  ),
-                  title: alarm.enabled
-                      ? 'Alarms ring ${alarm.leadMinutes} min before watch'
-                      : 'Alarms paused on this phone',
-                  trailing: DropdownButton<int>(
-                    value: [5, 10, 15, 30, 45, 60].contains(alarm.leadMinutes)
-                        ? alarm.leadMinutes
-                        : 10,
-                    underline: const SizedBox.shrink(),
-                    items: [
-                      for (final m in [5, 10, 15, 30, 45, 60])
-                        DropdownMenuItem(value: m, child: Text('$m min')),
-                    ],
-                    onChanged: (m) {
-                      if (m != null) {
-                        context.read<MyShiftsBloc>().add(
-                          MyShiftsLeadMinutesChanged(m),
-                        );
-                      }
-                    },
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.xs,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      TextButton.icon(
-                        onPressed: () => context.push('/alarm-guide'),
-                        icon: const Icon(Icons.tune, size: 18),
-                        label: const Text('Alarm setup'),
-                      ),
-                      TextButton(
-                        onPressed: () => context.read<MyShiftsBloc>().add(
-                          MyShiftsGlobalToggled(!alarm.enabled),
-                        ),
-                        child: Text(alarm.enabled ? 'Turn off' : 'Turn on'),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            )
-          else
-            InfoBanner(
-              'Make sure your phone lets Rond ring alarms.',
-              tone: Tone.accent,
-              icon: Icons.alarm,
-              trailing: TextButton(
-                onPressed: () => context.push('/alarm-guide'),
-                child: const Text('Set up'),
-              ),
-            ),
-          if (state.overrides.isNotEmpty) ...[
-            const SectionLabel('Offline alarms (until next sync)'),
-            GroupedCard(
-              children: [
-                for (final o in state.overrides)
-                  AppTile(
-                    leading: const StatusIconCircle(
-                      icon: Icons.alarm_add_outlined,
-                      tone: Tone.accent,
-                    ),
-                    title: o.placeName,
-                    subtitle: o.end == null
-                        ? time.dayRange(o.start, o.start)
-                        : time.dayRange(o.start, o.end!),
-                    badge: o.clearOnSync ? 'Until sync' : 'Saved locally',
-                    trailing: IconButton(
-                      tooltip: 'Remove offline alarm',
-                      icon: Icon(
-                        Icons.delete_outline,
-                        color: context.colors.danger,
-                      ),
-                      onPressed: () => context.read<MyShiftsBloc>().add(
-                        MyShiftsOfflineAlarmDeleted(o.id),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ],
           if (shifts.isEmpty && state.overrides.isEmpty)
             const SizedBox(
               height: 280,
@@ -244,10 +150,68 @@ class _MyShiftsView extends StatelessWidget {
                 ],
               ),
             ),
-          OutlinedButton.icon(
+          if (alarm != null)
+            GroupedCard(
+              children: [
+                AppTile(
+                  leading: StatusIconCircle(
+                    icon: alarm.enabled
+                        ? Icons.alarm_on_outlined
+                        : Icons.alarm_off_outlined,
+                    tone: alarm.enabled ? Tone.accent : Tone.neutral,
+                  ),
+                  title: alarm.enabled
+                      ? 'Alarms on · ${alarm.leadMinutes} min before'
+                      : 'Alarms paused on this phone',
+                  subtitle: 'Change in Account',
+                  showChevron: true,
+                  onTap: () => context.push('/account'),
+                ),
+              ],
+            )
+          else
+            InfoBanner(
+              'Make sure your phone lets Rond ring alarms.',
+              tone: Tone.accent,
+              icon: Icons.alarm,
+              trailing: TextButton(
+                onPressed: () => context.push('/alarm-guide'),
+                child: const Text('Set up'),
+              ),
+            ),
+          if (state.overrides.isNotEmpty) ...[
+            const SectionLabel('Saved on this phone'),
+            GroupedCard(
+              children: [
+                for (final o in state.overrides)
+                  AppTile(
+                    leading: const StatusIconCircle(
+                      icon: Icons.alarm_add_outlined,
+                      tone: Tone.accent,
+                    ),
+                    title: o.placeName,
+                    subtitle: o.end == null
+                        ? time.dayRange(o.start, o.start)
+                        : time.dayRange(o.start, o.end!),
+                    badge: o.clearOnSync ? 'Until sync' : 'Saved locally',
+                    trailing: IconButton(
+                      tooltip: 'Remove offline alarm',
+                      icon: Icon(
+                        Icons.delete_outline,
+                        color: context.colors.danger,
+                      ),
+                      onPressed: () => context.read<MyShiftsBloc>().add(
+                        MyShiftsOfflineAlarmDeleted(o.id),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+          TextButton.icon(
             onPressed: () => _showOfflineAlarmSheet(context, time),
             icon: const Icon(Icons.alarm_add_outlined),
-            label: const Text('Add offline alarm (until sync)'),
+            label: const Text('Add an offline alarm'),
           ),
         ],
       );

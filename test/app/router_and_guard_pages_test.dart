@@ -207,14 +207,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text(AppStrings.places), findsWidgets);
+      expect(find.text(AppStrings.tonight), findsWidgets);
       expect(find.text(AppStrings.myShifts), findsOneWidget);
       expect(find.text(AppStrings.news), findsOneWidget);
       expect(find.text(AppStrings.manage), findsNothing);
 
       router.go('/manage');
       await tester.pumpAndSettle();
-      expect(find.text(AppStrings.places), findsWidgets);
+      expect(find.text(AppStrings.tonight), findsWidgets);
       router.dispose();
     },
   );
@@ -319,16 +319,12 @@ void main() {
       await tester.pumpWidget(wrap(const MyShiftsPage()));
       await tester.pumpAndSettle();
       expect(find.text('Market'), findsOneWidget);
-      expect(find.text('10 min'), findsOneWidget);
+      expect(find.textContaining('10 min before'), findsOneWidget);
       expect(
         find.textContaining('Mulugeta Abebe (unavailable)'),
         findsOneWidget,
       );
       expect(find.byTooltip('Account'), findsOneWidget);
-      await tester.tap(find.text('Turn off'));
-      verify(
-        () => saveAlarm(const AlarmSettingsData(enabled: false)),
-      ).called(1);
       await tester.tap(find.byType(Switch).last);
       verify(() => toggleShift('sh1', on: false)).called(1);
 

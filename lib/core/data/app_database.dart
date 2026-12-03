@@ -114,6 +114,7 @@ class AlarmSettings extends Table {
       boolean().withDefault(const Constant(true))();
   BoolColumn get useEthiopianCalendar =>
       boolean().withDefault(const Constant(true))();
+  TextColumn get themeMode => text().withDefault(const Constant('system'))();
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -150,7 +151,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -170,6 +171,9 @@ class AppDatabase extends _$AppDatabase {
         // so inserts on phones upgraded from v2/v3 never violate old constraints.
         await m.alterTable(TableMigration(places));
         await m.alterTable(TableMigration(shifts));
+      }
+      if (from < 5) {
+        await m.addColumn(alarmSettings, alarmSettings.themeMode);
       }
     },
   );

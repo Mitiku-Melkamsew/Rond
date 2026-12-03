@@ -412,7 +412,7 @@ void main() {
 
       when(() => authBloc.state).thenReturn(const Authenticated(coordOnly));
       final r5 = await pushPage(tester, const ManagePage());
-      expect(find.text('Coordinator'), findsOneWidget);
+      expect(find.text('Tonight'), findsOneWidget);
       r5.dispose();
     },
   );
@@ -721,15 +721,15 @@ void main() {
         ..registerFactory<AdminUsersBloc>(() => aub)
         ..registerFactory<TimeZoneBloc>(() => tzb);
 
-      // 1. ManagePlacePage: View uncovered, Generate next 30 days bottom button, all 4 MenuRows
+      // 1. ManagePlacePage: View uncovered, Create next 30 nights bottom button, all 4 MenuRows
       final r1 = await pushPage(tester, const ManagePlacePage(placeId: 'p1'));
       for (final label in [
         'View',
         'Schedule & shifts',
         'Members & guards',
-        'Default schedule',
+        'Rotation',
         'Post announcement',
-        'Generate next 30 days',
+        'Create next 30 nights',
       ]) {
         await tester.ensureVisible(find.text(label));
         await tester.tap(find.text(label));

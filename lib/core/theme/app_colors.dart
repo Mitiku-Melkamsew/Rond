@@ -23,11 +23,15 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.dangerBorder,
     required this.muted,
     required this.outline,
+    required this.background,
     required this.surface,
     required this.surfaceSubtle,
   });
 
-  factory AppColors.fromPalette() => const AppColors(
+  factory AppColors.fromBrightness(Brightness brightness) =>
+      brightness == Brightness.dark ? AppColors.dark() : AppColors.light();
+
+  factory AppColors.light() => const AppColors(
     accent: AppPalette.primary,
     accentSoft: AppPalette.primarySoft,
     success: AppPalette.success,
@@ -39,9 +43,30 @@ class AppColors extends ThemeExtension<AppColors> {
     dangerBorder: AppPalette.dangerBorder,
     muted: AppPalette.textMuted,
     outline: AppPalette.outline,
+    background: AppPalette.background,
     surface: AppPalette.surface,
     surfaceSubtle: AppPalette.surfaceSubtle,
   );
+
+  factory AppColors.dark() => const AppColors(
+    accent: AppPalette.darkPrimary,
+    accentSoft: AppPalette.darkPrimarySoft,
+    success: AppPalette.darkSuccess,
+    successSoft: AppPalette.darkSuccessSoft,
+    warning: AppPalette.darkWarning,
+    warningSoft: AppPalette.darkWarningSoft,
+    danger: AppPalette.darkDanger,
+    dangerSoft: AppPalette.darkDangerSoft,
+    dangerBorder: AppPalette.darkDangerBorder,
+    muted: AppPalette.darkTextMuted,
+    outline: AppPalette.darkOutline,
+    background: AppPalette.darkBackground,
+    surface: AppPalette.darkSurface,
+    surfaceSubtle: AppPalette.darkSurfaceSubtle,
+  );
+
+  /// Kept for existing call sites; the light palette is the default.
+  factory AppColors.fromPalette() => AppColors.light();
 
   final Color accent,
       accentSoft,
@@ -54,6 +79,7 @@ class AppColors extends ThemeExtension<AppColors> {
       dangerBorder,
       muted,
       outline,
+      background,
       surface,
       surfaceSubtle;
 
@@ -83,10 +109,59 @@ class AppColors extends ThemeExtension<AppColors> {
   }
 
   @override
-  AppColors copyWith() => this;
+  AppColors copyWith({
+    Color? accent,
+    Color? accentSoft,
+    Color? success,
+    Color? successSoft,
+    Color? warning,
+    Color? warningSoft,
+    Color? danger,
+    Color? dangerSoft,
+    Color? dangerBorder,
+    Color? muted,
+    Color? outline,
+    Color? background,
+    Color? surface,
+    Color? surfaceSubtle,
+  }) => AppColors(
+    accent: accent ?? this.accent,
+    accentSoft: accentSoft ?? this.accentSoft,
+    success: success ?? this.success,
+    successSoft: successSoft ?? this.successSoft,
+    warning: warning ?? this.warning,
+    warningSoft: warningSoft ?? this.warningSoft,
+    danger: danger ?? this.danger,
+    dangerSoft: dangerSoft ?? this.dangerSoft,
+    dangerBorder: dangerBorder ?? this.dangerBorder,
+    muted: muted ?? this.muted,
+    outline: outline ?? this.outline,
+    background: background ?? this.background,
+    surface: surface ?? this.surface,
+    surfaceSubtle: surfaceSubtle ?? this.surfaceSubtle,
+  );
 
   @override
-  AppColors lerp(ThemeExtension<AppColors>? other, double t) => this;
+  AppColors lerp(ThemeExtension<AppColors>? other, double t) {
+    if (other is! AppColors) return this;
+    Color mix(Color a, Color b) => Color.lerp(a, b, t)!;
+    return AppColors(
+      accent: mix(accent, other.accent),
+      accentSoft: mix(accentSoft, other.accentSoft),
+      success: mix(success, other.success),
+      successSoft: mix(successSoft, other.successSoft),
+      warning: mix(warning, other.warning),
+      warningSoft: mix(warningSoft, other.warningSoft),
+      danger: mix(danger, other.danger),
+      dangerSoft: mix(dangerSoft, other.dangerSoft),
+      dangerBorder: mix(dangerBorder, other.dangerBorder),
+      muted: mix(muted, other.muted),
+      outline: mix(outline, other.outline),
+      background: mix(background, other.background),
+      surface: mix(surface, other.surface),
+      surfaceSubtle: mix(surfaceSubtle, other.surfaceSubtle),
+    );
+  }
 }
 
 extension AppThemeX on BuildContext {

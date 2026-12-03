@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/theme/app_theme_preference.dart';
+
 sealed class AccountEvent extends Equatable {
   const AccountEvent();
   @override
@@ -47,4 +49,11 @@ class AccountEthiopianCalendarToggled extends AccountEvent {
   final bool enabled;
   @override
   List<Object?> get props => [enabled];
+}
+
+class AccountThemeModeChanged extends AccountEvent {
+  const AccountThemeModeChanged(this.mode);
+  final AppThemePreference mode;
+  @override
+  List<Object?> get props => [mode];
 }

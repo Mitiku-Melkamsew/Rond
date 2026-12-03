@@ -443,11 +443,11 @@ void main() {
       await tester.pumpAndSettle();
       router.go('/manage/users');
       await tester.pumpAndSettle();
-      expect(find.text(AppStrings.places), findsWidgets);
+      expect(find.text(AppStrings.tonight), findsWidgets);
 
       router.go('/manage/place/p2');
       await tester.pumpAndSettle();
-      expect(find.text(AppStrings.places), findsWidgets);
+      expect(find.text(AppStrings.tonight), findsWidgets);
 
       // General admin visits HomeShell tabs & every route builder cleanly.
       when(() => authBloc.state).thenReturn(const Authenticated(admin));
@@ -457,7 +457,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(AppStrings.news));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(AppStrings.places).last);
+      await tester.tap(find.text(AppStrings.tonight).last);
       await tester.pumpAndSettle();
 
       for (final path in [

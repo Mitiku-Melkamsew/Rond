@@ -139,7 +139,7 @@ class _PlaceDetailView extends StatelessWidget {
             GroupedCard(children: [for (final g in duty.onDuty) tile(g)]),
           if (duty.nextShift != null) ...[
             SectionLabel(
-              'Call next · ${time.range(duty.nextShift!.start, duty.nextShift!.end)}',
+              'Next shift · ${time.range(duty.nextShift!.start, duty.nextShift!.end)}',
             ),
             GroupedCard(
               children: [
@@ -154,7 +154,7 @@ class _PlaceDetailView extends StatelessWidget {
               ),
           ],
           if (data.announcements.isNotEmpty) ...[
-            const SectionLabel(AppStrings.announcements),
+            const SectionLabel(AppStrings.news),
             for (final a in data.announcements)
               AppCard(
                 child: Column(

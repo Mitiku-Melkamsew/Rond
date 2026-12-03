@@ -109,8 +109,8 @@ class _ManagePlaceView extends StatelessWidget {
                     icon: const Icon(Icons.auto_fix_high_outlined),
                     label: Text(
                       summary.generatedAny
-                          ? 'Generate next 30 days'
-                          : 'Set up default schedule',
+                          ? 'Create next 30 nights'
+                          : 'Set up rotation',
                     ),
                     onPressed: online && slots.isNotEmpty
                         ? () => context.push(
@@ -136,7 +136,7 @@ class _ManagePlaceView extends StatelessWidget {
                         tone: guardCount == 0 ? Tone.warning : Tone.success,
                       ),
                       StatusChip(
-                        '${slots.length} ${slots.length == 1 ? 'default shift' : 'default shifts'}',
+                        '${slots.length} ${slots.length == 1 ? 'shift in rotation' : 'shifts in rotation'}',
                         tone: slots.isEmpty ? Tone.warning : Tone.neutral,
                       ),
                     ],
@@ -145,7 +145,7 @@ class _ManagePlaceView extends StatelessWidget {
                   Text(
                     coordinators.isEmpty
                         ? 'No coordinator assigned yet'
-                        : 'Coordinator: ${coordinators.join(', ')}',
+                        : 'Run by ${coordinators.join(', ')}',
                     style: context.text.bodyMedium?.copyWith(
                       color: coordinators.isEmpty
                           ? context.colors.warning
@@ -163,7 +163,7 @@ class _ManagePlaceView extends StatelessWidget {
             else ...[
               if (guardCount == 0)
                 InfoBanner(
-                  'Add guards to this place before generating the rotation.',
+                  'Add guards to this place before setting up the rotation.',
                   tone: Tone.accent,
                   icon: Icons.person_add_outlined,
                   trailing: TextButton(
@@ -174,13 +174,13 @@ class _ManagePlaceView extends StatelessWidget {
                 )
               else if (slots.isNotEmpty && !summary.generatedAny)
                 const InfoBanner(
-                  'No upcoming shifts generated yet. Tap Generate next 30 days below.',
+                  'No upcoming nights yet. Create them when your rotation is ready.',
                   tone: Tone.accent,
                   icon: Icons.calendar_month_outlined,
                 )
               else if (summary.uncoveredCount > 0)
                 InfoBanner(
-                  '${summary.uncoveredCount} uncovered ${summary.uncoveredCount == 1 ? 'period' : 'periods'} in next 30 days.',
+                  '${summary.uncoveredCount} ${summary.uncoveredCount == 1 ? 'time' : 'times'} with no guard in the next 30 nights.',
                   tone: Tone.warning,
                   trailing: TextButton(
                     onPressed: () =>
@@ -217,9 +217,9 @@ class _ManagePlaceView extends StatelessWidget {
                       icon: Icons.loop_outlined,
                       tone: Tone.accent,
                     ),
-                    title: 'Default schedule',
+                    title: 'Rotation',
                     subtitle: slots.isEmpty
-                        ? 'Set default nightly shifts'
+                        ? 'Set your nightly shifts'
                         : '${slots.length} shifts (${slots.map(slotLabel).take(2).join(' · ')}${slots.length > 2 ? '…' : ''})',
                     showChevron: true,
                     onTap: () =>

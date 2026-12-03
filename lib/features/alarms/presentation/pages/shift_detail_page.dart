@@ -77,7 +77,7 @@ class _ShiftDetailView extends StatelessWidget {
           .firstOrNull;
       if (match == null) {
         return const AppPage(
-          title: 'Shift details',
+          title: 'Your shift',
           children: [
             SizedBox(
               height: 320,

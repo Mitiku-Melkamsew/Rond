@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/result/result.dart';
 import '../../../../core/util/run_action.dart';
 import '../../../alarms/domain/entities/account_data.dart';
+import '../../../alarms/domain/repositories/alarm_settings_repository.dart';
 import '../../../alarms/domain/usecases/save_alarm_settings.dart';
 import '../../../alarms/domain/usecases/watch_account.dart';
 import '../../domain/usecases/change_password.dart';
@@ -10,13 +11,18 @@ import 'account_event.dart';
 import 'account_state.dart';
 
 class AccountBloc extends Bloc<AccountEvent, AccountState> {
-  AccountBloc(this._watchAccount, this._saveAlarmSettings, this._changePassword)
-    : super(const AccountState()) {
+  AccountBloc(
+    this._watchAccount,
+    this._saveAlarmSettings,
+    this._changePassword, [
+    this._settingsRepo,
+  ]) : super(const AccountState()) {
     on<AccountStarted>(_onStarted);
     on<AccountAlarmsToggled>(_onAlarmsToggled);
     on<AccountLeadMinutesChanged>(_onLeadMinutesChanged);
     on<AccountEthiopianClockToggled>(_onEthiopianClockToggled);
     on<AccountEthiopianCalendarToggled>(_onEthiopianCalendarToggled);
+    on<AccountThemeModeChanged>(_onThemeModeChanged);
     on<AccountPasswordSubmitted>(_onPasswordSubmitted);
     on<AccountFeedbackCleared>(_onFeedbackCleared);
   }
@@ -24,6 +30,7 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
   final WatchAccount _watchAccount;
   final SaveAlarmSettings _saveAlarmSettings;
   final ChangePassword _changePassword;
+  final AlarmSettingsRepository? _settingsRepo;
 
   Future<void> _onStarted(AccountStarted event, Emitter<AccountState> emit) =>
       emit.forEach<AccountData?>(
@@ -68,6 +75,22 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
     await _saveAlarmSettings(
       alarm.copyWith(useEthiopianCalendar: event.enabled),
     );
+  }
+
+  Future<void> _onThemeModeChanged(
+    AccountThemeModeChanged event,
+    Emitter<AccountState> emit,
+  ) async {
+    final alarm = state.data?.alarm;
+    if (alarm == null) return;
+    final updated = alarm.copyWith(themeMode: event.mode);
+    // Theme is a display preference: save it without rescheduling alarms.
+    final repo = _settingsRepo;
+    if (repo != null) {
+      await repo.save(updated);
+    } else {
+      await _saveAlarmSettings(updated);
+    }
   }
 
   Future<void> _onPasswordSubmitted(

@@ -113,7 +113,7 @@ class _View extends StatelessWidget {
             if (s.error != null) InfoBanner(s.error!, tone: Tone.danger),
             if (p.uncoveredCount > 0)
               InfoBanner(
-                '${p.uncoveredCount} uncovered periods in the next 30 days. You can fix them after applying.',
+                '${p.uncoveredCount} ${p.uncoveredCount == 1 ? 'time' : 'times'} with no guard in the next 30 nights. You can fix them after applying.',
               ),
             for (final n in p.nights)
               AppCard(
@@ -129,7 +129,7 @@ class _View extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 4),
                         child: Text(
-                          'Uncovered: ${time.range(u.start, u.end)}',
+                          'No guard: ${time.range(u.start, u.end)}',
                           style: context.text.bodySmall?.copyWith(
                             color: context.colors.warning,
                           ),
@@ -162,7 +162,7 @@ class _View extends StatelessWidget {
                               ),
                             ),
                             if (l.uncovered)
-                              const StatusChip('Uncovered', tone: Tone.danger)
+                              const StatusChip('No guard', tone: Tone.danger)
                             else if (l.changed)
                               const StatusChip('Changed', tone: Tone.accent),
                           ],

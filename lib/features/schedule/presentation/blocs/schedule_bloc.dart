@@ -17,6 +17,7 @@ class ScheduleBloc extends Bloc<ScheduleEvent, ScheduleState> {
     : super(ScheduleState(night: _builder.nightOf(_clock.now()))) {
     on<ScheduleStarted>(_onStarted);
     on<ScheduleDaysMoved>(_onDaysMoved);
+    on<ScheduleTodayRequested>(_onTodayRequested);
     on<ScheduleNightSelected>(_onNightSelected);
     on<ScheduleNightResetRequested>(_onResetRequested);
   }
@@ -52,6 +53,17 @@ class ScheduleBloc extends Bloc<ScheduleEvent, ScheduleState> {
       state.night.day + event.days,
     );
     add(ScheduleNightSelected(target));
+  }
+
+  void _onTodayRequested(
+    ScheduleTodayRequested event,
+    Emitter<ScheduleState> emit,
+  ) {
+    final d = state.data;
+    final night = d == null
+        ? _builder.nightOf(_clock.now())
+        : _builder.activeOrUpcomingNight(_clock.now(), d.slots);
+    add(ScheduleNightSelected(night));
   }
 
   void _onNightSelected(

@@ -444,7 +444,7 @@ void main() {
         tester,
         const RotationPreviewPage(placeId: 'p1'),
       );
-      expect(find.text('No guard'), findsOneWidget);
+      expect(find.text('No guard'), findsNWidgets(2));
       await tester.tap(find.text('Apply'));
       verify(() => pb.add(const RotationPreviewApplied())).called(1);
       pCtrl.add(

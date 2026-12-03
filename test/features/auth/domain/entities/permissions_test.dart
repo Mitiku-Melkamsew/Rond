@@ -33,7 +33,7 @@ void main() {
       expect(coord.canManageAnything, isTrue);
       expect(guard.canManageAnything, isFalse);
 
-      expect(perms.landingRoute(ga), '/places');
+      expect(perms.landingRoute(ga), '/manage');
       expect(perms.landingRoute(coord), '/places');
       expect(perms.landingRoute(guard), '/places');
 

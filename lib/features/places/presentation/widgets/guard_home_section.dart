@@ -154,7 +154,7 @@ class GuardHomeSection extends StatelessWidget {
           ),
           if (nextShift != null && nextGuards.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.lg),
-            SectionLabel('Call next · ${time.clock(nextShift.start)}'),
+            SectionLabel('Next shift · ${time.clock(nextShift.start)}'),
             GroupedCard(
               children: [
                 for (final g in nextGuards)

@@ -200,7 +200,7 @@ class _MembersView extends StatelessWidget {
               }(),
             OutlinedButton(
               onPressed: () => context.push('/manage/place/$placeId/rotation'),
-              child: const Text('Default schedule'),
+              child: const Text('Rotation'),
             ),
           ],
         );

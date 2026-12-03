@@ -3,6 +3,7 @@
 abstract final class AppStrings {
   static const appName = 'Rond';
   static const tagline = 'Night watch';
+  static const tonight = 'Tonight';
   static const places = 'Places';
   static const myShifts = 'My shifts';
   static const news = 'News';
@@ -15,7 +16,6 @@ abstract final class AppStrings {
   static const noGuardOnDuty = 'No guard on duty';
   static const nextShift = 'Next shift';
   static const callNextShift = 'Call next shift';
-  static const announcements = 'Announcements';
   static const offline = 'Offline';
   static const syncing = 'Syncing…';
   static const noPlacesYet = 'No places yet';

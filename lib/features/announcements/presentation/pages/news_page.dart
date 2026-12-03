@@ -51,13 +51,13 @@ class _NewsView extends StatelessWidget {
     builder: (context, s) {
       if (s.loading) {
         return const AppPage(
-          heading: AppStrings.announcements,
+          heading: AppStrings.news,
           children: [SkeletonList()],
         );
       }
       final time = context.read<CommunityTime>();
       return AppPage(
-        heading: AppStrings.announcements,
+        heading: AppStrings.news,
         headingTrailing: IconButton(
           tooltip: 'Account',
           onPressed: () => context.push('/account'),

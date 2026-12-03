@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../../../../core/data/app_database.dart';
+import '../../../../core/theme/app_theme_preference.dart';
 import '../../domain/entities/alarm_settings_data.dart';
 import '../../domain/entities/offline_alarm_override.dart';
 
@@ -17,6 +18,7 @@ abstract final class AlarmSettingsModel {
           },
           useEthiopianClock: r.useEthiopianClock,
           useEthiopianCalendar: r.useEthiopianCalendar,
+          themeMode: AppThemePreference.fromName(r.themeMode),
         );
 
   static AlarmSettingsCompanion toCompanion(AlarmSettingsData d) =>
@@ -27,6 +29,7 @@ abstract final class AlarmSettingsModel {
         disabledShiftIds: Value(jsonEncode(d.disabledShiftIds.toList())),
         useEthiopianClock: Value(d.useEthiopianClock),
         useEthiopianCalendar: Value(d.useEthiopianCalendar),
+        themeMode: Value(d.themeMode.name),
       );
 }
 

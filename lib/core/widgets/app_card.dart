@@ -26,12 +26,16 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(borderRadius);
     final bg = color ?? context.colors.surface;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bordered = showBorder || (isDark && color == null);
     return Container(
       decoration: BoxDecoration(
         color: bg,
         borderRadius: radius,
-        border: showBorder ? Border.all(color: context.colors.outline) : null,
-        boxShadow: color != null
+        border: bordered ? Border.all(color: context.colors.outline) : null,
+        boxShadow: isDark
+            ? null
+            : color != null
             ? [
                 BoxShadow(
                   color: color!.withAlpha(46),

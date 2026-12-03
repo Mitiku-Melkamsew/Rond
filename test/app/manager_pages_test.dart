@@ -438,7 +438,7 @@ void main() {
     expect(find.text('Market'), findsOneWidget);
     expect(find.text('Schedule & shifts'), findsOneWidget);
     expect(find.text('Members & guards'), findsOneWidget);
-    expect(find.text('Default schedule'), findsOneWidget);
+    expect(find.text('Rotation'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Post announcement'), 200);
     expect(find.text('Post announcement'), findsOneWidget);
 
@@ -747,7 +747,10 @@ void main() {
       await tester.pumpWidget(wrap(const SchedulePage(placeId: 'p1')));
       await tester.pumpAndSettle();
       expect(find.text('Market'), findsOneWidget);
-      expect(find.text('1 uncovered period in next 30 days'), findsOneWidget);
+      expect(
+        find.text('1 time with no guard in the next 30 nights'),
+        findsOneWidget,
+      );
 
       await tester.pumpWidget(wrap(const RotationSetupPage(placeId: 'p1')));
       await tester.pumpAndSettle();
@@ -851,60 +854,57 @@ void main() {
     },
   );
 
-  testWidgets(
-    'GA defaults to /places home page on startup instead of /manage',
-    (tester) async {
-      final watchPlaceAdmin = _MockWatchPlaceAdminItems();
-      final watchDuties = _MockWatchPlaceDuties();
-      final watchGuardHome = _MockWatchGuardHome();
-      when(() => watchPlaceAdmin()).thenAnswer(
-        (_) => Stream.value([
-          PlaceAdminItem(place, 1, const [user]),
-        ]),
+  testWidgets('GA defaults to /manage on startup', (tester) async {
+    final watchPlaceAdmin = _MockWatchPlaceAdminItems();
+    final watchDuties = _MockWatchPlaceDuties();
+    final watchGuardHome = _MockWatchGuardHome();
+    when(() => watchPlaceAdmin()).thenAnswer(
+      (_) => Stream.value([
+        PlaceAdminItem(place, 1, const [user]),
+      ]),
+    );
+    when(
+      () => watchDuties(),
+    ).thenAnswer((_) => Stream.value(const <PlaceDuty>[]));
+    when(() => watchGuardHome()).thenAnswer(
+      (_) => Stream.value(
+        const GuardHomeData(
+          todayShift: null,
+          todayCompanions: [],
+          otherPlacesSameShiftToday: [],
+          upcomingShifts: [],
+        ),
+      ),
+    );
+
+    sl
+      ..registerFactory<ManageDashboardBloc>(
+        () => ManageDashboardBloc(watchPlaceAdmin),
+      )
+      ..registerFactory<PlacesBloc>(
+        () => PlacesBloc(watchDuties, watchGuardHome),
       );
-      when(
-        () => watchDuties(),
-      ).thenAnswer((_) => Stream.value(const <PlaceDuty>[]));
-      when(() => watchGuardHome()).thenAnswer(
-        (_) => Stream.value(
-          const GuardHomeData(
-            todayShift: null,
-            todayCompanions: [],
-            otherPlacesSameShiftToday: [],
-            upcomingShifts: [],
+
+    final router = buildRouter(authBloc);
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<AuthBloc>.value(value: authBloc),
+          BlocProvider<SyncStatusBloc>.value(value: syncBloc),
+        ],
+        child: RepositoryProvider<CommunityTime>.value(
+          value: time,
+          child: MaterialApp.router(
+            theme: buildAppTheme(),
+            routerConfig: router,
           ),
         ),
-      );
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      sl
-        ..registerFactory<ManageDashboardBloc>(
-          () => ManageDashboardBloc(watchPlaceAdmin),
-        )
-        ..registerFactory<PlacesBloc>(
-          () => PlacesBloc(watchDuties, watchGuardHome),
-        );
-
-      final router = buildRouter(authBloc);
-      await tester.pumpWidget(
-        MultiBlocProvider(
-          providers: [
-            BlocProvider<AuthBloc>.value(value: authBloc),
-            BlocProvider<SyncStatusBloc>.value(value: syncBloc),
-          ],
-          child: RepositoryProvider<CommunityTime>.value(
-            value: time,
-            child: MaterialApp.router(
-              theme: buildAppTheme(),
-              routerConfig: router,
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byType(PlacesPage), findsOneWidget);
-      expect(find.byType(ManagePage), findsNothing);
-      router.dispose();
-    },
-  );
+    expect(find.byType(ManagePage), findsOneWidget);
+    expect(find.byType(PlacesPage), findsNothing);
+    router.dispose();
+  });
 }

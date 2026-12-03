@@ -11,14 +11,12 @@ import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/grouped_card.dart';
 import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/skeleton_card.dart';
-import '../../../../core/widgets/status_chip.dart';
 import '../../../../core/widgets/status_icon_circle.dart';
 import '../../../auth/domain/entities/permissions.dart';
 import '../../../auth/presentation/blocs/auth_bloc.dart';
 import '../../../auth/presentation/blocs/auth_state.dart';
 import '../../../auth/presentation/widgets/role_gate.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
-import '../../../sync/presentation/widgets/sync_chip.dart';
 import '../blocs/manage_dashboard_bloc.dart';
 import '../blocs/manage_dashboard_event.dart';
 import '../blocs/manage_dashboard_state.dart';
@@ -47,30 +45,27 @@ class ManagePage extends StatelessWidget {
           ];
           return AppPage(
             heading: AppStrings.manage,
-            headingTrailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SyncChip(),
-                IconButton(
-                  tooltip: 'Account',
-                  onPressed: () => context.push('/account'),
-                  icon: Icon(
-                    Icons.account_circle_outlined,
-                    color: context.colors.muted,
-                  ),
-                ),
-              ],
+            headingTrailing: IconButton(
+              tooltip: 'Account',
+              onPressed: () => context.push('/account'),
+              icon: Icon(
+                Icons.account_circle_outlined,
+                color: context.colors.muted,
+              ),
             ),
             children: [
-              const OfflineBanner(),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              GroupedCard(
                 children: [
-                  if (user.isGeneralAdmin)
-                    const StatusChip('General admin', tone: Tone.accent),
-                  if (user.coordinatorPlaceIds.isNotEmpty)
-                    const StatusChip('Coordinator'),
+                  AppTile(
+                    leading: const StatusIconCircle(
+                      icon: Icons.nightlight_outlined,
+                      tone: Tone.accent,
+                    ),
+                    title: 'Tonight',
+                    subtitle: "See who's on duty now",
+                    showChevron: true,
+                    onTap: () => context.go('/places'),
+                  ),
                 ],
               ),
               RoleGate(
@@ -152,7 +147,7 @@ class ManagePage extends StatelessWidget {
                         title: item.place.displayName,
                         subtitle:
                             '${item.slotCount} ${item.slotCount == 1 ? 'shift' : 'shifts'} · '
-                            '${item.coordinators.isEmpty ? 'No coordinator yet' : 'Coordinator: ${item.coordinators.map((c) => c.displayName).join(', ')}'}',
+                            '${item.coordinators.isEmpty ? 'No coordinator yet' : 'Run by ${item.coordinators.map((c) => c.displayName).join(', ')}'}',
                         subtitleTone: item.coordinators.isEmpty
                             ? Tone.warning
                             : null,

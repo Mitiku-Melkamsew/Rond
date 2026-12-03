@@ -36,5 +36,5 @@ void registerAuthDependencies(GetIt sl) {
     ..registerLazySingleton<ChangePassword>(() => ChangePassword(sl()))
     ..registerLazySingleton<AuthBloc>(() => AuthBloc(sl(), sl()))
     ..registerFactory<LoginBloc>(() => LoginBloc(sl(), sl(), sl()))
-    ..registerFactory<AccountBloc>(() => AccountBloc(sl(), sl(), sl()));
+    ..registerFactory<AccountBloc>(() => AccountBloc(sl(), sl(), sl(), sl()));
 }

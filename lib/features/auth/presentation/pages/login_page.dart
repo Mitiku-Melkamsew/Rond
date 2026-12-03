@@ -84,6 +84,7 @@ class _LoginViewState extends State<_LoginView> {
                         children: [
                           AppTextField(
                             label: AppStrings.phoneNumber,
+                            hint: 'Digits only, e.g. 0912345678',
                             controller: _phone,
                             keyboard: TextInputType.phone,
                           ),

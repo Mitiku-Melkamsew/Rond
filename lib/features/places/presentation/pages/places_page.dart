@@ -5,18 +5,15 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/injection.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/time/community_time.dart';
-import '../../../../core/time/community_time_format.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/grouped_card.dart';
-import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/skeleton_card.dart';
+import '../../../auth/presentation/blocs/auth_bloc.dart';
+import '../../../auth/presentation/blocs/auth_state.dart';
 import '../../../sync/presentation/blocs/sync_status_bloc.dart';
 import '../../../sync/presentation/blocs/sync_status_event.dart';
-import '../../../sync/presentation/blocs/sync_status_state.dart';
-import '../../../sync/presentation/widgets/sync_chip.dart';
 import '../blocs/places_bloc.dart';
 import '../blocs/places_event.dart';
 import '../blocs/places_state.dart';
@@ -41,10 +38,13 @@ class _PlacesView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<PlacesBloc, PlacesState>(
       builder: (context, s) {
+        final auth = context.watch<AuthBloc>().state;
+        final canManage = auth is Authenticated && auth.user.canManageAnything;
+        final isGeneralAdmin =
+            auth is Authenticated && auth.user.isGeneralAdmin;
         if (s.loading) {
           return const AppPage(
-            heading: AppStrings.places,
-            headingTrailing: SyncChip(),
+            heading: AppStrings.tonight,
             children: [SkeletonList()],
           );
         }
@@ -57,33 +57,36 @@ class _PlacesView extends StatelessWidget {
         final showSectionLabel = home?.todayShift != null;
 
         return AppPage(
-          heading: AppStrings.places,
-          headingTrailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SyncChip(),
-              IconButton(
-                tooltip: 'Account',
-                onPressed: () => context.push('/account'),
-                icon: Icon(
-                  Icons.account_circle_outlined,
-                  color: context.colors.muted,
-                ),
-              ),
-            ],
+          heading: AppStrings.tonight,
+          headingTrailing: IconButton(
+            tooltip: 'Account',
+            onPressed: () => context.push('/account'),
+            icon: Icon(
+              Icons.account_circle_outlined,
+              color: context.colors.muted,
+            ),
           ),
           onRefresh: () async =>
               context.read<SyncStatusBloc>().add(const SyncRefreshRequested()),
           children: [
-            const _SyncFailedBanner(),
             if (home != null) GuardHomeSection(home, duties: s.places),
             if (s.places.isEmpty && home?.todayShift == null)
-              const SizedBox(
+              SizedBox(
                 height: 320,
                 child: EmptyState(
-                  icon: Icons.home_outlined,
+                  icon: Icons.nightlight_outlined,
                   title: AppStrings.noPlacesYet,
-                  message: AppStrings.noPlacesHint,
+                  message: isGeneralAdmin
+                      ? 'Add your first place in Manage.'
+                      : canManage
+                      ? 'Ask a general admin to add you to a place.'
+                      : 'Ask your coordinator to add you to a place.',
+                  action: isGeneralAdmin
+                      ? TextButton(
+                          onPressed: () => context.go('/manage'),
+                          child: const Text('Go to Manage'),
+                        )
+                      : null,
                 ),
               )
             else if (listedPlaces.isNotEmpty) ...[
@@ -95,27 +98,6 @@ class _PlacesView extends StatelessWidget {
               ),
             ],
           ],
-        );
-      },
-    );
-  }
-}
-
-class _SyncFailedBanner extends StatelessWidget {
-  const _SyncFailedBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    final time = context.read<CommunityTime>();
-    return BlocBuilder<SyncStatusBloc, SyncStatus>(
-      builder: (context, s) {
-        if (s.failure == null || !s.isOnline) return const SizedBox.shrink();
-        final when = s.lastSyncedAt == null
-            ? 'no earlier data'
-            : 'data from ${time.clock(s.lastSyncedAt!)}';
-        return InfoBanner(
-          'Could not refresh (${s.failure!.message}; $when). Tap Sync failed above to retry.',
-          tone: Tone.danger,
         );
       },
     );

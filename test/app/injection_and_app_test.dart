@@ -11,6 +11,7 @@ import 'package:rond/core/l10n/app_strings.dart';
 import 'package:rond/core/result/result.dart';
 import 'package:rond/core/time/community_time.dart';
 import 'package:rond/features/alarms/data/datasources/native_alarm_datasource.dart';
+import 'package:rond/features/alarms/domain/entities/alarm_settings_data.dart';
 import 'package:rond/features/alarms/domain/repositories/alarm_permissions.dart';
 import 'package:rond/features/alarms/domain/usecases/watch_account.dart';
 import 'package:rond/features/alarms/domain/usecases/watch_alarm_settings.dart';
@@ -100,6 +101,8 @@ class _MockConnectivity extends Mock implements ConnectivityMonitor {}
 class _MockAlarmPermissions extends Mock implements AlarmPermissions {}
 
 class _MockAlarmApi extends Mock implements NativeAlarmApi {}
+
+class _MockWatchAlarmSettings extends Mock implements WatchAlarmSettings {}
 
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
     implements AuthBloc {}
@@ -261,9 +264,13 @@ void main() {
     final authBloc = _MockAuthBloc();
     final syncBloc = _MockSyncBloc();
     final loginBloc = _MockLoginBloc();
+    final watchAlarmSettings = _MockWatchAlarmSettings();
     when(() => authBloc.state).thenReturn(const Unauthenticated());
     when(() => syncBloc.state).thenReturn(const SyncStatus(isOnline: true));
     when(() => loginBloc.state).thenReturn(const LoginState());
+    when(
+      () => watchAlarmSettings(),
+    ).thenAnswer((_) => Stream.value(const AlarmSettingsData()));
 
     sl
       ..registerSingleton<Permissions>(const Permissions())
@@ -272,6 +279,7 @@ void main() {
       )
       ..registerSingleton<AuthBloc>(authBloc)
       ..registerSingleton<SyncStatusBloc>(syncBloc)
+      ..registerSingleton<WatchAlarmSettings>(watchAlarmSettings)
       ..registerFactory<LoginBloc>(() => loginBloc);
 
     await tester.pumpWidget(const RondApp());

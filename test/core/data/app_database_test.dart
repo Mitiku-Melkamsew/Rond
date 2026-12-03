@@ -7,7 +7,7 @@ import 'package:rond/features/sync/data/datasources/snapshot_local_datasource.da
 
 void main() {
   test(
-    'AppDatabase schemaVersion is 4 and migrates v1/v2 database cleanly',
+    'AppDatabase schemaVersion is 5 and migrates v1/v2 database cleanly',
     () async {
       final dir = await Directory.systemTemp.createTemp('rond_db_test_');
       final dbFile = File('${dir.path}/test.sqlite');
@@ -57,7 +57,7 @@ void main() {
         },
       );
       final db = AppDatabase(v1);
-      expect(db.schemaVersion, 4);
+      expect(db.schemaVersion, 5);
       expect(db.appSettingsTable.actualTableName, 'app_settings');
       expect(
         db.offlineAlarmOverrides.actualTableName,
@@ -70,6 +70,7 @@ void main() {
       final alarm = await db.select(db.alarmSettings).getSingle();
       expect(alarm.useEthiopianClock, isTrue);
       expect(alarm.useEthiopianCalendar, isTrue);
+      expect(alarm.themeMode, 'system');
       expect(await db.select(db.offlineAlarmOverrides).get(), isEmpty);
       expect((await db.select(db.places).get()).single.name, 'north gate');
       await db.close();
