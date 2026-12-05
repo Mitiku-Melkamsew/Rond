@@ -20,7 +20,6 @@ import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/skeleton_card.dart';
 import '../../../../core/widgets/status_icon_circle.dart';
 import '../../../schedule/domain/entities/shift.dart';
-import '../../../sync/presentation/widgets/sync_chip.dart';
 import '../blocs/my_shifts_bloc.dart';
 import '../blocs/my_shifts_event.dart';
 import '../blocs/my_shifts_state.dart';
@@ -63,14 +62,7 @@ class _ShiftDetailView extends StatelessWidget {
   ) => BlocBuilder<MyShiftsBloc, MyShiftsState>(
     builder: (context, state) {
       if (state.loading) {
-        return const AppPage(
-          title: '',
-          actions: [
-            SyncChip(),
-            SizedBox(width: AppSpacing.md),
-          ],
-          children: [SkeletonList()],
-        );
+        return const AppPage(title: '', children: [SkeletonList()]);
       }
       final match = state.shifts
           .where((e) => e.shift.id == shiftId)
@@ -113,10 +105,6 @@ class _ShiftDetailView extends StatelessWidget {
 
       return AppPage(
         title: match.placeName,
-        actions: const [
-          SyncChip(),
-          SizedBox(width: AppSpacing.md),
-        ],
         children: [
           AppCard(
             color: heroColor,

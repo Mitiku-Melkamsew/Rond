@@ -26,7 +26,6 @@ import '../../../auth/presentation/blocs/auth_state.dart';
 import '../../../members/domain/entities/app_user.dart';
 import '../../../sync/presentation/blocs/sync_status_bloc.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
-import '../../../sync/presentation/widgets/sync_chip.dart';
 import '../../domain/entities/night_view.dart';
 import '../../domain/entities/shift.dart';
 import '../../domain/entities/time_range.dart';
@@ -244,8 +243,6 @@ class _View extends StatelessWidget {
                     ),
                 ],
               ),
-            const SyncChip(),
-            const SizedBox(width: AppSpacing.md),
           ],
           children: [
             Row(

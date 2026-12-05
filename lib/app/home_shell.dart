@@ -12,7 +12,6 @@ import '../features/settings/presentation/blocs/manage_dashboard_event.dart';
 import '../features/settings/presentation/blocs/manage_dashboard_state.dart';
 import '../features/sync/presentation/blocs/sync_status_bloc.dart';
 import '../features/sync/presentation/blocs/sync_status_event.dart';
-import '../features/sync/presentation/widgets/sync_status_bar.dart';
 import 'injection.dart';
 
 /// Bottom navigation. Delegates tab visibility to [Permissions].
@@ -86,7 +85,6 @@ class _HomeShellState extends State<HomeShell> {
         bottom: false,
         child: Column(
           children: [
-            const SyncStatusBar(),
             Expanded(
               child: MediaQuery.removePadding(
                 context: context,

@@ -16,7 +16,6 @@ import '../../../../core/widgets/prompt_dialog.dart';
 import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/skeleton_card.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
-import '../../../sync/presentation/widgets/sync_chip.dart';
 import '../blocs/account_bloc.dart';
 import '../blocs/account_event.dart';
 import '../blocs/account_state.dart';
@@ -53,14 +52,7 @@ class _AccountView extends StatelessWidget {
     },
     builder: (context, s) {
       if (s.loading) {
-        return const AppPage(
-          title: 'Account',
-          actions: [
-            SyncChip(),
-            SizedBox(width: AppSpacing.md),
-          ],
-          children: [SkeletonList()],
-        );
+        return const AppPage(title: 'Account', children: [SkeletonList()]);
       }
       final data = s.data;
       if (data == null) return const AppPage(title: 'Account', children: []);
@@ -70,10 +62,6 @@ class _AccountView extends StatelessWidget {
           : 10;
       return AppPage(
         title: 'Account',
-        actions: const [
-          SyncChip(),
-          SizedBox(width: AppSpacing.md),
-        ],
         children: [
           AppCard(
             padding: EdgeInsets.zero,

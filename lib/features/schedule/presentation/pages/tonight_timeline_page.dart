@@ -18,7 +18,6 @@ import '../../../../core/widgets/skeleton_card.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../../auth/presentation/blocs/auth_bloc.dart';
 import '../../../auth/presentation/blocs/auth_state.dart';
-import '../../../sync/presentation/widgets/sync_chip.dart';
 import '../../domain/entities/tonight_timeline_entry.dart';
 import '../blocs/tonight_timeline_bloc.dart';
 import '../blocs/tonight_timeline_event.dart';
@@ -50,7 +49,6 @@ class _View extends StatelessWidget {
         if (s.loading) {
           return const AppPage(
             title: "Tonight's timeline",
-            actions: [SyncChip()],
             children: [SkeletonList()],
           );
         }
@@ -62,10 +60,6 @@ class _View extends StatelessWidget {
 
         return AppPage(
           title: "Tonight's timeline",
-          actions: const [
-            SyncChip(),
-            SizedBox(width: AppSpacing.md),
-          ],
           children: [
             if (visible.isNotEmpty)
               Text(

@@ -24,7 +24,6 @@ import '../../../auth/presentation/blocs/auth_bloc.dart';
 import '../../../auth/presentation/blocs/auth_state.dart';
 import '../../../sync/presentation/blocs/sync_status_bloc.dart';
 import '../../../sync/presentation/blocs/sync_status_event.dart';
-import '../../../sync/presentation/widgets/sync_chip.dart';
 import '../../domain/entities/place_duty.dart';
 import '../blocs/place_detail_bloc.dart';
 import '../blocs/place_detail_event.dart';
@@ -53,11 +52,7 @@ class _PlaceDetailView extends StatelessWidget {
   ) => BlocBuilder<PlaceDetailBloc, PlaceDetailState>(
     builder: (context, s) {
       if (s.loading || s.data == null) {
-        return const AppPage(
-          title: '',
-          actions: [SyncChip()],
-          children: [SkeletonList()],
-        );
+        return const AppPage(title: '', children: [SkeletonList()]);
       }
       final data = s.data!;
       final duty = data.duty;
@@ -109,8 +104,6 @@ class _PlaceDetailView extends StatelessWidget {
               icon: const Icon(Icons.tune, size: 18),
               label: const Text('Manage place'),
             ),
-          const SyncChip(),
-          const SizedBox(width: AppSpacing.md),
         ],
         bottom: !canManage
             ? null

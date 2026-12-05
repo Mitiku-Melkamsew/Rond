@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rond/core/theme/app_tokens.dart';
 
 import '../text/name_casing.dart';
 import '../theme/app_colors.dart';
@@ -18,7 +19,10 @@ class GuardTile extends StatelessWidget {
     this.inverse = false,
     this.trailing,
     this.onTap,
-    this.padding = const EdgeInsets.symmetric(vertical: 6),
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: AppSpacing.lg,
+      vertical: AppSpacing.md,
+    ),
   });
 
   final String name;

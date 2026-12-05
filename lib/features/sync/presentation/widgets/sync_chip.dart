@@ -10,7 +10,7 @@ import '../blocs/sync_status_bloc.dart';
 import '../blocs/sync_status_event.dart';
 import '../blocs/sync_status_state.dart';
 
-/// SYN-4: always shows offline state or last synced time cleanly in headers. Tap to sync now.
+/// Compact sync status for the home page. Tap to sync now.
 class SyncChip extends StatelessWidget {
   const SyncChip({super.key});
 
@@ -22,64 +22,55 @@ class SyncChip extends StatelessWidget {
         void refresh() =>
             context.read<SyncStatusBloc>().add(const SyncRefreshRequested());
 
-        if (s.isOnline &&
-            !s.isSyncing &&
-            s.failure == null &&
-            s.lastSyncedAt != null) {
-          return InkWell(
-            onTap: refresh,
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.xs,
-                vertical: AppSpacing.xs,
-              ),
-              child: Text(
-                'Updated ${time.clock(s.lastSyncedAt!)}',
-                style: context.text.bodyMedium?.copyWith(
-                  color: context.colors.muted,
-                ),
-              ),
-            ),
-          );
-        }
-
-        final String label;
+        final IconData icon;
         final Tone tone;
         if (!s.isOnline) {
-          label = AppStrings.offline;
+          icon = Icons.cloud_off_outlined;
           tone = Tone.warning;
         } else if (s.isSyncing) {
-          label = AppStrings.syncing;
+          icon = Icons.sync;
           tone = Tone.accent;
         } else if (s.failure != null) {
-          label = 'Sync failed';
+          icon = Icons.sync_problem_outlined;
           tone = Tone.danger;
         } else {
-          label = 'Tap to sync';
-          tone = Tone.neutral;
+          icon = Icons.cloud_done_outlined;
+          tone = Tone.success;
         }
-        final c = context.colors;
-        return InkWell(
-          onTap: refresh,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.xs,
+        final lastSync = s.lastSyncedAt == null
+            ? 'Not synced yet'
+            : time.clock(s.lastSyncedAt!);
+        final lastSyncDescription = s.lastSyncedAt == null
+            ? lastSync
+            : 'Last synced $lastSync';
+        final status = !s.isOnline
+            ? AppStrings.offline
+            : s.isSyncing
+            ? AppStrings.syncing
+            : s.failure != null
+            ? 'Sync failed'
+            : 'Synced';
+
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: '$status · $lastSyncDescription',
+              visualDensity: VisualDensity.compact,
+              onPressed: refresh,
+              icon: Icon(icon, color: context.colors.tone(tone)),
             ),
-            decoration: BoxDecoration(
-              color: c.container(tone),
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-            ),
-            child: Text(
-              label,
-              style: context.text.bodySmall?.copyWith(
-                color: c.tone(tone),
-                fontWeight: FontWeight.w600,
+            if (!s.isOnline)
+              Padding(
+                padding: const EdgeInsets.only(right: AppSpacing.xs),
+                child: Text(
+                  lastSync,
+                  style: context.text.bodySmall?.copyWith(
+                    color: context.colors.muted,
+                  ),
+                ),
               ),
-            ),
-          ),
+          ],
         );
       },
     );

@@ -16,6 +16,7 @@ import '../../../auth/presentation/blocs/auth_bloc.dart';
 import '../../../auth/presentation/blocs/auth_state.dart';
 import '../../../sync/presentation/blocs/sync_status_bloc.dart';
 import '../../../sync/presentation/blocs/sync_status_event.dart';
+import '../../../sync/presentation/widgets/sync_chip.dart';
 import '../blocs/places_bloc.dart';
 import '../blocs/places_event.dart';
 import '../blocs/places_state.dart';
@@ -80,6 +81,7 @@ class _PlacesView extends StatelessWidget {
                     color: context.colors.muted,
                   ),
                 ),
+              const SyncChip(),
               IconButton(
                 tooltip: 'Account',
                 onPressed: () => context.push('/account'),

@@ -17,7 +17,6 @@ import '../../../auth/domain/entities/permissions.dart';
 import '../../../auth/presentation/blocs/auth_bloc.dart';
 import '../../../auth/presentation/blocs/auth_state.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
-import '../../../sync/presentation/widgets/sync_chip.dart';
 import '../blocs/manage_place_bloc.dart';
 import '../blocs/manage_place_event.dart';
 import '../blocs/manage_place_state.dart';
@@ -68,11 +67,7 @@ class _ManagePlaceView extends StatelessWidget {
       },
       builder: (context, s) {
         if (s.loading) {
-          return const AppPage(
-            title: 'Place',
-            actions: [SyncChip()],
-            children: [SkeletonList()],
-          );
+          return const AppPage(title: 'Place', children: [SkeletonList()]);
         }
         final summary = s.summary;
         if (summary == null) {
@@ -89,7 +84,6 @@ class _ManagePlaceView extends StatelessWidget {
         return AppPage(
           title: place.displayName,
           actions: [
-            const SyncChip(),
             if (canManagePlaceMeta)
               PlaceActionsMenu(
                 place: place,
