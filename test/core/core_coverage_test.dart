@@ -92,8 +92,8 @@ void main() {
               builder: (ctx) {
                 final c = ctx.colors;
                 expect(c.copyWith().background, c.background);
-                expect(c.copyWith(accent: c.danger).accent, c.danger);
-                expect(c.lerp(c, 0.5).accent, c.accent);
+                expect(c.copyWith(primary: c.danger).primary, c.danger);
+                expect(c.lerp(c, 0.5).primary, c.primary);
                 return SingleChildScrollView(
                   child: Column(
                     children: [

@@ -153,12 +153,12 @@ class _MembersView extends StatelessWidget {
                                     item.fixedSlot == null
                                         ? 'Fixed'
                                         : 'Fixed ${slotLabel(item.fixedSlot!)}',
-                                    tone: Tone.accent,
+                                    tone: Tone.primary,
                                   ),
                                 if (m.isCoordinator)
                                   const StatusChip(
                                     'Coordinator',
-                                    tone: Tone.accent,
+                                    tone: Tone.primary,
                                   ),
                               ],
                             ),

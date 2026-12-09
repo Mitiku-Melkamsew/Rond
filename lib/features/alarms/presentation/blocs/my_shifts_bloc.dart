@@ -1,13 +1,13 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../places/domain/entities/guard_home_data.dart';
+import '../../../places/domain/usecases/watch_guard_home.dart';
+import '../../../sync/domain/entities/shift_change.dart';
+import '../../../sync/domain/repositories/sync_repository.dart';
 import '../../domain/entities/alarm_settings_data.dart';
 import '../../domain/entities/my_shift.dart';
-import '../../domain/entities/offline_alarm_override.dart';
 import '../../domain/repositories/alarm_permissions.dart';
-import '../../domain/repositories/alarm_settings_repository.dart';
-import '../../domain/usecases/delete_offline_alarm_override.dart';
 import '../../domain/usecases/save_alarm_settings.dart';
-import '../../domain/usecases/save_offline_alarm_override.dart';
 import '../../domain/usecases/toggle_shift_alarm.dart';
 import '../../domain/usecases/watch_alarm_settings.dart';
 import '../../domain/usecases/watch_my_shifts.dart';
@@ -20,32 +20,28 @@ class MyShiftsBloc extends Bloc<MyShiftsEvent, MyShiftsState> {
     this._watchAlarmSettings,
     this._saveAlarmSettings,
     this._toggleShiftAlarm, {
-    AlarmSettingsRepository? settingsRepo,
-    SaveOfflineAlarmOverride? saveOverride,
-    DeleteOfflineAlarmOverride? deleteOverride,
     AlarmPermissions? alarmPermissions,
-  }) : _settingsRepo = settingsRepo,
-       _saveOverride = saveOverride,
-       _deleteOverride = deleteOverride,
-       _alarmPermissions = alarmPermissions,
+    SyncRepository? syncRepo,
+    WatchGuardHome? watchGuardHome,
+  }) : _alarmPermissions = alarmPermissions,
+       _syncRepo = syncRepo,
+       _watchGuardHome = watchGuardHome,
        super(const MyShiftsState()) {
     on<MyShiftsStarted>(_onStarted);
     on<MyShiftsGlobalToggled>(_onGlobalToggled);
     on<MyShiftsLeadMinutesChanged>(_onLeadMinutesChanged);
     on<MyShiftsShiftAlarmToggled>(_onShiftAlarmToggled);
-    on<MyShiftsOfflineAlarmSaved>(_onOfflineSaved);
-    on<MyShiftsOfflineAlarmDeleted>(_onOfflineDeleted);
     on<MyShiftsAlarmReadinessChecked>(_onAlarmReadinessChecked);
+    on<MyShiftsChangesSeen>(_onChangesSeen);
   }
 
   final WatchMyShifts _watchMyShifts;
   final WatchAlarmSettings _watchAlarmSettings;
   final SaveAlarmSettings _saveAlarmSettings;
   final ToggleShiftAlarm _toggleShiftAlarm;
-  final AlarmSettingsRepository? _settingsRepo;
-  final SaveOfflineAlarmOverride? _saveOverride;
-  final DeleteOfflineAlarmOverride? _deleteOverride;
   final AlarmPermissions? _alarmPermissions;
+  final SyncRepository? _syncRepo;
+  final WatchGuardHome? _watchGuardHome;
 
   Future<void> _checkAlarmReadiness(Emitter<MyShiftsState> emit) async {
     final perms = _alarmPermissions;
@@ -68,10 +64,15 @@ class MyShiftsBloc extends Bloc<MyShiftsEvent, MyShiftsState> {
           _watchAlarmSettings(),
           onData: (settings) => state.copyWith(settings: settings),
         ),
-        if (_settingsRepo != null)
-          emit.forEach<List<OfflineAlarmOverride>>(
-            _settingsRepo.watchOverrides(),
-            onData: (overrides) => state.copyWith(overrides: overrides),
+        if (_syncRepo != null)
+          emit.forEach<List<ShiftChange>>(
+            _syncRepo.watchShiftChanges(),
+            onData: (changes) => state.copyWith(shiftChanges: changes),
+          ),
+        if (_watchGuardHome != null)
+          emit.forEach<GuardHomeData>(
+            _watchGuardHome(),
+            onData: (home) => state.copyWith(coordinator: home.coordinator),
           ),
         _checkAlarmReadiness(emit),
       ]);
@@ -99,22 +100,15 @@ class MyShiftsBloc extends Bloc<MyShiftsEvent, MyShiftsState> {
     Emitter<MyShiftsState> emit,
   ) => _toggleShiftAlarm(event.shiftId, on: event.on);
 
-  Future<void> _onOfflineSaved(
-    MyShiftsOfflineAlarmSaved event,
-    Emitter<MyShiftsState> emit,
-  ) async {
-    await _saveOverride?.call(event.item);
-  }
-
-  Future<void> _onOfflineDeleted(
-    MyShiftsOfflineAlarmDeleted event,
-    Emitter<MyShiftsState> emit,
-  ) async {
-    await _deleteOverride?.call(event.id);
-  }
-
   Future<void> _onAlarmReadinessChecked(
     MyShiftsAlarmReadinessChecked event,
     Emitter<MyShiftsState> emit,
   ) => _checkAlarmReadiness(emit);
+
+  Future<void> _onChangesSeen(
+    MyShiftsChangesSeen event,
+    Emitter<MyShiftsState> emit,
+  ) async {
+    await _syncRepo?.markShiftChangesSeen();
+  }
 }

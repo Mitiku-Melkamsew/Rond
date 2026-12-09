@@ -429,7 +429,7 @@ class _View extends StatelessWidget {
                 view.shifts.isNotEmpty)
               InfoBanner(
                 '${s.ungeneratedNights} upcoming ${s.ungeneratedNights == 1 ? 'night has' : 'nights have'} no schedule yet.',
-                tone: Tone.accent,
+                tone: Tone.primary,
                 icon: Icons.calendar_month_outlined,
               ),
             if (canManage && view.shifts.isNotEmpty)

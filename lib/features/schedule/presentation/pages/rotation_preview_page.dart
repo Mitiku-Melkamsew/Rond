@@ -164,7 +164,7 @@ class _View extends StatelessWidget {
                             if (l.uncovered)
                               const StatusChip('No guard', tone: Tone.danger)
                             else if (l.changed)
-                              const StatusChip('Changed', tone: Tone.accent),
+                              const StatusChip('Changed', tone: Tone.primary),
                           ],
                         ),
                       ),

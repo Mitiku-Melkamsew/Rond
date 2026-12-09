@@ -9,8 +9,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
-import android.media.MediaPlayer
-import android.media.RingtoneManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -28,7 +26,6 @@ class AlarmRingService : Service() {
     }
 
     private val handler = Handler(Looper.getMainLooper())
-    private var mediaPlayer: MediaPlayer? = null
     private var vibrator: Vibrator? = null
     private val autoStopRunnable = Runnable { stopSelf() }
 
@@ -114,8 +111,8 @@ class AlarmRingService : Service() {
         )
 
         val dismissAction = Notification.Action.Builder(null, "Dismiss alarm", dismissPi).build()
-
-        return Notification.Builder(this, CHANNEL_ID)
+        val snoozeMins = AlarmStore.getSnoozeMinutes(this)
+        val builder = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(applicationInfo.icon)
             .setContentTitle(title)
             .setContentText(body)
@@ -126,7 +123,21 @@ class AlarmRingService : Service() {
             .setContentIntent(fullScreenPi)
             .setFullScreenIntent(fullScreenPi, true)
             .addAction(dismissAction)
-            .build()
+        if (snoozeMins > 0) {
+            val snoozeIntent = Intent(this, AlarmSnoozeReceiver::class.java).apply {
+                action = "com.rond.rond.ACTION_SNOOZE_ALARM"
+                putExtra(RondAlarmManager.EXTRA_ALARM_TITLE, title)
+                putExtra(RondAlarmManager.EXTRA_ALARM_BODY, body)
+            }
+            val snoozePi = PendingIntent.getBroadcast(
+                this,
+                FOREGROUND_NOTIFICATION_ID + 2,
+                snoozeIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            builder.addAction(Notification.Action.Builder(null, "Snooze $snoozeMins min", snoozePi).build())
+        }
+        return builder.build()
     }
 
     private fun launchAlertActivity(title: String, body: String) {
@@ -147,42 +158,15 @@ class AlarmRingService : Service() {
     }
 
     private fun startAlarmSound() {
-        stopAlarmSound()
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            ?: return
-        try {
-            mediaPlayer = MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build(),
-                )
-                setDataSource(applicationContext, uri)
-                isLooping = true
-                prepare()
-                start()
-            }
-        } catch (_: Throwable) {
-            stopAlarmSound()
-        }
+        AlarmTonePlayer.startAlarm(
+            applicationContext,
+            AlarmStore.getRingtoneKey(applicationContext),
+            AlarmStore.getRingtoneUri(applicationContext),
+        )
     }
 
     private fun stopAlarmSound() {
-        val player = mediaPlayer ?: return
-        mediaPlayer = null
-        try {
-            if (player.isPlaying) {
-                player.stop()
-            }
-        } catch (_: Throwable) {
-        }
-        try {
-            player.release()
-        } catch (_: Throwable) {
-        }
+        AlarmTonePlayer.stopAlarm()
     }
 
     @Suppress("DEPRECATION")

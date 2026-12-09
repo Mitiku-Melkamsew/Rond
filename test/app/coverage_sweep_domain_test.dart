@@ -48,7 +48,6 @@ import 'package:rond/features/places/domain/repositories/places_repository.dart'
 import 'package:rond/features/places/domain/usecases/watch_guard_home.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_duties.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_event.dart';
-import 'package:rond/features/places/presentation/blocs/place_detail_event.dart';
 import 'package:rond/features/places/presentation/blocs/place_form_event.dart';
 import 'package:rond/features/places/presentation/blocs/places_event.dart';
 import 'package:rond/features/places/presentation/widgets/slot_labels.dart';
@@ -261,7 +260,6 @@ void main() {
     expect(const TimeZoneStarted().props, isEmpty);
     expect(const TimeZoneSubmitted('UTC').props, ['UTC']);
     expect(const ManagePlaceFeedbackCleared().props, isEmpty);
-    expect(const PlaceDetailStarted('p1').props, ['p1']);
     expect(
       const PlaceFormSubmitted(
         name: 'n',
@@ -300,7 +298,7 @@ void main() {
     expect(AnnouncementFormStarted(placeId: 'p1').props, ['p1', null, true]);
     expect(AccountAlarmsToggled(true).props, [true]);
     expect(AccountLeadMinutesChanged(10).props, [10]);
-    expect(AccountPasswordSubmitted('secret1').props, ['secret1']);
+    expect(AccountPasswordSubmitted('secret1').props, ['secret1', null]);
     expect(LoginSubmitted(phone: '1', password: '2').props, ['1', '2']);
     expect(AddMemberStarted('p1').props, ['p1']);
     expect(AdminUsersFilterChanged(UserFilter.active).props, [
@@ -325,7 +323,6 @@ void main() {
       ).props,
       hasLength(6),
     );
-    expect(PlaceDetailStarted('p1').props, ['p1']);
     expect(
       PlaceFormSubmitted(
         name: 'P',

@@ -29,7 +29,7 @@ class SyncChip extends StatelessWidget {
           tone = Tone.warning;
         } else if (s.isSyncing) {
           icon = Icons.sync;
-          tone = Tone.accent;
+          tone = Tone.primary;
         } else if (s.failure != null) {
           icon = Icons.sync_problem_outlined;
           tone = Tone.danger;

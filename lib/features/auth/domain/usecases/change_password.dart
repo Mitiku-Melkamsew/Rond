@@ -7,12 +7,18 @@ class ChangePassword {
   ChangePassword(this._repo);
   final AuthRepository _repo;
 
-  Future<Result<void>> call(String newPassword) async {
-    if (newPassword.length < 6) {
-      return const Err<void>(
-        ValidationFailure('Password must have at least 6 characters'),
+  Future<Result<void>> call(
+    String newPassword, {
+    String? currentPassword,
+  }) async {
+    final minLen = currentPassword != null ? 8 : 6;
+    if (newPassword.length < minLen) {
+      return Err<void>(
+        ValidationFailure(
+          'Password must have at least $minLen characters',
+        ),
       );
     }
-    return _repo.changePassword(newPassword);
+    return _repo.changePassword(newPassword, currentPassword: currentPassword);
   }
 }

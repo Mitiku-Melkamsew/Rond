@@ -38,12 +38,21 @@ abstract final class TimeFormatter {
     'Dec',
   ];
 
-  static String time(DateTime local) {
+  /// Ethiopian clock: the period word (Morning, Evening...) is optional. Pass
+  /// showPeriod: false where the context already says night (guard screens).
+  /// The standard clock always keeps AM/PM, because bare numbers would be ambiguous.
+  static String time(DateTime local, {bool showPeriod = true}) {
     final m = local.minute.toString().padLeft(2, '0');
     if (useEthiopianClock) {
       final eth = EthiopianClock.from24h(local.hour, local.minute);
-      return '${eth.hour}:$m ${eth.label}';
+      return showPeriod ? '${eth.hour}:$m ${eth.label}' : '${eth.hour}:$m';
     }
+    return standardTime(local);
+  }
+
+  /// 12-hour standard clock, whatever the user's clock setting is.
+  static String standardTime(DateTime local) {
+    final m = local.minute.toString().padLeft(2, '0');
     final h = local.hour % 12 == 0 ? 12 : local.hour % 12;
     return '$h:$m ${local.hour < 12 ? 'AM' : 'PM'}';
   }
@@ -58,8 +67,8 @@ abstract final class TimeFormatter {
     return (hm: '$h:$m', period: local.hour < 12 ? 'AM' : 'PM');
   }
 
-  static String range(DateTime start, DateTime end) =>
-      '${time(start)} – ${time(end)}';
+  static String range(DateTime start, DateTime end, {bool showPeriod = true}) =>
+      '${time(start, showPeriod: showPeriod)} – ${time(end, showPeriod: showPeriod)}';
 
   static String day(DateTime local) {
     if (useEthiopianCalendar) {

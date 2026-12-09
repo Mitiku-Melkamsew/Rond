@@ -9,7 +9,6 @@ import 'package:rond/core/l10n/app_strings.dart';
 import 'package:rond/core/theme/app_theme.dart';
 import 'package:rond/core/time/community_time.dart';
 import 'package:rond/features/alarms/domain/entities/my_shift.dart';
-import 'package:rond/features/announcements/domain/entities/announcement.dart';
 import 'package:rond/features/auth/domain/entities/current_user.dart';
 import 'package:rond/features/auth/domain/entities/permissions.dart';
 import 'package:rond/features/auth/presentation/blocs/auth_bloc.dart';
@@ -18,19 +17,18 @@ import 'package:rond/features/auth/presentation/blocs/auth_state.dart';
 import 'package:rond/features/members/domain/entities/app_user.dart';
 import 'package:rond/features/places/domain/entities/guard_home_data.dart';
 import 'package:rond/features/places/domain/entities/place.dart';
-import 'package:rond/features/places/domain/entities/place_detail_data.dart';
 import 'package:rond/features/places/domain/entities/place_duty.dart';
 import 'package:rond/features/places/domain/usecases/watch_guard_home.dart';
-import 'package:rond/features/places/domain/usecases/watch_place_detail.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_duties.dart';
-import 'package:rond/features/places/presentation/blocs/place_detail_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/places_bloc.dart';
-import 'package:rond/features/places/presentation/pages/place_detail_page.dart';
 import 'package:rond/features/places/presentation/pages/places_page.dart';
 import 'package:rond/features/schedule/domain/entities/shift.dart';
+import 'package:rond/core/result/failure.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_bloc.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_event.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_state.dart';
+import 'package:rond/features/sync/presentation/widgets/sync_details_banner.dart';
+import 'package:rond/features/sync/presentation/widgets/sync_pill.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
@@ -43,14 +41,11 @@ class _MockWatchPlaceDuties extends Mock implements WatchPlaceDuties {}
 
 class _MockWatchGuardHome extends Mock implements WatchGuardHome {}
 
-class _MockWatchPlaceDetail extends Mock implements WatchPlaceDetail {}
-
 void main() {
   setUpAll(tzdata.initializeTimeZones);
 
   late _MockWatchPlaceDuties watchDuties;
   late _MockWatchGuardHome watchGuardHome;
-  late _MockWatchPlaceDetail watchDetail;
   late _MockAuthBloc authBloc;
   late _MockSyncBloc syncBloc;
   late TimezoneCommunityTime time;
@@ -67,7 +62,6 @@ void main() {
     await sl.reset();
     watchDuties = _MockWatchPlaceDuties();
     watchGuardHome = _MockWatchGuardHome();
-    watchDetail = _MockWatchPlaceDetail();
     authBloc = _MockAuthBloc();
     syncBloc = _MockSyncBloc();
     when(() => authBloc.state).thenReturn(const Authenticated(plainGuard));
@@ -90,7 +84,6 @@ void main() {
       ..registerFactory<PlacesBloc>(
         () => PlacesBloc(watchDuties, watchGuardHome),
       )
-      ..registerFactory<PlaceDetailBloc>(() => PlaceDetailBloc(watchDetail))
       ..registerSingleton<CommunityTime>(time);
   });
 
@@ -151,14 +144,15 @@ void main() {
       await tester.pumpWidget(wrap(const PlacesPage()));
       await tester.pumpAndSettle();
 
-      expect(find.text('North Gate · on duty now'), findsOneWidget);
+      expect(find.text('North Gate'), findsOneWidget);
+      expect(find.textContaining('On duty ·'), findsOneWidget);
       expect(find.text('Daniel T.'), findsOneWidget);
       expect(find.byTooltip('Call Daniel T.'), findsOneWidget);
     },
   );
 
   testWidgets(
-    'DUT-2, CAL-2 PlaceDetailPage renders no guard on duty, inline next-shift Call buttons, and latest announcements',
+    'DUT-2 PlaceDutyCard expands on tap to reveal Next shift guards and Call coordinator',
     (tester) async {
       const nextGuard = AppUser(
         id: 'u2',
@@ -166,6 +160,16 @@ void main() {
         phone: '0911000002',
         isGeneralAdmin: false,
         hasSmartphone: false,
+        isActive: true,
+      );
+      const coord = AppUser(
+        id: 'c1',
+        firstName: 'selam',
+        lastName: 'bekele',
+        name: 'selam bekele',
+        phone: '0911000099',
+        isGeneralAdmin: false,
+        hasSmartphone: true,
         isActive: true,
       );
       final next = Shift(
@@ -176,55 +180,32 @@ void main() {
         source: ShiftSource.generated,
         guardIds: const ['u2'],
       );
-      final detail = PlaceDetailData(
-        duty: PlaceDuty(
-          place: Place(id: 'p1', name: 'School Lane'),
-          onDuty: const [],
-          nextShift: next,
-          nextGuards: [DutyGuard(user: nextGuard, shift: next)],
-        ),
-        announcements: [
-          Announcement(
-            id: 'a1',
-            placeId: 'p1',
-            title: 'Rain gear',
-            body: 'Bring raincoats',
-            createdAt: DateTime.utc(2026, 11, 25),
-          ),
-          Announcement(
-            id: 'a2',
-            placeId: 'p1',
-            title: 'Flashlights',
-            body: 'Check batteries',
-            createdAt: DateTime.utc(2026, 11, 24),
-          ),
-          Announcement(
-            id: 'a3',
-            placeId: 'p1',
-            title: 'Older notice',
-            body: 'Should stay in News',
-            createdAt: DateTime.utc(2026, 11, 23),
-          ),
-        ],
+      final duty = PlaceDuty(
+        place: const Place(id: 'p1', name: 'School Lane'),
+        onDuty: const [],
+        nextShift: next,
+        nextGuards: [DutyGuard(user: nextGuard, shift: next)],
+        coordinator: coord,
       );
 
-      when(() => watchDetail('p1')).thenAnswer((_) => Stream.value(detail));
-      await tester.pumpWidget(wrap(const PlaceDetailPage(placeId: 'p1')));
+      when(() => watchDuties()).thenAnswer((_) => Stream.value([duty]));
+      await tester.pumpWidget(wrap(const PlacesPage()));
       await tester.pumpAndSettle();
 
-      expect(find.text(AppStrings.noGuardOnDuty), findsOneWidget);
+      expect(find.text('School Lane'), findsOneWidget);
+      expect(find.text('Call coordinator · Selam'), findsNothing);
+      expect(find.text('Mulu A.'), findsNothing);
+
+      await tester.tap(find.text('School Lane'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Call coordinator · Selam'), findsOneWidget);
       expect(find.text('Mulu A.'), findsOneWidget);
-      expect(find.byTooltip('Call Mulu A.'), findsOneWidget);
-      expect(find.text(AppStrings.callNextShift), findsNothing);
-      expect(find.text('Rain gear'), findsOneWidget);
-      expect(find.text('Flashlights'), findsOneWidget);
-      expect(find.text('Older notice'), findsNothing);
-      expect(find.text('See all in News'), findsOneWidget);
     },
   );
 
   testWidgets(
-    'DUT-3, PLC-1 PlacesPage shows Off duty outside watch hours without an Add place FAB; PlaceDetailPage shows Manage for admin',
+    'DUT-3, PLC-1 PlacesPage shows Off duty outside watch hours and admin Manage button navigates to hub',
     (tester) async {
       const ga = CurrentUser(
         id: 'ga',
@@ -242,7 +223,7 @@ void main() {
         guardIds: const [],
       );
       final offDuty = PlaceDuty(
-        place: Place(id: 'p1', name: 'East Gate'),
+        place: const Place(id: 'p1', name: 'East Gate'),
         onDuty: const [],
         nextShift: next,
         nextGuards: const [],
@@ -258,29 +239,18 @@ void main() {
       expect(find.byType(FloatingActionButton), findsNothing);
 
       when(() => authBloc.state).thenReturn(const Authenticated(ga));
-      await tester.pumpWidget(wrap(const PlacesPage()));
-      await tester.pumpAndSettle();
-      expect(find.text('Add place'), findsNothing);
-      expect(find.byType(FloatingActionButton), findsNothing);
-
       final router = GoRouter(
-        initialLocation: '/places/p1',
+        initialLocation: '/places',
         routes: [
           GoRoute(
-            path: '/places/:id',
-            builder: (_, s) =>
-                PlaceDetailPage(placeId: s.pathParameters['id']!),
+            path: '/places',
+            builder: (_, _) => const PlacesPage(),
           ),
           GoRoute(
             path: '/manage/place/:placeId',
             builder: (_, _) => const Scaffold(body: Text('Place hub')),
           ),
         ],
-      );
-      when(() => watchDetail('p1')).thenAnswer(
-        (_) => Stream.value(
-          PlaceDetailData(duty: offDuty, announcements: const []),
-        ),
       );
 
       await tester.pumpWidget(
@@ -300,8 +270,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Off duty'), findsOneWidget);
-      expect(find.text('Manage this place'), findsOneWidget);
-      await tester.tap(find.text('Manage place'));
+      await tester.tap(find.byTooltip('Manage place'));
       await tester.pumpAndSettle();
       expect(find.text('Place hub'), findsOneWidget);
       router.dispose();
@@ -388,6 +357,7 @@ void main() {
       expect(find.text('With you'), findsOneWidget);
       expect(find.text('Mulugeta Abebe'), findsOneWidget);
       expect(find.text('Unavailable'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Frew Tadesse'), 200);
       expect(find.text('Other places'), findsOneWidget);
       expect(find.text('Frew Tadesse'), findsOneWidget);
     },
@@ -449,9 +419,211 @@ void main() {
       await tester.pumpWidget(wrap(const PlacesPage()));
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(find.text('All places right now'), 200);
       expect(find.text('All places right now'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Abebe Bikila'), 200);
       expect(find.text('Abebe Bikila'), findsOneWidget);
-      expect(find.text('North Gate · on duty now'), findsOneWidget);
+      expect(find.text('North Gate'), findsAtLeastNWidgets(1));
+      expect(find.textContaining('On duty ·'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Tonight hero Next to you renders home.nextShift relief guard, not PlaceDuty.nextShift',
+    (tester) async {
+      final now = DateTime.now().toUtc();
+      final myShift = Shift(
+        id: 'sh-mine',
+        placeId: 'p1',
+        start: now.add(const Duration(hours: 2)),
+        end: now.add(const Duration(hours: 4)),
+        source: ShiftSource.generated,
+        guardIds: const ['u1'],
+      );
+      final earlierShift = Shift(
+        id: 'sh-early',
+        placeId: 'p1',
+        start: now.add(const Duration(hours: 1)),
+        end: now.add(const Duration(hours: 2)),
+        source: ShiftSource.generated,
+        guardIds: const ['u2'],
+      );
+      final reliefShift = Shift(
+        id: 'sh-relief',
+        placeId: 'p1',
+        start: now.add(const Duration(hours: 4)),
+        end: now.add(const Duration(hours: 6)),
+        source: ShiftSource.generated,
+        guardIds: const ['u3'],
+      );
+      const earlierGuard = AppUser(
+        id: 'u2',
+        name: 'Earlier Guard',
+        phone: '0911000002',
+        isGeneralAdmin: false,
+        hasSmartphone: true,
+        isActive: true,
+      );
+      const reliefGuard = AppUser(
+        id: 'u3',
+        name: 'Relief Guard',
+        phone: '0911000003',
+        isGeneralAdmin: false,
+        hasSmartphone: true,
+        isActive: true,
+      );
+
+      when(() => watchGuardHome()).thenAnswer(
+        (_) => Stream.value(
+          GuardHomeData(
+            todayShift: MyShift(myShift, 'North Gate', true),
+            todayCompanions: const [],
+            otherPlacesSameShiftToday: const [],
+            upcomingShifts: [MyShift(myShift, 'North Gate', true)],
+            nextShift: reliefShift,
+            nextGuards: const [reliefGuard],
+          ),
+        ),
+      );
+      when(() => watchDuties()).thenAnswer(
+        (_) => Stream.value([
+          PlaceDuty(
+            place: const Place(id: 'p1', name: 'north gate'),
+            onDuty: const [],
+            nextShift: earlierShift,
+            nextGuards: [DutyGuard(user: earlierGuard, shift: earlierShift)],
+          ),
+        ]),
+      );
+
+      await tester.pumpWidget(wrap(const PlacesPage()));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Next to you ·'), findsOneWidget);
+      expect(find.text('Relief'), findsOneWidget);
+      expect(find.text('Earlier'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Tonight header places expanded SyncPill between Tonight and Timeline/Account',
+    (tester) async {
+      const admin = CurrentUser(
+        id: 'ga',
+        name: 'Admin',
+        phone: '0911',
+        isGeneralAdmin: true,
+        coordinatorPlaceIds: {},
+      );
+      when(() => authBloc.state).thenReturn(const Authenticated(admin));
+      when(() => watchDuties()).thenAnswer((_) => Stream.value(const []));
+
+      await tester.pumpWidget(wrap(const PlacesPage()));
+      await tester.pumpAndSettle();
+
+      final tonightRect = tester.getRect(find.text('Tonight'));
+      final syncRect = tester.getRect(find.byType(SyncPill));
+      final timelineRect = tester.getRect(
+        find.byTooltip("Tonight's timeline"),
+      );
+      final accountRect = tester.getRect(find.byTooltip('Account'));
+      final listRect = tester.getRect(find.byType(ListView).first);
+
+      expect(syncRect.left, greaterThan(tonightRect.right));
+      expect(timelineRect.left, greaterThanOrEqualTo(syncRect.right + 8));
+      expect(accountRect.left, greaterThan(timelineRect.right));
+      expect(accountRect.right, closeTo(listRect.right - 20, 0.01));
+      expect(syncRect.width, greaterThan(150));
+    },
+  );
+
+  testWidgets(
+    'PlaceDutyCard shows 2 on-duty guards side by side and expands for 3+',
+    (tester) async {
+      AppUser guard(String id, String name) => AppUser(
+        id: id,
+        name: name,
+        phone: '091100000$id',
+        isGeneralAdmin: false,
+        hasSmartphone: true,
+        isActive: true,
+      );
+      final shift = Shift(
+        id: 's1',
+        placeId: 'p1',
+        start: DateTime.utc(2026, 11, 26, 2),
+        end: DateTime.utc(2026, 11, 26, 4),
+        source: ShiftSource.generated,
+        guardIds: const ['1', '2', '3'],
+      );
+      final g1 = guard('1', 'Abebe B.');
+      final g2 = guard('2', 'Dawit T.');
+      final g3 = guard('3', 'Kebede M.');
+
+      final duty = PlaceDuty(
+        place: const Place(id: 'p1', name: 'Main Gate'),
+        onDuty: [
+          DutyGuard(user: g1, shift: shift),
+          DutyGuard(user: g2, shift: shift),
+          DutyGuard(user: g3, shift: shift),
+        ],
+        nextShift: null,
+        nextGuards: const [],
+      );
+
+      when(() => watchDuties()).thenAnswer((_) => Stream.value([duty]));
+      await tester.pumpWidget(wrap(const PlacesPage()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Abebe B.'), findsOneWidget);
+      expect(find.text('Dawit T.'), findsOneWidget);
+      expect(find.text('Kebede M.'), findsNothing);
+
+      // Verify Abebe B. and Dawit T. sit side by side on the same row.
+      final r1 = tester.getRect(find.text('Abebe B.'));
+      final r2 = tester.getRect(find.text('Dawit T.'));
+      expect((r1.center.dy - r2.center.dy).abs(), lessThan(4));
+      expect(r2.left, greaterThan(r1.right));
+
+      await tester.tap(find.text('Main Gate'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kebede M.'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'SyncDetailsBanner can be cleared by tapping SyncPill again or swiping',
+    (tester) async {
+      when(() => syncBloc.state).thenReturn(
+        SyncStatus(
+          isOnline: true,
+          lastSyncedAt: DateTime.utc(2026, 11, 25, 10),
+          failure: const ServerFailure('Timeout'),
+        ),
+      );
+      when(() => watchDuties()).thenAnswer((_) => Stream.value(const []));
+
+      await tester.pumpWidget(wrap(const PlacesPage()));
+      await tester.pumpAndSettle();
+
+      // Auto-visible because failed state needs attention.
+      expect(find.byType(SyncDetailsBanner), findsOneWidget);
+      expect(find.text('Couldn’t update'), findsOneWidget);
+
+      // Tap SyncPill to close it.
+      await tester.tap(find.byType(SyncPill));
+      await tester.pumpAndSettle();
+      expect(find.text('Couldn’t update'), findsNothing);
+
+      // Tap SyncPill again to reopen it.
+      await tester.tap(find.byType(SyncPill));
+      await tester.pumpAndSettle();
+      expect(find.text('Couldn’t update'), findsOneWidget);
+
+      // Swipe banner horizontally to dismiss it.
+      await tester.drag(find.text('Couldn’t update'), const Offset(500, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Couldn’t update'), findsNothing);
     },
   );
 }

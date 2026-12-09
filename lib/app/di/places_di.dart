@@ -16,12 +16,10 @@ import '../../features/places/domain/usecases/watch_guard_home.dart';
 import '../../features/places/domain/usecases/watch_manage_place_summary.dart';
 import '../../features/places/domain/usecases/watch_place.dart';
 import '../../features/places/domain/usecases/watch_place_admin_items.dart';
-import '../../features/places/domain/usecases/watch_place_detail.dart';
 import '../../features/places/domain/usecases/watch_place_duties.dart';
 import '../../features/places/domain/usecases/watch_place_slots.dart';
 import '../../features/places/domain/usecases/watch_places.dart';
 import '../../features/places/presentation/blocs/manage_place_bloc.dart';
-import '../../features/places/presentation/blocs/place_detail_bloc.dart';
 import '../../features/places/presentation/blocs/place_form_bloc.dart';
 import '../../features/places/presentation/blocs/places_bloc.dart';
 
@@ -46,9 +44,6 @@ void registerPlacesDependencies(GetIt sl) {
     ..registerLazySingleton<WatchGuardHome>(
       () => WatchGuardHome(sl(), sl(), sl(), sl(), sl(), sl(), sl()),
     )
-    ..registerLazySingleton<WatchPlaceDetail>(
-      () => WatchPlaceDetail(sl(), sl(), watchSummary: sl()),
-    )
     ..registerLazySingleton<WatchPlaceAdminItems>(
       () => WatchPlaceAdminItems(sl(), sl(), sl(), sl(), sl()),
     )
@@ -72,9 +67,9 @@ void registerPlacesDependencies(GetIt sl) {
         toggleShiftAlarm: sl(),
         settingsRepo: sl(),
         alarmPermissions: sl(),
+        syncRepo: sl(),
       ),
     )
-    ..registerFactory<PlaceDetailBloc>(() => PlaceDetailBloc(sl()))
     ..registerFactory<PlaceFormBloc>(() => PlaceFormBloc(sl()))
     ..registerFactory<ManagePlaceBloc>(() => ManagePlaceBloc(sl(), sl(), sl()));
 }

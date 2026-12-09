@@ -14,6 +14,8 @@ class Users extends Table {
   BoolColumn get isGeneralAdmin => boolean()();
   BoolColumn get hasSmartphone => boolean()();
   BoolColumn get isActive => boolean()();
+  DateTimeColumn get unavailableUntil => dateTime().nullable()();
+  TextColumn get unavailableReason => text().nullable()();
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -115,19 +117,42 @@ class AlarmSettings extends Table {
   BoolColumn get useEthiopianCalendar =>
       boolean().withDefault(const Constant(true))();
   TextColumn get themeMode => text().withDefault(const Constant('system'))();
+  IntColumn get snoozeMinutes => integer().withDefault(const Constant(5))();
+  TextColumn get ringtoneKey =>
+      text().withDefault(const Constant('beacon'))();
+  TextColumn get ringtoneName =>
+      text().withDefault(const Constant('Beacon'))();
+  TextColumn get ringtoneUri => text().nullable()();
   @override
   Set<Column> get primaryKey => {id};
 }
 
-/// Local temporary offline alarms or shift time overrides, cleared on next sync unless kept.
-@DataClassName('OfflineAlarmOverrideRow')
-class OfflineAlarmOverrides extends Table {
+/// Local snapshot diff log: tracks shifts moved, added, or removed for the current guard.
+@DataClassName('ShiftChangeRow')
+class ShiftChanges extends Table {
   TextColumn get id => text()();
-  TextColumn get shiftId => text().nullable()();
+  TextColumn get shiftId => text()();
+  TextColumn get placeId => text()();
   TextColumn get placeName => text()();
-  DateTimeColumn get startAt => dateTime()();
-  DateTimeColumn get endAt => dateTime().nullable()();
-  BoolColumn get clearOnSync => boolean().withDefault(const Constant(true))();
+  TextColumn get kind => text()(); // 'changed' | 'removed' | 'added'
+  DateTimeColumn get oldStartAt => dateTime().nullable()();
+  DateTimeColumn get oldEndAt => dateTime().nullable()();
+  DateTimeColumn get newStartAt => dateTime().nullable()();
+  DateTimeColumn get newEndAt => dateTime().nullable()();
+  DateTimeColumn get detectedAt => dateTime()();
+  BoolColumn get seen => boolean().withDefault(const Constant(false))();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Queued guard availability update recorded while offline, flushed on next sync.
+@DataClassName('PendingAvailabilityRow')
+class PendingAvailabilities extends Table {
+  IntColumn get id => integer().withDefault(const Constant(1))();
+  BoolColumn get isUnavailable => boolean()();
+  DateTimeColumn get untilDate => dateTime().nullable()();
+  TextColumn get reason => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -144,14 +169,15 @@ class OfflineAlarmOverrides extends Table {
     AppSettingsTable,
     SyncStates,
     AlarmSettings,
-    OfflineAlarmOverrides,
+    ShiftChanges,
+    PendingAvailabilities,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -163,7 +189,6 @@ class AppDatabase extends _$AppDatabase {
       if (from < 3) {
         await m.addColumn(alarmSettings, alarmSettings.useEthiopianClock);
         await m.addColumn(alarmSettings, alarmSettings.useEthiopianCalendar);
-        await m.createTable(offlineAlarmOverrides);
       }
       if (from < 4) {
         // Rebuild snapshot tables that dropped obsolete NOT NULL columns
@@ -175,12 +200,26 @@ class AppDatabase extends _$AppDatabase {
       if (from < 5) {
         await m.addColumn(alarmSettings, alarmSettings.themeMode);
       }
+      if (from < 6) {
+        await m.addColumn(users, users.unavailableUntil);
+        await m.addColumn(users, users.unavailableReason);
+        await m.addColumn(alarmSettings, alarmSettings.snoozeMinutes);
+        await m.addColumn(alarmSettings, alarmSettings.ringtoneKey);
+        await m.addColumn(alarmSettings, alarmSettings.ringtoneName);
+        await m.addColumn(alarmSettings, alarmSettings.ringtoneUri);
+        await m.createTable(shiftChanges);
+        await m.createTable(pendingAvailabilities);
+      }
+      if (from < 7) {
+        await customStatement('DROP TABLE IF EXISTS offline_alarm_overrides');
+      }
     },
   );
 
   /// AUTH-6: logout clears the snapshot (alarm settings stay, they belong to the phone).
   Future<void> clearSnapshot() => transaction(() async {
-    await delete(offlineAlarmOverrides).go();
+    await delete(pendingAvailabilities).go();
+    await delete(shiftChanges).go();
     await delete(shiftGuards).go();
     await delete(shifts).go();
     await delete(memberships).go();

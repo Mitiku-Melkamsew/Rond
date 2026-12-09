@@ -56,6 +56,9 @@
             android:name=".alarms.AlarmDismissReceiver"
             android:exported="false" />
         <receiver
+            android:name=".alarms.AlarmSnoozeReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".alarms.AlarmBootReceiver"
             android:enabled="true"
             android:exported="false">

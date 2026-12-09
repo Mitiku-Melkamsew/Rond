@@ -151,7 +151,7 @@ class _NightEditorView extends StatelessWidget {
                     Text(
                       'Recommended',
                       style: ctx.text.bodySmall?.copyWith(
-                        color: ctx.colors.accent,
+                        color: ctx.colors.primary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

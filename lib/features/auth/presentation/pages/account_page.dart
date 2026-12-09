@@ -8,21 +8,19 @@ import '../../../../core/theme/app_theme_preference.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/app_tile.dart';
-import '../../../../core/widgets/confirm_dialog.dart';
-import '../../../../core/widgets/grouped_card.dart';
+import '../../../../core/widgets/gap.dart';
 import '../../../../core/widgets/guard_avatar.dart';
-import '../../../../core/widgets/prompt_dialog.dart';
-import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/skeleton_card.dart';
-import '../../../sync/presentation/widgets/online_builder.dart';
+import '../../../../core/widgets/status_icon_circle.dart';
 import '../blocs/account_bloc.dart';
 import '../blocs/account_event.dart';
 import '../blocs/account_state.dart';
 import '../blocs/auth_bloc.dart';
 import '../blocs/auth_event.dart';
 
-/// Account: details, alarm settings (ALM-1, ALM-4), change password (AUTH-4), log out (AUTH-6).
+/// Account hub linking to Profile, Alarm, Display, Change password, and Log out.
 class AccountPage extends StatelessWidget {
   const AccountPage({super.key});
 
@@ -35,6 +33,21 @@ class AccountPage extends StatelessWidget {
 
 class _AccountView extends StatelessWidget {
   const _AccountView();
+
+  String _displaySummary(
+    AppThemePreference mode,
+    bool ethClock,
+    bool ethCalendar,
+  ) {
+    final clockText = (ethClock && ethCalendar)
+        ? 'Ethiopian clock and calendar'
+        : ethClock
+        ? 'Ethiopian clock'
+        : ethCalendar
+        ? 'Ethiopian calendar'
+        : 'Standard clock and calendar';
+    return '${mode.label} · $clockText';
+  }
 
   @override
   Widget build(BuildContext context) => BlocConsumer<AccountBloc, AccountState>(
@@ -57,9 +70,23 @@ class _AccountView extends StatelessWidget {
       final data = s.data;
       if (data == null) return const AppPage(title: 'Account', children: []);
       final alarm = data.alarm;
-      final lead = [5, 10, 15, 30, 45, 60].contains(alarm.leadMinutes)
-          ? alarm.leadMinutes
-          : 10;
+      final c = context.colors;
+
+      final String alarmSub;
+      final Tone? alarmSubTone;
+      if (!alarm.enabled) {
+        alarmSub = 'Alarms are off';
+        alarmSubTone = Tone.warning;
+      } else if (s.alarmSetupIncomplete) {
+        final count = s.missingChecks > 0 ? s.missingChecks : 1;
+        alarmSub =
+            '$count ${count == 1 ? 'step' : 'steps'} left to make alarms ring';
+        alarmSubTone = Tone.warning;
+      } else {
+        alarmSub = '${alarm.leadMinutes} min before · All set';
+        alarmSubTone = null;
+      }
+
       return AppPage(
         title: 'Account',
         children: [
@@ -69,133 +96,73 @@ class _AccountView extends StatelessWidget {
               leading: GuardAvatar(name: data.user.displayName, size: 48),
               title: data.user.displayName,
               subtitle: data.user.phone,
+              showChevron: true,
+              onTap: () => context.push('/account/profile'),
             ),
           ),
-          const SectionLabel('Alarms'),
-          GroupedCard(
-            children: [
-              AppTile(
-                title: 'Alarms on',
-                trailing: Switch(
-                  value: alarm.enabled,
-                  onChanged: (v) =>
-                      context.read<AccountBloc>().add(AccountAlarmsToggled(v)),
-                ),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: AppTile(
+              leading: StatusIconCircle(
+                icon: Icons.alarm_outlined,
+                tone: alarm.enabled ? Tone.primary : Tone.neutral,
               ),
-              AppTile(
-                title: 'Ring before my shift',
-                trailing: DropdownButton<int>(
-                  value: lead,
-                  underline: const SizedBox.shrink(),
-                  items: [
-                    for (final m in [5, 10, 15, 30, 45, 60])
-                      DropdownMenuItem(value: m, child: Text('$m min')),
-                  ],
-                  onChanged: (m) {
-                    if (m != null) {
-                      context.read<AccountBloc>().add(
-                        AccountLeadMinutesChanged(m),
-                      );
-                    }
-                  },
-                ),
+              title: 'Alarm',
+              subtitle: alarmSub,
+              subtitleTone: alarmSubTone,
+              trailing: Switch(
+                value: alarm.enabled,
+                onChanged: (v) =>
+                    context.read<AccountBloc>().add(AccountAlarmsToggled(v)),
               ),
-              if (s.alarmSetupIncomplete)
-                AppTile(
-                  title: 'Finish alarm setup',
-                  subtitle: 'Some permissions are still needed on this phone',
-                  subtitleTone: Tone.warning,
-                  showChevron: true,
-                  onTap: () async {
-                    final bloc = context.read<AccountBloc>();
-                    await context.push('/alarm-guide');
-                    if (context.mounted) {
-                      bloc.add(const AccountAlarmReadinessChecked());
-                    }
-                  },
-                ),
-            ],
+              onTap: () async {
+                final bloc = context.read<AccountBloc>();
+                await context.push('/alarm-guide');
+                if (context.mounted) {
+                  bloc.add(const AccountAlarmReadinessChecked());
+                }
+              },
+            ),
           ),
-          const SectionLabel('Display'),
-          GroupedCard(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.md,
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Appearance', style: context.text.titleMedium),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      'System follows your phone. Dark is easier at night.',
-                      style: context.text.bodySmall?.copyWith(
-                        color: context.colors.muted,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    SizedBox(
-                      width: double.infinity,
-                      child: SegmentedButton<AppThemePreference>(
-                        segments: const [
-                          ButtonSegment(
-                            value: AppThemePreference.system,
-                            label: Text('System'),
-                          ),
-                          ButtonSegment(
-                            value: AppThemePreference.light,
-                            label: Text('Light'),
-                          ),
-                          ButtonSegment(
-                            value: AppThemePreference.dark,
-                            label: Text('Dark'),
-                          ),
-                        ],
-                        selected: {alarm.themeMode},
-                        showSelectedIcon: false,
-                        onSelectionChanged: (v) => context
-                            .read<AccountBloc>()
-                            .add(AccountThemeModeChanged(v.first)),
-                      ),
-                    ),
-                  ],
-                ),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: AppTile(
+              leading: const StatusIconCircle(
+                icon: Icons.tune_rounded,
+                tone: Tone.primary,
               ),
-              AppTile(
-                title: 'Ethiopian clock',
-                subtitle: 'Show Ethiopian hours (e.g. 9:00 Night for 3:00 AM)',
-                trailing: Switch(
-                  value: alarm.useEthiopianClock,
-                  onChanged: (v) => context.read<AccountBloc>().add(
-                    AccountEthiopianClockToggled(v),
-                  ),
-                ),
+              title: 'Display',
+              subtitle: _displaySummary(
+                alarm.themeMode,
+                alarm.useEthiopianClock,
+                alarm.useEthiopianCalendar,
               ),
-              AppTile(
-                title: 'Ethiopian calendar',
-                subtitle: 'Show 13-month Ethiopian dates (Meskerem–Pagume)',
-                trailing: Switch(
-                  value: alarm.useEthiopianCalendar,
-                  onChanged: (v) => context.read<AccountBloc>().add(
-                    AccountEthiopianCalendarToggled(v),
-                  ),
-                ),
-              ),
-            ],
+              showChevron: true,
+              onTap: () => context.push('/account/display'),
+            ),
           ),
-          const SectionLabel('Security'),
-          OutlinedButton(
-            onPressed: s.busy ? null : () => _changePassword(context),
-            child: const Text('Change password'),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: AppTile(
+              leading: const StatusIconCircle(
+                icon: Icons.lock_outline_rounded,
+                tone: Tone.primary,
+              ),
+              title: 'Change password',
+              subtitle: 'Keep your account safe',
+              showChevron: true,
+              onTap: () => context.push('/account/password'),
+            ),
           ),
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: context.colors.danger),
-            onPressed: () => _logout(context),
-            child: const Text('Log out'),
+          AppCard(
+            color: c.surface,
+            onTap: () => _logout(context),
+            child: Center(
+              child: Text(
+                'Log out',
+                style: context.text.titleMedium?.copyWith(color: c.danger),
+              ),
+            ),
           ),
         ],
       );
@@ -203,28 +170,36 @@ class _AccountView extends StatelessWidget {
   );
 
   Future<void> _logout(BuildContext context) async {
-    final ok = await confirmDialog(
-      context,
-      title: 'Log out?',
-      message: 'You need a connection to log in again.',
-      confirmLabel: 'Log out',
-      danger: true,
+    final c = context.colors;
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (ctx) => AppSheet(
+        title: 'Log out of Rond?',
+        subtitle: 'Your shift alarms will stop until you sign in again.',
+        children: [
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: c.danger,
+              foregroundColor: onColor(c.danger),
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Log out'),
+          ),
+          Gap.sm,
+          FilledButton.tonal(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(AppSizes.minTap),
+              backgroundColor: c.surfaceSubtle,
+              foregroundColor: context.scheme.onSurface,
+            ),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Stay signed in'),
+          ),
+        ],
+      ),
     );
-    if (ok && context.mounted) {
+    if (ok == true && context.mounted) {
       context.read<AuthBloc>().add(const AuthLogoutRequested());
-    }
-  }
-
-  Future<void> _changePassword(BuildContext context) async {
-    if (!ensureOnline(context)) return;
-    final pw = await promptDialog(
-      context,
-      title: 'Change password',
-      label: 'New password',
-      obscure: true,
-    );
-    if (pw != null && context.mounted) {
-      context.read<AccountBloc>().add(AccountPasswordSubmitted(pw));
     }
   }
 }

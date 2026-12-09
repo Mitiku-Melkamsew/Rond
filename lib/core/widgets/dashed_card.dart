@@ -13,23 +13,27 @@ class DashedCard extends StatelessWidget {
       vertical: AppSpacing.md,
     ),
     this.borderRadius = AppRadius.lg,
+    this.borderColor,
+    this.backgroundColor,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double borderRadius;
+  final Color? borderColor;
+  final Color? backgroundColor;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     return CustomPaint(
       painter: _DashedBorderPainter(
-        color: c.dangerBorder,
+        color: borderColor ?? c.dangerBorder,
         radius: borderRadius,
       ),
       child: Container(
         decoration: BoxDecoration(
-          color: c.dangerSoft,
+          color: backgroundColor ?? c.dangerSoft,
           borderRadius: BorderRadius.circular(borderRadius),
         ),
         padding: padding,

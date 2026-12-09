@@ -1,7 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-import '../../domain/entities/offline_alarm_override.dart';
-
 sealed class MyShiftsEvent extends Equatable {
   const MyShiftsEvent();
   @override
@@ -34,20 +32,10 @@ class MyShiftsShiftAlarmToggled extends MyShiftsEvent {
   List<Object?> get props => [shiftId, on];
 }
 
-class MyShiftsOfflineAlarmSaved extends MyShiftsEvent {
-  const MyShiftsOfflineAlarmSaved(this.item);
-  final OfflineAlarmOverride item;
-  @override
-  List<Object?> get props => [item];
-}
-
-class MyShiftsOfflineAlarmDeleted extends MyShiftsEvent {
-  const MyShiftsOfflineAlarmDeleted(this.id);
-  final String id;
-  @override
-  List<Object?> get props => [id];
-}
-
 class MyShiftsAlarmReadinessChecked extends MyShiftsEvent {
   const MyShiftsAlarmReadinessChecked();
+}
+
+class MyShiftsChangesSeen extends MyShiftsEvent {
+  const MyShiftsChangesSeen();
 }

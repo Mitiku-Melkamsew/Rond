@@ -27,10 +27,44 @@ class AccountLeadMinutesChanged extends AccountEvent {
 }
 
 class AccountPasswordSubmitted extends AccountEvent {
-  const AccountPasswordSubmitted(this.newPassword);
+  const AccountPasswordSubmitted(this.newPassword, {this.currentPassword});
   final String newPassword;
+  final String? currentPassword;
   @override
-  List<Object?> get props => [newPassword];
+  List<Object?> get props => [newPassword, currentPassword];
+}
+
+class AccountProfileSubmitted extends AccountEvent {
+  const AccountProfileSubmitted({
+    required this.firstName,
+    required this.lastName,
+    required this.phone,
+  });
+  final String firstName;
+  final String lastName;
+  final String phone;
+  @override
+  List<Object?> get props => [firstName, lastName, phone];
+}
+
+class AccountSnoozeMinutesChanged extends AccountEvent {
+  const AccountSnoozeMinutesChanged(this.minutes);
+  final int minutes;
+  @override
+  List<Object?> get props => [minutes];
+}
+
+class AccountRingtoneChanged extends AccountEvent {
+  const AccountRingtoneChanged({
+    required this.key,
+    required this.name,
+    this.uri,
+  });
+  final String key;
+  final String name;
+  final String? uri;
+  @override
+  List<Object?> get props => [key, name, uri];
 }
 
 class AccountFeedbackCleared extends AccountEvent {

@@ -66,3 +66,39 @@ export async function requireGeneralAdmin(
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
   return { admin };
 }
+
+/**
+ * Verifies the caller has an active app user row and returns the caller's user id,
+ * auth_user_id, and a service-role client.
+ */
+export async function requireAuthenticatedUser(
+  req: Request,
+): Promise<{ admin: SupabaseClient; appUserId: string; authUserId: string } | Response> {
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader) return json({ error: "Missing Authorization header" }, 401);
+
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const anonKey = pickKey("SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_ANON_KEY");
+  const serviceKey = pickKey("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
+
+  const caller = createClient(url, anonKey, {
+    global: { headers: { Authorization: authHeader } },
+    auth: { persistSession: false },
+  });
+  const { data: appUserId, error: rpcError } = await caller.rpc("current_app_user_id");
+  if (rpcError || typeof appUserId !== "string" || !appUserId) {
+    return json({ error: "Unauthorized" }, 401);
+  }
+
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
+  const { data: userRow, error: rowError } = await admin
+    .from("users")
+    .select("auth_user_id")
+    .eq("id", appUserId)
+    .single();
+  if (rowError || !userRow?.auth_user_id) {
+    return json({ error: "Unauthorized" }, 401);
+  }
+
+  return { admin, appUserId, authUserId: userRow.auth_user_id as string };
+}

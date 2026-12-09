@@ -14,5 +14,7 @@ abstract final class CurrentUserModel {
     isGeneralAdmin: user.isGeneralAdmin,
     coordinatorPlaceIds: {for (final m in coordinatedMemberships) m.placeId},
     hasSmartphone: user.hasSmartphone,
+    unavailableUntil: user.unavailableUntil?.toUtc(),
+    unavailableReason: user.unavailableReason,
   );
 }

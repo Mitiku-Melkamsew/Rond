@@ -11,5 +11,7 @@ abstract final class AppUserModel {
     isGeneralAdmin: r.isGeneralAdmin,
     hasSmartphone: r.hasSmartphone,
     isActive: r.isActive,
+    unavailableUntil: r.unavailableUntil?.toUtc(),
+    unavailableReason: r.unavailableReason,
   );
 }

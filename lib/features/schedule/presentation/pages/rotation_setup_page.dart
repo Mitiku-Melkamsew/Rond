@@ -319,7 +319,7 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
             if (activeGuards.isEmpty)
               InfoBanner(
                 'Add active guards in Members before assigning shifts.',
-                tone: Tone.accent,
+                tone: Tone.primary,
                 trailing: TextButton(
                   onPressed: () =>
                       context.push('/manage/place/$placeId/members'),

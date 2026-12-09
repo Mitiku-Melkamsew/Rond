@@ -12,10 +12,10 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.light}) {
 
   final scheme = isDark
       ? ColorScheme.dark(
-          primary: c.accent,
-          onPrimary: onColor(c.accent),
-          secondary: c.accent,
-          onSecondary: onColor(c.accent),
+          primary: c.primary,
+          onPrimary: onColor(c.primary),
+          secondary: c.primary,
+          onSecondary: onColor(c.primary),
           surface: c.surface,
           onSurface: AppPalette.darkTextPrimary,
           onSurfaceVariant: c.muted,
@@ -24,10 +24,10 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.light}) {
           outline: c.outline,
         )
       : ColorScheme.light(
-          primary: c.accent,
-          onPrimary: onColor(c.accent),
-          secondary: c.accent,
-          onSecondary: onColor(c.accent),
+          primary: c.primary,
+          onPrimary: onColor(c.primary),
+          secondary: c.primary,
+          onSecondary: onColor(c.primary),
           surface: c.surface,
           onSurface: AppPalette.textPrimary,
           onSurfaceVariant: c.muted,
@@ -37,26 +37,47 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.light}) {
         );
 
   final text = const TextTheme(
+    displayLarge: TextStyle(
+      fontSize: AppFont.hero,
+      fontWeight: AppWeight.bold,
+      letterSpacing: -0.8,
+      height: 1.05,
+      fontFeatures: [FontFeature.tabularFigures()],
+    ),
+    headlineLarge: TextStyle(
+      fontSize: AppFont.display,
+      fontWeight: AppWeight.bold,
+      letterSpacing: -0.6,
+      height: 1.1,
+    ),
     headlineMedium: TextStyle(
       fontSize: AppFont.title,
-      fontWeight: FontWeight.w700,
-      letterSpacing: -0.5,
+      fontWeight: AppWeight.bold,
+      letterSpacing: -0.4,
     ),
     titleLarge: TextStyle(
       fontSize: AppFont.heading,
-      fontWeight: FontWeight.w700,
+      fontWeight: AppWeight.bold,
       letterSpacing: -0.2,
     ),
     titleMedium: TextStyle(
       fontSize: AppFont.bodyLarge,
-      fontWeight: FontWeight.w600,
+      fontWeight: AppWeight.semibold,
     ),
     bodyLarge: TextStyle(fontSize: AppFont.bodyLarge),
     bodyMedium: TextStyle(fontSize: AppFont.body),
     bodySmall: TextStyle(fontSize: AppFont.caption),
     labelLarge: TextStyle(
       fontSize: AppFont.bodyLarge,
-      fontWeight: FontWeight.w600,
+      fontWeight: AppWeight.semibold,
+    ),
+    labelMedium: TextStyle(
+      fontSize: AppFont.body,
+      fontWeight: AppWeight.semibold,
+    ),
+    labelSmall: TextStyle(
+      fontSize: AppFont.caption,
+      fontWeight: AppWeight.semibold,
     ),
   ).apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
 
@@ -99,16 +120,25 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.light}) {
       fillColor: c.surfaceSubtle,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: BorderSide.none,
+        borderSide: BorderSide(color: c.outline),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: BorderSide.none,
+        borderSide: BorderSide(color: c.outline),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: BorderSide(color: c.accent, width: 1.5),
+        borderSide: BorderSide(color: c.primary, width: 1.5),
       ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderSide: BorderSide(color: c.danger, width: 1.2),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderSide: BorderSide(color: c.danger, width: 1.5),
+      ),
+      errorStyle: TextStyle(color: c.danger, fontSize: AppFont.body),
       contentPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
         vertical: AppSpacing.md,
@@ -119,6 +149,9 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.light}) {
         minimumSize: minSize,
         shape: buttonShape,
         elevation: 0,
+        textStyle: text.labelLarge,
+        disabledBackgroundColor: isDark ? c.primarySoft : c.surfaceSubtle,
+        disabledForegroundColor: c.muted,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -155,16 +188,16 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.light}) {
       elevation: 0,
       iconTheme: WidgetStateProperty.resolveWith(
         (s) => IconThemeData(
-          color: s.contains(WidgetState.selected) ? c.accent : c.muted,
+          color: s.contains(WidgetState.selected) ? c.primary : c.muted,
         ),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (s) => TextStyle(
           fontSize: AppFont.caption,
           fontWeight: s.contains(WidgetState.selected)
-              ? FontWeight.w600
-              : FontWeight.w500,
-          color: s.contains(WidgetState.selected) ? c.accent : c.muted,
+              ? AppWeight.semibold
+              : AppWeight.regular,
+          color: s.contains(WidgetState.selected) ? c.primary : c.muted,
         ),
       ),
     ),
@@ -174,14 +207,14 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.light}) {
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
     ),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: c.accent),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: c.primary),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? c.accent : c.muted,
+        (s) => s.contains(WidgetState.selected) ? c.primary : c.muted,
       ),
       trackColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected)
-            ? c.accent.withAlpha(120)
+            ? c.primary.withAlpha(120)
             : c.surfaceSubtle,
       ),
     ),

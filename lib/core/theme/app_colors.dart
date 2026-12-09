@@ -2,16 +2,19 @@ import 'package:flutter/material.dart';
 
 import 'app_palette.dart';
 
-/// Meaning-based colors. Use a Tone instead of a raw color wherever possible.
-enum Tone { accent, success, warning, danger, neutral }
+/// Colour roles. Use the role, not the hue: primary for actions, accent for brand
+/// moments, success/warning/danger for status, muted/faint for secondary text.
+enum Tone { primary, accent, success, warning, danger, neutral }
 
-/// Picks readable text for any background color automatically.
 Color onColor(Color c) =>
-    c.computeLuminance() > 0.45 ? AppPalette.textPrimary : Colors.white;
+    c.computeLuminance() > 0.19 ? AppPalette.textPrimary : Colors.white;
 
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
+    required this.primary,
+    required this.primarySoft,
+    required this.primaryBorder,
     required this.accent,
     required this.accentSoft,
     required this.success,
@@ -22,6 +25,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.dangerSoft,
     required this.dangerBorder,
     required this.muted,
+    required this.faint,
     required this.outline,
     required this.background,
     required this.surface,
@@ -32,8 +36,11 @@ class AppColors extends ThemeExtension<AppColors> {
       brightness == Brightness.dark ? AppColors.dark() : AppColors.light();
 
   factory AppColors.light() => const AppColors(
-    accent: AppPalette.primary,
-    accentSoft: AppPalette.primarySoft,
+    primary: AppPalette.primary,
+    primarySoft: AppPalette.primarySoft,
+    primaryBorder: AppPalette.primaryBorder,
+    accent: AppPalette.accent,
+    accentSoft: AppPalette.accentSoft,
     success: AppPalette.success,
     successSoft: AppPalette.successSoft,
     warning: AppPalette.warning,
@@ -42,6 +49,7 @@ class AppColors extends ThemeExtension<AppColors> {
     dangerSoft: AppPalette.dangerSoft,
     dangerBorder: AppPalette.dangerBorder,
     muted: AppPalette.textMuted,
+    faint: AppPalette.textFaint,
     outline: AppPalette.outline,
     background: AppPalette.background,
     surface: AppPalette.surface,
@@ -49,8 +57,11 @@ class AppColors extends ThemeExtension<AppColors> {
   );
 
   factory AppColors.dark() => const AppColors(
-    accent: AppPalette.darkPrimary,
-    accentSoft: AppPalette.darkPrimarySoft,
+    primary: AppPalette.darkPrimary,
+    primarySoft: AppPalette.darkPrimarySoft,
+    primaryBorder: AppPalette.darkPrimaryBorder,
+    accent: AppPalette.darkAccent,
+    accentSoft: AppPalette.darkAccentSoft,
     success: AppPalette.darkSuccess,
     successSoft: AppPalette.darkSuccessSoft,
     warning: AppPalette.darkWarning,
@@ -59,16 +70,19 @@ class AppColors extends ThemeExtension<AppColors> {
     dangerSoft: AppPalette.darkDangerSoft,
     dangerBorder: AppPalette.darkDangerBorder,
     muted: AppPalette.darkTextMuted,
+    faint: AppPalette.darkTextFaint,
     outline: AppPalette.darkOutline,
     background: AppPalette.darkBackground,
     surface: AppPalette.darkSurface,
     surfaceSubtle: AppPalette.darkSurfaceSubtle,
   );
 
-  /// Kept for existing call sites; the light palette is the default.
   factory AppColors.fromPalette() => AppColors.light();
 
-  final Color accent,
+  final Color primary,
+      primarySoft,
+      primaryBorder,
+      accent,
       accentSoft,
       success,
       successSoft,
@@ -78,12 +92,14 @@ class AppColors extends ThemeExtension<AppColors> {
       dangerSoft,
       dangerBorder,
       muted,
+      faint,
       outline,
       background,
       surface,
       surfaceSubtle;
 
   Color tone(Tone t) => switch (t) {
+    Tone.primary => primary,
     Tone.accent => accent,
     Tone.success => success,
     Tone.warning => warning,
@@ -91,8 +107,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Tone.neutral => muted,
   };
 
-  /// Soft pastel background container for status chips, banners, and status icons.
   Color container(Tone t) => switch (t) {
+    Tone.primary => primarySoft,
     Tone.accent => accentSoft,
     Tone.success => successSoft,
     Tone.warning => warningSoft,
@@ -110,6 +126,9 @@ class AppColors extends ThemeExtension<AppColors> {
 
   @override
   AppColors copyWith({
+    Color? primary,
+    Color? primarySoft,
+    Color? primaryBorder,
     Color? accent,
     Color? accentSoft,
     Color? success,
@@ -120,11 +139,15 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? dangerSoft,
     Color? dangerBorder,
     Color? muted,
+    Color? faint,
     Color? outline,
     Color? background,
     Color? surface,
     Color? surfaceSubtle,
   }) => AppColors(
+    primary: primary ?? this.primary,
+    primarySoft: primarySoft ?? this.primarySoft,
+    primaryBorder: primaryBorder ?? this.primaryBorder,
     accent: accent ?? this.accent,
     accentSoft: accentSoft ?? this.accentSoft,
     success: success ?? this.success,
@@ -135,6 +158,7 @@ class AppColors extends ThemeExtension<AppColors> {
     dangerSoft: dangerSoft ?? this.dangerSoft,
     dangerBorder: dangerBorder ?? this.dangerBorder,
     muted: muted ?? this.muted,
+    faint: faint ?? this.faint,
     outline: outline ?? this.outline,
     background: background ?? this.background,
     surface: surface ?? this.surface,
@@ -146,6 +170,9 @@ class AppColors extends ThemeExtension<AppColors> {
     if (other is! AppColors) return this;
     Color mix(Color a, Color b) => Color.lerp(a, b, t)!;
     return AppColors(
+      primary: mix(primary, other.primary),
+      primarySoft: mix(primarySoft, other.primarySoft),
+      primaryBorder: mix(primaryBorder, other.primaryBorder),
       accent: mix(accent, other.accent),
       accentSoft: mix(accentSoft, other.accentSoft),
       success: mix(success, other.success),
@@ -156,6 +183,7 @@ class AppColors extends ThemeExtension<AppColors> {
       dangerSoft: mix(dangerSoft, other.dangerSoft),
       dangerBorder: mix(dangerBorder, other.dangerBorder),
       muted: mix(muted, other.muted),
+      faint: mix(faint, other.faint),
       outline: mix(outline, other.outline),
       background: mix(background, other.background),
       surface: mix(surface, other.surface),

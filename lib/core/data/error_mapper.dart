@@ -19,6 +19,9 @@ Failure mapError(Object e) {
     if (e.status == 401 || e.status == 403) {
       return UnauthorizedFailure(msg ?? 'Not allowed');
     }
+    if (e.status == 409 || e.status == 422) {
+      return ValidationFailure(msg ?? 'Invalid input');
+    }
     return ServerFailure(msg ?? e.reasonPhrase ?? 'Request failed');
   }
   if (e is PostgrestException) {

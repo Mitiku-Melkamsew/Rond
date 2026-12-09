@@ -95,6 +95,7 @@ class DeviceAlarmPermissions implements AlarmPermissions {
           final exactRequired = info['exactAlarmRequired'] as bool? ?? true;
           final exact = exactRequired ? (info['exactAlarm'] as bool?) : true;
           final notif = info['notifications'] as bool?;
+          final fullScreen = info['fullScreenIntent'] as bool?;
           final battery = info['batteryUnrestricted'] as bool?;
           final autostartReq = info['autostartRequired'] as bool? ?? false;
           final autostartConf =
@@ -103,6 +104,7 @@ class DeviceAlarmPermissions implements AlarmPermissions {
           return AlarmPermissionStatus(
             exactAlarm: exact,
             notifications: notif,
+            fullScreenIntent: fullScreen,
             batteryUnrestricted: battery,
             autostartRequired: autostartReq,
             autostartConfirmed: autostartConf,
@@ -118,6 +120,9 @@ class DeviceAlarmPermissions implements AlarmPermissions {
       notifications: await _safeIsGranted(
         Permission.notification,
         _nativeApi?.areNotificationsEnabled,
+      ),
+      fullScreenIntent: await _safeNativeBool(
+        _nativeApi?.canUseFullScreenIntent,
       ),
       batteryUnrestricted: await _safeIsGranted(
         Permission.ignoreBatteryOptimizations,
@@ -148,6 +153,19 @@ class DeviceAlarmPermissions implements AlarmPermissions {
     nativeCheck: _nativeApi?.areNotificationsEnabled,
     nativeOpener: _nativeApi?.openNotificationSettings,
   );
+
+  @override
+  Future<void> requestFullScreenIntent() async {
+    if (_nativeApi != null) {
+      try {
+        await _nativeApi.openFullScreenIntentSettings();
+        return;
+      } catch (_) {}
+    }
+    try {
+      await _gateway.openSettings();
+    } catch (_) {}
+  }
 
   @override
   Future<void> openBatterySettings() async {

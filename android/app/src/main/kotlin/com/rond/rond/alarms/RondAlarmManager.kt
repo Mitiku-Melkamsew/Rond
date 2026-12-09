@@ -47,6 +47,19 @@ object RondAlarmManager {
         }
     }
 
+    fun scheduleSnooze(context: Context, title: String, body: String, snoozeMinutes: Int) {
+        val now = System.currentTimeMillis()
+        val triggerAt = now + snoozeMinutes * 60_000L
+        val record = AlarmRecord(
+            id = 900201,
+            shiftId = "snooze",
+            triggerAtMillis = triggerAt,
+            title = title,
+            body = body,
+        )
+        scheduleSingle(context, record, now)
+    }
+
     fun canScheduleExactAlarms(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -61,6 +74,12 @@ object RondAlarmManager {
     fun isIgnoringBatteryOptimizations(context: Context): Boolean {
         val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
         return pm.isIgnoringBatteryOptimizations(context.packageName)
+    }
+
+    fun canUseFullScreenIntent(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return true
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        return nm.canUseFullScreenIntent()
     }
 
     private val AUTOSTART_OEMS = setOf(
@@ -91,10 +110,22 @@ object RondAlarmManager {
         "exactAlarm" to canScheduleExactAlarms(context),
         "exactAlarmRequired" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S),
         "notifications" to areNotificationsEnabled(context),
+        "fullScreenIntent" to canUseFullScreenIntent(context),
         "batteryUnrestricted" to isIgnoringBatteryOptimizations(context),
         "autostartRequired" to isAutostartRequired(),
         "autostartConfirmed" to AlarmStore.isAutostartConfirmed(context),
     )
+
+    fun openFullScreenIntentSettings(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val intent = Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
+                data = Uri.parse("package:${context.packageName}")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (tryStartActivity(context, intent)) return
+        }
+        openAppDetailsSettings(context)
+    }
 
     fun openNotificationSettings(context: Context) {
         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {

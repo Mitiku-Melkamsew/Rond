@@ -1,24 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/injection.dart';
 import '../../../../core/clock/clock.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
 import '../../../../core/time/community_time_format.dart';
 import '../../../../core/widgets/app_card.dart';
-import '../../../../core/widgets/app_tile.dart';
 import '../../../../core/widgets/call_button.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/gap.dart';
-import '../../../../core/widgets/grouped_card.dart';
 import '../../../../core/widgets/guard_avatar.dart';
 import '../../../../core/widgets/guard_tile.dart';
 import '../../../../core/widgets/section_label.dart';
-import '../../../../core/widgets/status_chip.dart';
+import '../../../members/domain/entities/app_user.dart';
 import '../../domain/entities/guard_home_data.dart';
 import '../../domain/entities/place_duty.dart';
 import '../blocs/places_bloc.dart';
@@ -31,7 +29,14 @@ class GuardHomeSection extends StatelessWidget {
   final List<PlaceDuty> duties;
 
   static String _countdownLabel(DateTime now, DateTime start, DateTime end) {
-    if (!start.isAfter(now) && end.isAfter(now)) return 'On duty now';
+    if (!start.isAfter(now) && end.isAfter(now)) {
+      final rem = end.difference(now).inMinutes;
+      if (rem <= 1) return 'Ends in 1 min';
+      if (rem < 60) return 'Ends in $rem min';
+      final h = rem ~/ 60;
+      final m = rem % 60;
+      return m == 0 ? 'Ends in $h h' : 'Ends in $h h $m min';
+    }
     final diff = start.difference(now);
     final mins = diff.inMinutes;
     if (mins <= 1) return 'Starts in 1 min';
@@ -39,19 +44,6 @@ class GuardHomeSection extends StatelessWidget {
     final hours = diff.inHours;
     final rem = mins % 60;
     return rem == 0 ? 'Starts in $hours h' : 'Starts in $hours h $rem min';
-  }
-
-  static String _watchLabel(
-    CommunityTime time,
-    DateTime now,
-    DateTime start,
-    DateTime end,
-  ) {
-    if (!start.isAfter(now) && end.isAfter(now)) return 'On duty now';
-    if (start.difference(now).inHours < 18) {
-      return _countdownLabel(now, start, end);
-    }
-    return 'Next watch · ${time.day(start)}';
   }
 
   Future<void> _turnOnAlarm(BuildContext context, String shiftId) async {
@@ -76,227 +68,366 @@ class GuardHomeSection extends StatelessWidget {
     final upcoming = home.upcomingShifts;
     if (today == null && upcoming.isEmpty) return const SizedBox.shrink();
 
-    final todayDuty = today == null
-        ? null
-        : duties.where((d) => d.place.id == today.shift.placeId).firstOrNull;
-    final nextShift = todayDuty?.nextShift;
-    final nextGuards = todayDuty?.nextGuards ?? const [];
-    final showNextShift =
-        nextShift != null &&
-        nextGuards.isNotEmpty &&
-        (today == null || nextShift.id != today.shift.id);
-
+    final c = context.colors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final heroColor = isDark
-        ? AppPalette.darkPrimarySoft
-        : context.scheme.primary;
-    final heroPillColor = isDark
-        ? context.colors.accent.withAlpha(56)
-        : AppPalette.primaryOnDark;
+
+    // No watch tonight, but has a future watch: show calm "No watch tonight" card.
+    if (today != null && !home.hasWatchTonight) {
+      final nextDay = time.day(today.shift.start);
+      final nextRange = time.range(
+        today.shift.start,
+        today.shift.end,
+        showPeriod: false,
+      );
+      return AppCard(
+        color: c.surface,
+        borderRadius: AppRadius.xl,
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('No watch tonight', style: context.text.titleLarge),
+            Gap.xs,
+            Text(
+              'Your next watch is $nextDay, $nextRange.',
+              style: context.text.bodyMedium?.copyWith(color: c.muted),
+            ),
+            Gap.md,
+            FilledButton.tonal(
+              onPressed: () => context.go('/my-shifts'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, AppSizes.pill),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                backgroundColor: c.surfaceSubtle,
+                foregroundColor: context.scheme.onSurface,
+              ),
+              child: const Text('See my shifts'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (today == null) return const SizedBox.shrink();
+
+    final onDutyNow =
+        !today.shift.start.isAfter(now) && today.shift.end.isAfter(now);
+    final alarmOff = !home.alarmsEnabled || !today.alarmOn;
+    final nextShift = home.nextShift;
+    final nextGuards = home.nextGuards;
+    final showNextShift = nextShift != null && nextGuards.isNotEmpty;
+
+    final heroColor = isDark ? c.primarySoft : context.scheme.primary;
+    final heroFg = isDark ? context.scheme.onSurface : Colors.white;
+    final heroMuted = isDark
+        ? c.muted
+        : Colors.white.withAlpha(220);
+    final heroPillBg = isDark
+        ? c.primary.withAlpha(36)
+        : Colors.white.withAlpha(42);
+    final heroSubtleBg = isDark
+        ? c.surface
+        : Colors.white.withAlpha(32);
+
+    final heroCard = AppCard(
+      color: heroColor,
+      borderColor: isDark ? c.primaryBorder : null,
+      borderRadius: AppRadius.xl,
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (onDutyNow) ...[
+            Text(
+              'On duty now',
+              style: context.text.labelMedium?.copyWith(
+                color: isDark ? c.success : Colors.white,
+              ),
+            ),
+            Gap.xs,
+          ],
+          Text(
+            time.range(today.shift.start, today.shift.end, showPeriod: false),
+            style: context.text.displayLarge?.copyWith(
+              color: heroFg,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          Gap.sm,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  today.placeName,
+                  style: context.text.titleLarge?.copyWith(color: heroFg),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: heroPillBg,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Text(
+                  _countdownLabel(now, today.shift.start, today.shift.end),
+                  style: context.text.labelSmall?.copyWith(
+                    color: heroFg,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (alarmOff) ...[
+            Gap.md,
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: c.warningSoft,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Alarm is off',
+                          style: context.text.labelMedium?.copyWith(
+                            color: c.warning,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'You may miss this shift.',
+                          style: context.text.bodySmall?.copyWith(
+                            color: c.warning,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Gap.sm,
+                  FilledButton(
+                    onPressed: () => _turnOnAlarm(context, today.shift.id),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, AppSizes.pill),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                      ),
+                    ),
+                    child: const Text('Turn on'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          Gap.lg,
+          if (home.todayCompanions.isNotEmpty) ...[
+            Text(
+              'With you',
+              style: context.text.bodyMedium?.copyWith(color: heroMuted),
+            ),
+            Gap.xs,
+            for (final comp in home.todayCompanions)
+              GuardTile(
+                name: comp.displayName,
+                phone: comp.phone,
+                dormant: !comp.isActive,
+                inverse: !isDark,
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                trailing: CallButton(
+                  name: comp.displayName,
+                  phone: comp.phone,
+                  inverse: true,
+                ),
+              ),
+          ] else ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: heroSubtleBg,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'You’re on your own tonight',
+                    style: context.text.titleMedium?.copyWith(color: heroFg),
+                  ),
+                  if (home.coordinator != null) ...[
+                    Gap.sm,
+                    FilledButton.tonalIcon(
+                      onPressed: () => launchUrl(
+                        Uri(scheme: 'tel', path: home.coordinator!.phone),
+                      ),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, AppSizes.pill),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                        ),
+                        backgroundColor: isDark
+                            ? c.surfaceSubtle
+                            : Colors.white.withAlpha(46),
+                        foregroundColor: heroFg,
+                      ),
+                      icon: const Icon(Icons.phone_outlined, size: AppSizes.icon),
+                      label: const Text('Call coordinator'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          if (showNextShift) ...[
+            Gap.md,
+            Text(
+              'Next to you · ${time.range(nextShift.start, nextShift.end, showPeriod: false)}',
+              style: context.text.bodyMedium?.copyWith(color: heroMuted),
+            ),
+            Gap.sm,
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final g in nextGuards)
+                  _CompactCallChip(
+                    user: g,
+                    surfaceColor: isDark ? c.surface : Colors.white.withAlpha(36),
+                    foregroundColor: heroFg,
+                    borderColor: isDark ? c.primaryBorder : Colors.white.withAlpha(60),
+                  ),
+              ],
+            ),
+          ] else if (home.isLastShiftTonight) ...[
+            Gap.md,
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.md,
+              ),
+              decoration: BoxDecoration(
+                color: heroSubtleBg,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.nightlight_outlined,
+                    size: AppSizes.icon,
+                    color: heroMuted,
+                  ),
+                  Gap.sm,
+                  Expanded(
+                    child: Text(
+                      'You’re the last shift tonight',
+                      style: context.text.titleMedium?.copyWith(
+                        color: heroFg,
+                        fontSize: AppFont.body,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    if (duties.isNotEmpty || home.otherPlacesSameShiftToday.isEmpty) {
+      return heroCard;
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (today != null) ...[
+        heroCard,
+        Gap.lg,
+        const SectionLabel('Other places'),
+        Gap.xs,
+        for (final other in home.otherPlacesSameShiftToday) ...[
           AppCard(
-            color: heroColor,
-            borderColor: isDark ? context.colors.accent.withAlpha(140) : null,
-            borderRadius: AppRadius.xl,
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            onTap: () => context.push('/places/${today.shift.placeId}'),
+            padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        today.placeName,
-                        style: context.text.titleMedium?.copyWith(
-                          color: Colors.white.withAlpha(230),
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    _AlarmChip(
-                      on: home.alarmsEnabled && today.alarmOn,
-                      globalOff: !home.alarmsEnabled,
-                      onTap: () => _turnOnAlarm(context, today.shift.id),
-                    ),
-                  ],
-                ),
+                Text(other.placeName, style: context.text.titleMedium),
                 Gap.xs,
-                Text(
-                  time.range(today.shift.start, today.shift.end),
-                  style: context.text.headlineMedium?.copyWith(
-                    fontSize: AppFont.display,
-                    color: Colors.white,
-                    height: 1.15,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-                Gap.sm,
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: heroPillColor,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                  child: Text(
-                    _watchLabel(time, now, today.shift.start, today.shift.end),
-                    style: context.text.bodySmall?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-                Gap.lg,
-                Text(
-                  'With you',
-                  style: context.text.bodyMedium?.copyWith(
-                    color: Colors.white.withAlpha(220),
-                  ),
-                ),
-                Gap.xs,
-                if (home.todayCompanions.isEmpty)
-                  Text(
-                    'Watching solo tonight.',
-                    style: context.text.bodyLarge?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  )
-                else
-                  for (final c in home.todayCompanions)
-                    GuardTile(
-                      name: c.displayName,
-                      phone: c.phone,
-                      dormant: !c.isActive,
-                      inverse: true,
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                    ),
-              ],
-            ),
-          ),
-          if (showNextShift) ...[
-            const SizedBox(height: AppSpacing.lg),
-            SectionLabel('Next shift · ${time.clock(nextShift.start)}'),
-            GroupedCard(
-              children: [
-                for (final g in nextGuards)
+                for (final g in other.guards)
                   GuardTile(
-                    name: g.user.displayName,
-                    phone: g.user.phone,
-                    dormant: !g.user.isActive,
+                    name: g.displayName,
+                    phone: g.phone,
+                    dormant: !g.isActive,
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                    trailing: CallButton(name: g.displayName, phone: g.phone),
                   ),
               ],
             ),
-          ],
-          if (home.otherPlacesSameShiftToday.isNotEmpty) ...[
-            Gap.sm,
-            const SectionLabel('Other places'),
-            GroupedCard(
-              children: [
-                for (final g in home.otherPlacesSameShiftToday)
-                  for (final u in g.guards)
-                    AppTile(
-                      onTap: () => context.push('/places/${g.placeId}'),
-                      leading: GuardAvatar(name: u.displayName),
-                      title: u.displayName,
-                      subtitle:
-                          '${g.placeName} · ${time.range(g.shift.start, g.shift.end)}',
-                      dormant: !u.isActive,
-                      trailing: CallButton(name: u.displayName, phone: u.phone),
-                    ),
-              ],
-            ),
-          ],
-        ],
-        if (today == null && upcoming.isNotEmpty) ...[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const SectionLabel('My upcoming shifts'),
-              TextButton(
-                onPressed: () => context.go('/my-shifts'),
-                child: const Text('All shifts'),
-              ),
-            ],
           ),
-          GroupedCard(
-            children: [
-              for (final s in upcoming.take(3))
-                AppTile(
-                  onTap: () => context.push('/places/${s.shift.placeId}'),
-                  title: s.placeName,
-                  subtitle: s.companions.isEmpty
-                      ? time.dayRange(s.shift.start, s.shift.end)
-                      : '${time.dayRange(s.shift.start, s.shift.end)} · with ${s.companions.map((c) => c.displayName).join(', ')}',
-                  trailing: StatusChip(
-                    s.alarmOn ? 'Alarm on' : 'Alarm off',
-                    tone: s.alarmOn ? Tone.accent : Tone.neutral,
-                  ),
-                ),
-            ],
-          ),
+          Gap.sm,
         ],
       ],
     );
   }
 }
 
-class _AlarmChip extends StatelessWidget {
-  const _AlarmChip({
-    required this.on,
-    required this.globalOff,
-    required this.onTap,
+class _CompactCallChip extends StatelessWidget {
+  const _CompactCallChip({
+    required this.user,
+    required this.surfaceColor,
+    required this.foregroundColor,
+    required this.borderColor,
   });
 
-  final bool on;
-  final bool globalOff;
-  final VoidCallback onTap;
+  final AppUser user;
+  final Color surfaceColor;
+  final Color foregroundColor;
+  final Color borderColor;
 
   @override
   Widget build(BuildContext context) {
-    final label = on
-        ? 'Alarm on'
-        : globalOff
-        ? 'Alarms off · Turn on'
-        : 'Alarm off · Turn on';
-    return Semantics(
-      button: !on,
-      label: label,
+    final radius = BorderRadius.circular(AppRadius.md);
+    return Material(
+      color: surfaceColor,
+      borderRadius: radius,
       child: InkWell(
-        onTap: on ? null : onTap,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
+        borderRadius: radius,
+        onTap: () => launchUrl(Uri(scheme: 'tel', path: user.phone)),
         child: Container(
+          constraints: const BoxConstraints(minHeight: AppSizes.callChip),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
-            vertical: 6,
+            vertical: AppSpacing.xs,
           ),
           decoration: BoxDecoration(
-            color: Colors.white.withAlpha(36),
-            borderRadius: BorderRadius.circular(AppRadius.pill),
+            borderRadius: radius,
+            border: Border.all(color: borderColor),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                on ? Icons.alarm_on_outlined : Icons.alarm_add_outlined,
-                size: 15,
-                color: Colors.white,
-              ),
-              Gap.xs,
+              GuardAvatar(name: user.displayName, size: 32),
+              Gap.sm,
               Text(
-                label,
-                style: context.text.bodySmall?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
+                user.displayName.split(' ').first,
+                style: context.text.titleMedium?.copyWith(
+                  color: foregroundColor,
+                  fontSize: AppFont.body,
                 ),
+              ),
+              Gap.sm,
+              Icon(
+                Icons.phone_outlined,
+                size: AppSizes.icon,
+                color: foregroundColor,
               ),
             ],
           ),

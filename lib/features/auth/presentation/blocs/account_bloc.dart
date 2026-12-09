@@ -8,6 +8,7 @@ import '../../../alarms/domain/repositories/alarm_settings_repository.dart';
 import '../../../alarms/domain/usecases/save_alarm_settings.dart';
 import '../../../alarms/domain/usecases/watch_account.dart';
 import '../../domain/usecases/change_password.dart';
+import '../../domain/usecases/update_profile.dart';
 import 'account_event.dart';
 import 'account_state.dart';
 
@@ -18,14 +19,18 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
     this._changePassword, [
     this._settingsRepo,
     this._alarmPermissions,
+    this._updateProfile,
   ]) : super(const AccountState()) {
     on<AccountStarted>(_onStarted);
     on<AccountAlarmsToggled>(_onAlarmsToggled);
     on<AccountLeadMinutesChanged>(_onLeadMinutesChanged);
+    on<AccountSnoozeMinutesChanged>(_onSnoozeMinutesChanged);
+    on<AccountRingtoneChanged>(_onRingtoneChanged);
     on<AccountEthiopianClockToggled>(_onEthiopianClockToggled);
     on<AccountEthiopianCalendarToggled>(_onEthiopianCalendarToggled);
     on<AccountThemeModeChanged>(_onThemeModeChanged);
     on<AccountPasswordSubmitted>(_onPasswordSubmitted);
+    on<AccountProfileSubmitted>(_onProfileSubmitted);
     on<AccountFeedbackCleared>(_onFeedbackCleared);
     on<AccountAlarmReadinessChecked>(_onAlarmReadinessChecked);
   }
@@ -35,6 +40,7 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
   final ChangePassword _changePassword;
   final AlarmSettingsRepository? _settingsRepo;
   final AlarmPermissions? _alarmPermissions;
+  final UpdateProfile? _updateProfile;
 
   Future<void> _checkAlarmReadiness(Emitter<AccountState> emit) async {
     final perms = _alarmPermissions;
@@ -42,7 +48,12 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
     try {
       final status = await perms.checkStatus();
       if (!isClosed) {
-        emit(state.copyWith(alarmSetupIncomplete: status.hasIncomplete));
+        emit(
+          state.copyWith(
+            alarmSetupIncomplete: status.hasIncomplete,
+            missingChecks: status.missingCount,
+          ),
+        );
       }
     } catch (_) {}
   }
@@ -81,6 +92,31 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
     final alarm = state.data?.alarm;
     if (alarm == null) return;
     await _saveAlarmSettings(alarm.copyWith(leadMinutes: event.minutes));
+  }
+
+  Future<void> _onSnoozeMinutesChanged(
+    AccountSnoozeMinutesChanged event,
+    Emitter<AccountState> emit,
+  ) async {
+    final alarm = state.data?.alarm;
+    if (alarm == null) return;
+    await _saveAlarmSettings(alarm.copyWith(snoozeMinutes: event.minutes));
+  }
+
+  Future<void> _onRingtoneChanged(
+    AccountRingtoneChanged event,
+    Emitter<AccountState> emit,
+  ) async {
+    final alarm = state.data?.alarm;
+    if (alarm == null) return;
+    await _saveAlarmSettings(
+      alarm.copyWith(
+        ringtoneKey: event.key,
+        ringtoneName: event.name,
+        ringtoneUri: event.uri,
+        clearRingtoneUri: event.uri == null,
+      ),
+    );
   }
 
   Future<void> _onEthiopianClockToggled(
@@ -123,8 +159,19 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
     AccountPasswordSubmitted event,
     Emitter<AccountState> emit,
   ) async {
-    emit(state.copyWith(busy: true, clearFeedback: true, isError: false));
-    final res = await _changePassword(event.newPassword);
+    emit(
+      state.copyWith(
+        busy: true,
+        clearFeedback: true,
+        clearFieldError: true,
+        isError: false,
+        saved: false,
+      ),
+    );
+    final res = await _changePassword(
+      event.newPassword,
+      currentPassword: event.currentPassword,
+    );
     switch (res) {
       case Ok<void>():
         emit(
@@ -132,14 +179,62 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
             busy: false,
             feedback: 'Password changed',
             isError: false,
+            saved: true,
           ),
         );
       case Err<void>(:final failure):
+        final msg = failureText(failure);
         emit(
           state.copyWith(
             busy: false,
-            feedback: failureText(failure),
+            feedback: msg,
+            fieldError: msg,
             isError: true,
+            saved: false,
+          ),
+        );
+    }
+  }
+
+  Future<void> _onProfileSubmitted(
+    AccountProfileSubmitted event,
+    Emitter<AccountState> emit,
+  ) async {
+    final update = _updateProfile;
+    if (update == null) return;
+    emit(
+      state.copyWith(
+        busy: true,
+        clearFeedback: true,
+        clearFieldError: true,
+        isError: false,
+        saved: false,
+      ),
+    );
+    final res = await update(
+      firstName: event.firstName,
+      lastName: event.lastName,
+      phone: event.phone,
+    );
+    switch (res) {
+      case Ok<void>():
+        emit(
+          state.copyWith(
+            busy: false,
+            feedback: 'Profile saved',
+            isError: false,
+            saved: true,
+          ),
+        );
+      case Err<void>(:final failure):
+        final msg = failureText(failure);
+        emit(
+          state.copyWith(
+            busy: false,
+            feedback: msg,
+            fieldError: msg,
+            isError: true,
+            saved: false,
           ),
         );
     }
@@ -148,5 +243,12 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
   void _onFeedbackCleared(
     AccountFeedbackCleared event,
     Emitter<AccountState> emit,
-  ) => emit(state.copyWith(clearFeedback: true, isError: false));
+  ) => emit(
+    state.copyWith(
+      clearFeedback: true,
+      clearFieldError: true,
+      isError: false,
+      saved: false,
+    ),
+  );
 }

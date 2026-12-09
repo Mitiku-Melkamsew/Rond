@@ -38,7 +38,7 @@ void main() {
 
     when(() => repo.watchCurrentUser()).thenAnswer((_) => Stream.value(user));
     expect(await WatchCurrentUser(repo)().first, user);
-    expect(user.props, hasLength(8));
+    expect(user.props, hasLength(10));
 
     when(() => repo.signOut()).thenAnswer((_) async {});
     await SignOut(repo)();

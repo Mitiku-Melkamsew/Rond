@@ -143,6 +143,40 @@ class AlarmAlertActivity : Activity() {
         root.addView(titleView)
         root.addView(bodyView)
         root.addView(dismissButton, btnParams)
+
+        val snoozeMinutes = AlarmStore.getSnoozeMinutes(this)
+        if (snoozeMinutes > 0) {
+            val snoozeBg = GradientDrawable().apply {
+                setColor(Color.parseColor("#162033"))
+                setStroke(dp(1), Color.parseColor("#24324A"))
+                cornerRadius = dp(16).toFloat()
+            }
+            val snoozeButton = Button(this).apply {
+                text = "Snooze · $snoozeMinutes min"
+                isAllCaps = false
+                textSize = 16f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(Color.parseColor("#E6EAF2"))
+                background = snoozeBg
+                setPadding(dp(24), dp(14), dp(24), dp(14))
+                setOnClickListener {
+                    val title = titleView.text?.toString() ?: "Shift starts soon"
+                    val body = bodyView.text?.toString() ?: "Your night watch is starting."
+                    stopService(Intent(this@AlarmAlertActivity, AlarmRingService::class.java))
+                    val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                    nm.cancel(AlarmRingService.FOREGROUND_NOTIFICATION_ID)
+                    RondAlarmManager.scheduleSnooze(this@AlarmAlertActivity, title, body, snoozeMinutes)
+                    finish()
+                }
+            }
+            val snoozeParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                topMargin = dp(12)
+            }
+            root.addView(snoozeButton, snoozeParams)
+        }
         return root
     }
 }

@@ -57,7 +57,6 @@ import 'package:rond/features/members/presentation/blocs/members_bloc.dart';
 import 'package:rond/features/members/presentation/blocs/user_form_bloc.dart';
 import 'package:rond/features/places/domain/entities/guard_home_data.dart';
 import 'package:rond/features/places/domain/entities/place.dart';
-import 'package:rond/features/places/domain/entities/place_detail_data.dart';
 import 'package:rond/features/places/domain/usecases/create_place.dart';
 import 'package:rond/features/places/domain/usecases/delete_place.dart';
 import 'package:rond/features/places/domain/usecases/delete_slot.dart';
@@ -68,11 +67,9 @@ import 'package:rond/features/places/domain/usecases/watch_guard_home.dart';
 import 'package:rond/features/places/domain/usecases/watch_manage_place_summary.dart';
 import 'package:rond/features/places/domain/usecases/watch_place.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_admin_items.dart';
-import 'package:rond/features/places/domain/usecases/watch_place_detail.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_duties.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_slots.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_bloc.dart';
-import 'package:rond/features/places/presentation/blocs/place_detail_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/place_form_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/places_bloc.dart';
 import 'package:rond/features/schedule/domain/entities/night_view.dart';
@@ -130,8 +127,6 @@ class _MockNightEditorBloc extends MockBloc<NightEditorEvent, NightEditorState>
 class _MockWatchDuties extends Mock implements WatchPlaceDuties {}
 
 class _MockWatchHome extends Mock implements WatchGuardHome {}
-
-class _MockWatchDetail extends Mock implements WatchPlaceDetail {}
 
 class _MockWatchMyShifts extends Mock implements WatchMyShifts {}
 
@@ -257,11 +252,6 @@ void main() {
           ),
         ),
       );
-      final watchDetail = _MockWatchDetail();
-      when(() => watchDetail(any())).thenAnswer(
-        (_) =>
-            Stream.value(const PlaceDetailData(duty: null, announcements: [])),
-      );
       final watchMyShifts = _MockWatchMyShifts();
       when(() => watchMyShifts()).thenAnswer((_) => Stream.value(const []));
       final watchAlarms = _MockWatchAlarms();
@@ -332,7 +322,6 @@ void main() {
         ..registerSingleton<Permissions>(const Permissions())
         ..registerFactory<LoginBloc>(() => loginBloc)
         ..registerFactory<PlacesBloc>(() => PlacesBloc(watchDuties, watchHome))
-        ..registerFactory<PlaceDetailBloc>(() => PlaceDetailBloc(watchDetail))
         ..registerFactory<MyShiftsBloc>(
           () => MyShiftsBloc(
             watchMyShifts,
@@ -461,7 +450,6 @@ void main() {
       await tester.pumpAndSettle();
 
       for (final path in [
-        '/places/p1',
         '/account',
         '/alarm-guide',
         '/affected',

@@ -4,8 +4,6 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:rond/core/time/community_time.dart';
-import 'package:rond/features/announcements/domain/entities/announcement.dart';
-import 'package:rond/features/announcements/domain/repositories/announcements_repository.dart';
 import 'package:rond/features/members/domain/entities/app_user.dart';
 import 'package:rond/features/members/domain/entities/membership.dart';
 import 'package:rond/features/members/domain/repositories/members_repository.dart';
@@ -14,7 +12,6 @@ import 'package:rond/features/places/domain/entities/place.dart';
 import 'package:rond/features/places/domain/entities/slot.dart';
 import 'package:rond/features/places/domain/entities/place_duty.dart';
 import 'package:rond/features/places/domain/repositories/places_repository.dart';
-import 'package:rond/features/places/domain/usecases/watch_place_detail.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_duties.dart';
 import 'package:rond/features/schedule/domain/repositories/schedule_repository.dart';
 import 'package:rond/features/schedule/domain/entities/shift.dart';
@@ -27,8 +24,6 @@ class _MockPlaces extends Mock implements PlacesRepository {}
 class _MockSchedule extends Mock implements ScheduleRepository {}
 
 class _MockMembers extends Mock implements MembersRepository {}
-
-class _MockAnnouncements extends Mock implements AnnouncementsRepository {}
 
 void main() {
   setUpAll(tzdata.initializeTimeZones);
@@ -102,76 +97,6 @@ void main() {
       );
       expect(dawit.props, isNotEmpty);
       expect(memberships.first.props, isNotEmpty);
-    },
-  );
-
-  test(
-    'DUT-2 WatchPlaceDetail filters place and all-place announcements',
-    () async {
-      final placesRepo = _MockPlaces();
-      final scheduleRepo = _MockSchedule();
-      final membersRepo = _MockMembers();
-      final annRepo = _MockAnnouncements();
-      final clock = FakeClock(DateTime.utc(2026, 11, 25, 1));
-      final start = DateTime.utc(2026, 11, 25, 2);
-      final end = DateTime.utc(2026, 11, 25, 4);
-
-      when(
-        () => placesRepo.watchPlaces(),
-      ).thenAnswer((_) => Stream.value([placeNorth, placeMarket]));
-      when(
-        () => placesRepo.watchAllSlots(),
-      ).thenAnswer((_) => Stream.value(const []));
-      when(() => scheduleRepo.watchShifts()).thenAnswer(
-        (_) => Stream.value([
-          Shift(
-            id: 's1',
-            placeId: 'north',
-            start: start,
-            end: end,
-            source: ShiftSource.generated,
-            guardIds: const ['u1'],
-          ),
-        ]),
-      );
-      when(
-        () => membersRepo.watchUsers(),
-      ).thenAnswer((_) => Stream.value(const [dawit]));
-      when(
-        () => membersRepo.watchMemberships(),
-      ).thenAnswer((_) => Stream.value(const []));
-      when(() => annRepo.watchAnnouncements()).thenAnswer(
-        (_) => Stream.value([
-          Announcement(id: 'a1', title: 'All', body: 'b', createdAt: start),
-          Announcement(
-            id: 'a2',
-            placeId: 'north',
-            title: 'North',
-            body: 'b',
-            createdAt: start,
-          ),
-          Announcement(
-            id: 'a3',
-            placeId: 'market',
-            title: 'Market',
-            body: 'b',
-            createdAt: start,
-          ),
-        ]),
-      );
-
-      final watchDuties = WatchPlaceDuties(
-        placesRepo,
-        scheduleRepo,
-        membersRepo,
-        const PlaceDutyBuilder(DutyResolver()),
-        clock,
-      );
-      final detail = await WatchPlaceDetail(watchDuties, annRepo)(
-        'north',
-      ).first;
-      expect(detail.duty!.place.id, 'north');
-      expect(detail.announcements.map((a) => a.id), ['a1', 'a2']);
     },
   );
 

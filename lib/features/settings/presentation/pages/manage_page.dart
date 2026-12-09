@@ -6,6 +6,7 @@ import '../../../../app/injection.dart';
 import '../../../../app/router.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_account_button.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_tile.dart';
 import '../../../../core/widgets/empty_state.dart';
@@ -17,15 +18,32 @@ import '../../../auth/presentation/blocs/auth_bloc.dart';
 import '../../../auth/presentation/blocs/auth_state.dart';
 import '../../../auth/presentation/widgets/role_gate.dart';
 import '../../../places/domain/entities/place_admin_item.dart';
+import '../../../sync/presentation/blocs/sync_status_bloc.dart';
+import '../../../sync/presentation/blocs/sync_status_event.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
+import '../../../sync/presentation/widgets/sync_details_banner.dart';
+import '../../../sync/presentation/widgets/sync_pill.dart';
 import '../blocs/manage_dashboard_bloc.dart';
 import '../blocs/manage_dashboard_event.dart';
 import '../blocs/manage_dashboard_state.dart';
 
 /// Exception-based dashboard for general admins and coordinators:
 /// needs attention first, then places, people, and settings.
-class ManagePage extends StatelessWidget {
+class ManagePage extends StatefulWidget {
   const ManagePage({super.key});
+
+  @override
+  State<ManagePage> createState() => _ManagePageState();
+}
+
+class _ManagePageState extends State<ManagePage> {
+  final _syncBanner = SyncBannerController();
+
+  @override
+  void dispose() {
+    _syncBanner.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,15 +73,13 @@ class ManagePage extends StatelessWidget {
           );
           return AppPage(
             heading: AppStrings.manage,
-            headingTrailing: IconButton(
-              tooltip: 'Account',
-              onPressed: () => context.push('/account'),
-              icon: Icon(
-                Icons.account_circle_outlined,
-                color: context.colors.muted,
-              ),
+            headingMiddle: SyncPill(expanded: true, controller: _syncBanner),
+            headingTrailing: const AppAccountButton(),
+            onRefresh: () async => context.read<SyncStatusBloc?>()?.add(
+              const SyncRefreshRequested(),
             ),
             children: [
+              SyncDetailsBanner(controller: _syncBanner),
               if (!s.loading && managed.isNotEmpty) ...[
                 Text(
                   '${managed.length} ${managed.length == 1 ? 'place' : 'places'} · '
@@ -277,7 +293,7 @@ List<_Attention> _attentionFor(List<PlaceAdminItem> items) {
           'No rotation yet',
           'Set up',
           '/manage/place/$id/rotation',
-          Tone.accent,
+          Tone.primary,
         ),
       );
     } else if (!item.generatedAny) {
@@ -287,7 +303,7 @@ List<_Attention> _attentionFor(List<PlaceAdminItem> items) {
           'Next 30 nights not created',
           'Create',
           '/manage/place/$id/rotation/preview',
-          Tone.accent,
+          Tone.primary,
         ),
       );
     }

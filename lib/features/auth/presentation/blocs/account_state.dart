@@ -10,6 +10,9 @@ class AccountState extends Equatable {
     this.feedback,
     this.isError = false,
     this.alarmSetupIncomplete = false,
+    this.missingChecks = 0,
+    this.fieldError,
+    this.saved = false,
   });
 
   final bool loading;
@@ -18,6 +21,9 @@ class AccountState extends Equatable {
   final String? feedback;
   final bool isError;
   final bool alarmSetupIncomplete;
+  final int missingChecks;
+  final String? fieldError;
+  final bool saved;
 
   AccountState copyWith({
     bool? loading,
@@ -28,6 +34,10 @@ class AccountState extends Equatable {
     bool clearFeedback = false,
     bool? isError,
     bool? alarmSetupIncomplete,
+    int? missingChecks,
+    String? fieldError,
+    bool clearFieldError = false,
+    bool? saved,
   }) => AccountState(
     loading: loading ?? this.loading,
     data: clearData ? null : (data ?? this.data),
@@ -35,6 +45,9 @@ class AccountState extends Equatable {
     feedback: clearFeedback ? null : (feedback ?? this.feedback),
     isError: isError ?? this.isError,
     alarmSetupIncomplete: alarmSetupIncomplete ?? this.alarmSetupIncomplete,
+    missingChecks: missingChecks ?? this.missingChecks,
+    fieldError: clearFieldError ? null : (fieldError ?? this.fieldError),
+    saved: saved ?? this.saved,
   );
 
   @override
@@ -45,5 +58,8 @@ class AccountState extends Equatable {
     feedback,
     isError,
     alarmSetupIncomplete,
+    missingChecks,
+    fieldError,
+    saved,
   ];
 }

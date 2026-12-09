@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
+import '../theme/app_tokens.dart';
+
 class AppTextField extends StatefulWidget {
   const AppTextField({
     super.key,
@@ -13,6 +16,9 @@ class AppTextField extends StatefulWidget {
     this.onChanged,
     this.hint,
     this.helper,
+    this.errorText,
+    this.forceErrorBorder = false,
+    this.labelAbove = false,
     this.prefixIcon,
     this.asSearch = false,
   });
@@ -27,6 +33,9 @@ class AppTextField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final String? hint;
   final String? helper;
+  final String? errorText;
+  final bool forceErrorBorder;
+  final bool labelAbove;
   final IconData? prefixIcon;
   final bool asSearch;
 
@@ -39,8 +48,13 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     final hidden = widget.obscure && !_revealed;
-    return TextField(
+    final errorBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      borderSide: BorderSide(color: c.danger, width: 1.2),
+    );
+    final field = TextField(
       controller: widget.controller,
       obscureText: hidden,
       keyboardType: widget.keyboard,
@@ -49,9 +63,12 @@ class _AppTextFieldState extends State<AppTextField> {
       minLines: widget.minLines,
       onChanged: widget.onChanged,
       decoration: InputDecoration(
-        labelText: widget.asSearch ? null : widget.label,
+        labelText: (widget.asSearch || widget.labelAbove) ? null : widget.label,
         hintText: widget.asSearch ? widget.label : widget.hint,
         helperText: widget.helper,
+        errorText: widget.errorText,
+        enabledBorder: widget.forceErrorBorder ? errorBorder : null,
+        focusedBorder: widget.forceErrorBorder ? errorBorder : null,
         prefixIcon: widget.prefixIcon != null
             ? Icon(widget.prefixIcon)
             : (widget.asSearch ? const Icon(Icons.search) : null),
@@ -67,6 +84,18 @@ class _AppTextFieldState extends State<AppTextField> {
               )
             : null,
       ),
+    );
+    if (!widget.labelAbove) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.label,
+          style: context.text.labelMedium?.copyWith(color: c.muted),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        field,
+      ],
     );
   }
 }

@@ -8,6 +8,7 @@ import '../../../../core/text/name_casing.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/time/community_time.dart';
 import '../../../../core/time/community_time_format.dart';
+import '../../../../core/widgets/app_account_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
@@ -17,7 +18,11 @@ import '../../../../core/widgets/skeleton_card.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../../auth/presentation/blocs/auth_bloc.dart';
 import '../../../auth/presentation/blocs/auth_state.dart';
+import '../../../sync/presentation/blocs/sync_status_bloc.dart';
+import '../../../sync/presentation/blocs/sync_status_event.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
+import '../../../sync/presentation/widgets/sync_details_banner.dart';
+import '../../../sync/presentation/widgets/sync_pill.dart';
 import '../../domain/entities/feed_item.dart';
 import '../blocs/news_bloc.dart';
 import '../blocs/news_event.dart';
@@ -35,8 +40,21 @@ class NewsPage extends StatelessWidget {
   );
 }
 
-class _NewsView extends StatelessWidget {
+class _NewsView extends StatefulWidget {
   const _NewsView();
+
+  @override
+  State<_NewsView> createState() => _NewsViewState();
+}
+
+class _NewsViewState extends State<_NewsView> {
+  final _syncBanner = SyncBannerController();
+
+  @override
+  void dispose() {
+    _syncBanner.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,35 +73,39 @@ class _NewsView extends StatelessWidget {
         }
       },
       builder: (context, s) {
+        final trailing = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (canCompose) ...[
+              IconButton(
+                tooltip: 'New announcement',
+                onPressed: () => context.push('/announcement/new'),
+                icon: Icon(Icons.add, color: context.colors.muted),
+              ),
+              Gap.xs,
+            ],
+            const AppAccountButton(),
+          ],
+        );
+        final syncPill = SyncPill(expanded: true, controller: _syncBanner);
         if (s.loading) {
-          return const AppPage(
+          return AppPage(
             heading: AppStrings.news,
-            children: [SkeletonList()],
+            headingMiddle: syncPill,
+            headingTrailing: trailing,
+            children: const [SkeletonList()],
           );
         }
         final time = context.read<CommunityTime>();
         return AppPage(
           heading: AppStrings.news,
-          headingTrailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (canCompose)
-                IconButton(
-                  tooltip: 'New announcement',
-                  onPressed: () => context.push('/announcement/new'),
-                  icon: Icon(Icons.add, color: context.colors.muted),
-                ),
-              IconButton(
-                tooltip: 'Account',
-                onPressed: () => context.push('/account'),
-                icon: Icon(
-                  Icons.account_circle_outlined,
-                  color: context.colors.muted,
-                ),
-              ),
-            ],
+          headingMiddle: syncPill,
+          headingTrailing: trailing,
+          onRefresh: () async => context.read<SyncStatusBloc?>()?.add(
+            const SyncRefreshRequested(),
           ),
           children: [
+            SyncDetailsBanner(controller: _syncBanner),
             if (s.items.isEmpty)
               const SizedBox(
                 height: 320,
@@ -163,7 +185,7 @@ class _AnnouncementCardState extends State<_AnnouncementCard> {
                 item.placeName == null
                     ? 'All places'
                     : NameCasing.titleCase(item.placeName!),
-                tone: item.placeName == null ? Tone.accent : Tone.success,
+                tone: item.placeName == null ? Tone.primary : Tone.success,
               ),
               if (item.canManage)
                 PopupMenuButton<String>(

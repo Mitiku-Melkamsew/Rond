@@ -7,8 +7,10 @@ import '../../features/auth/data/repositories/auth_repository_impl.dart';
 import '../../features/auth/domain/entities/permissions.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
 import '../../features/auth/domain/usecases/change_password.dart';
+import '../../features/auth/domain/usecases/set_my_availability.dart';
 import '../../features/auth/domain/usecases/sign_in.dart';
 import '../../features/auth/domain/usecases/sign_out.dart';
+import '../../features/auth/domain/usecases/update_profile.dart';
 import '../../features/auth/domain/usecases/watch_current_user.dart';
 import '../../features/auth/presentation/blocs/account_bloc.dart';
 import '../../features/auth/presentation/blocs/auth_bloc.dart';
@@ -27,6 +29,7 @@ void registerAuthDependencies(GetIt sl) {
         sl(),
         sl(),
         onSignOut: () => sl<AlarmScheduler>().cancelAll(),
+        clock: sl(),
       ),
     )
     ..registerLazySingleton<Permissions>(() => const Permissions())
@@ -34,9 +37,11 @@ void registerAuthDependencies(GetIt sl) {
     ..registerLazySingleton<SignOut>(() => SignOut(sl()))
     ..registerLazySingleton<WatchCurrentUser>(() => WatchCurrentUser(sl()))
     ..registerLazySingleton<ChangePassword>(() => ChangePassword(sl()))
-    ..registerLazySingleton<AuthBloc>(() => AuthBloc(sl(), sl()))
+    ..registerLazySingleton<UpdateProfile>(() => UpdateProfile(sl()))
+    ..registerLazySingleton<SetMyAvailability>(() => SetMyAvailability(sl()))
+    ..registerLazySingleton<AuthBloc>(() => AuthBloc(sl(), sl(), sl()))
     ..registerFactory<LoginBloc>(() => LoginBloc(sl(), sl(), sl()))
     ..registerFactory<AccountBloc>(
-      () => AccountBloc(sl(), sl(), sl(), sl(), sl()),
+      () => AccountBloc(sl(), sl(), sl(), sl(), sl(), sl()),
     );
 }

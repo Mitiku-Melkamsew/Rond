@@ -164,6 +164,9 @@ void main() {
             Stream.value(const [u1, comp, otherGuardToday, otherGuardTomorrow]),
       );
       when(
+        () => members.watchMemberships(),
+      ).thenAnswer((_) => Stream.value(const []));
+      when(
         () => settings.watch(),
       ).thenAnswer((_) => Stream.value(const AlarmSettingsData()));
 
@@ -257,6 +260,9 @@ void main() {
       () => members.watchUsers(),
     ).thenAnswer((_) => Stream.value(const [u1]));
     when(
+      () => members.watchMemberships(),
+    ).thenAnswer((_) => Stream.value(const []));
+    when(
       () => settings.watch(),
     ).thenAnswer((_) => Stream.value(const AlarmSettingsData()));
 
@@ -272,5 +278,113 @@ void main() {
 
     expect(home.todayShift?.shift.id, 'my-later');
     expect(home.otherPlacesSameShiftToday, isEmpty);
+  });
+
+  test('nextShift targets the relieving shift after my shift, not an earlier shift tonight', () async {
+    final auth = _MockAuth();
+    final schedule = _MockSchedule();
+    final places = _MockPlaces();
+    final members = _MockMembers();
+    final settings = _MockSettings();
+    final time = TimezoneCommunityTime('Africa/Nairobi');
+    final clock = FakeClock(DateTime.utc(2026, 11, 25, 17, 0));
+
+    const me = CurrentUser(
+      id: 'u1',
+      firstName: 'adane',
+      lastName: 'kebede',
+      name: 'adane kebede',
+      phone: '0911000001',
+      isGeneralAdmin: false,
+      coordinatorPlaceIds: {},
+    );
+    const u1 = AppUser(
+      id: 'u1',
+      firstName: 'adane',
+      lastName: 'kebede',
+      name: 'adane kebede',
+      phone: '0911000001',
+      isGeneralAdmin: false,
+      hasSmartphone: true,
+      isActive: true,
+    );
+    const u2 = AppUser(
+      id: 'u2',
+      firstName: 'earlier',
+      lastName: 'guard',
+      name: 'earlier guard',
+      phone: '0911000002',
+      isGeneralAdmin: false,
+      hasSmartphone: true,
+      isActive: true,
+    );
+    const u3 = AppUser(
+      id: 'u3',
+      firstName: 'relief',
+      lastName: 'guard',
+      name: 'relief guard',
+      phone: '0911000003',
+      isGeneralAdmin: false,
+      hasSmartphone: true,
+      isActive: true,
+    );
+    const north = Place(id: 'p1', name: 'north gate');
+    final shifts = [
+      Shift(
+        id: 'early',
+        placeId: 'p1',
+        start: DateTime.utc(2026, 11, 25, 18),
+        end: DateTime.utc(2026, 11, 25, 20),
+        source: ShiftSource.generated,
+        guardIds: const ['u2'],
+      ),
+      Shift(
+        id: 'mine',
+        placeId: 'p1',
+        start: DateTime.utc(2026, 11, 25, 20),
+        end: DateTime.utc(2026, 11, 25, 22),
+        source: ShiftSource.generated,
+        guardIds: const ['u1'],
+      ),
+      Shift(
+        id: 'relief',
+        placeId: 'p1',
+        start: DateTime.utc(2026, 11, 25, 22),
+        end: DateTime.utc(2026, 11, 26, 0),
+        source: ShiftSource.generated,
+        guardIds: const ['u3'],
+      ),
+    ];
+
+    when(() => auth.watchCurrentUser()).thenAnswer((_) => Stream.value(me));
+    when(() => schedule.watchShifts()).thenAnswer((_) => Stream.value(shifts));
+    when(() => places.watchPlaces()).thenAnswer((_) => Stream.value([north]));
+    when(
+      () => places.watchAllSlots(),
+    ).thenAnswer((_) => Stream.value(const []));
+    when(
+      () => members.watchUsers(),
+    ).thenAnswer((_) => Stream.value(const [u1, u2, u3]));
+    when(
+      () => members.watchMemberships(),
+    ).thenAnswer((_) => Stream.value(const []));
+    when(
+      () => settings.watch(),
+    ).thenAnswer((_) => Stream.value(const AlarmSettingsData()));
+
+    final home = await WatchGuardHome(
+      auth,
+      schedule,
+      places,
+      members,
+      settings,
+      NightViewBuilder(const CoverageChecker(), time),
+      clock,
+    )().first;
+
+    expect(home.todayShift?.shift.id, 'mine');
+    expect(home.nextShift?.id, 'relief');
+    expect(home.nextGuards.map((g) => g.id), ['u3']);
+    expect(home.isLastShiftTonight, isFalse);
   });
 }

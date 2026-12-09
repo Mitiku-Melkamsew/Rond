@@ -28,6 +28,7 @@ class PlaceDuty extends Equatable {
     required this.nextShift,
     required this.nextGuards,
     this.offDuty = false,
+    this.coordinator,
   });
 
   final Place place;
@@ -37,9 +38,17 @@ class PlaceDuty extends Equatable {
 
   /// True when nobody is on duty because current time is outside configured watch slots (daytime/break).
   final bool offDuty;
+  final AppUser? coordinator;
 
   @override
-  List<Object?> get props => [place, onDuty, nextShift, nextGuards, offDuty];
+  List<Object?> get props => [
+    place,
+    onDuty,
+    nextShift,
+    nextGuards,
+    offDuty,
+    coordinator,
+  ];
 }
 
 class PlaceDutyBuilder {
@@ -113,12 +122,23 @@ class PlaceDutyBuilder {
               activeShifts.isNotEmpty || _isInConfiguredSlot(placeSlots, now);
           final isOffDuty =
               onDutyGuards.isEmpty && placeSlots.isNotEmpty && !inWatchWindow;
+          AppUser? coordinator;
+          for (final m in memberships) {
+            if (m.placeId == place.id && m.isCoordinator) {
+              final u = byId[m.userId];
+              if (u != null) {
+                coordinator = u;
+                break;
+              }
+            }
+          }
           return PlaceDuty(
             place: place,
             onDuty: onDutyGuards,
             nextShift: next,
             nextGuards: next == null ? const [] : guardsOf([next], place.id),
             offDuty: isOffDuty,
+            coordinator: coordinator,
           );
         }(),
     ];

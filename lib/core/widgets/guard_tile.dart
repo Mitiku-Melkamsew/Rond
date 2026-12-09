@@ -46,7 +46,7 @@ class GuardTile extends StatelessWidget {
       title: formattedName,
       subtitle: subText,
       badge: badge,
-      badgeTone: Tone.accent,
+      badgeTone: Tone.primary,
       dormant: dormant,
       inverse: inverse,
       trailing:

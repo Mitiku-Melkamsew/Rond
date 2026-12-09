@@ -25,7 +25,6 @@ import 'package:rond/features/alarms/presentation/blocs/alarm_guide_bloc.dart';
 import 'package:rond/features/alarms/presentation/blocs/my_shifts_bloc.dart';
 import 'package:rond/features/alarms/presentation/pages/alarm_guide_page.dart';
 import 'package:rond/features/alarms/presentation/pages/my_shifts_page.dart';
-import 'package:rond/features/alarms/presentation/pages/shift_detail_page.dart';
 import 'package:rond/features/announcements/domain/entities/announcement.dart';
 import 'package:rond/features/announcements/domain/entities/feed_item.dart';
 import 'package:rond/features/announcements/domain/usecases/delete_announcement.dart';
@@ -43,6 +42,8 @@ import 'package:rond/features/auth/presentation/blocs/login_bloc.dart';
 import 'package:rond/features/auth/presentation/blocs/login_event.dart';
 import 'package:rond/features/auth/presentation/blocs/login_state.dart';
 import 'package:rond/features/auth/presentation/pages/account_page.dart';
+import 'package:rond/features/auth/presentation/pages/change_password_page.dart';
+import 'package:rond/features/auth/presentation/pages/display_page.dart';
 import 'package:rond/features/auth/presentation/pages/login_page.dart';
 import 'package:rond/features/members/domain/entities/app_user.dart';
 import 'package:rond/features/places/domain/entities/guard_home_data.dart';
@@ -54,6 +55,7 @@ import 'package:rond/features/schedule/domain/entities/shift.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_bloc.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_event.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_state.dart';
+import 'package:rond/features/sync/presentation/widgets/sync_pill.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
@@ -230,6 +232,7 @@ void main() {
         coordinatorPlaceIds: {},
       );
       final watchMyShifts = _MockWatchMyShifts();
+      final watchGuardHome = _MockWatchGuardHome();
       final toggleShift = _MockToggleShiftAlarm();
       final watchFeed = _MockWatchFeed();
       final deleteNews = _MockDeleteAnnouncement();
@@ -264,6 +267,26 @@ void main() {
           MyShift(shift, 'Market', true, companions: const [dormComp]),
         ]),
       );
+      when(() => watchGuardHome()).thenAnswer(
+        (_) => Stream.value(
+          const GuardHomeData(
+            todayShift: null,
+            todayCompanions: [],
+            otherPlacesSameShiftToday: [],
+            upcomingShifts: [],
+            coordinator: AppUser(
+              id: 'c1',
+              firstName: 'selam',
+              lastName: 'bekele',
+              name: 'selam bekele',
+              phone: '0911000099',
+              isGeneralAdmin: false,
+              hasSmartphone: true,
+              isActive: true,
+            ),
+          ),
+        ),
+      );
       when(
         () => watchAlarms(),
       ).thenAnswer((_) => Stream.value(const AlarmSettingsData()));
@@ -288,7 +311,7 @@ void main() {
       when(() => testAlarm()).thenAnswer((_) async {});
       when(() => saveAlarm(any())).thenAnswer((_) async {});
       when(
-        () => changePw('newpass'),
+        () => changePw('newpass123', currentPassword: 'oldpass123'),
       ).thenAnswer((_) async => const Ok<void>(null));
       when(() => alarmPerms.checkStatus()).thenAnswer(
         (_) async => const AlarmPermissionStatus(
@@ -307,41 +330,46 @@ void main() {
 
       sl
         ..registerFactory<MyShiftsBloc>(
-          () =>
-              MyShiftsBloc(watchMyShifts, watchAlarms, saveAlarm, toggleShift),
+          () => MyShiftsBloc(
+            watchMyShifts,
+            watchAlarms,
+            saveAlarm,
+            toggleShift,
+            watchGuardHome: watchGuardHome,
+          ),
         )
         ..registerFactory<NewsBloc>(() => NewsBloc(watchFeed, deleteNews))
         ..registerFactory<AccountBloc>(
           () => AccountBloc(watchAccount, saveAlarm, changePw),
         )
         ..registerFactory<AlarmGuideBloc>(
-          () => AlarmGuideBloc(alarmPerms, testAlarm),
+          () => AlarmGuideBloc(
+            alarmPerms,
+            testAlarm,
+            watchSettings: watchAlarms,
+            saveSettings: saveAlarm,
+          ),
         )
         ..registerSingleton<ScheduleTestAlarm>(testAlarm);
 
       await tester.pumpWidget(wrap(const MyShiftsPage()));
       await tester.pumpAndSettle();
-      expect(find.text('Market'), findsOneWidget);
-      expect(find.textContaining('10 min before'), findsOneWidget);
-      expect(
-        find.textContaining('Mulugeta Abebe (unavailable)'),
-        findsOneWidget,
-      );
+      expect(find.text('Market · With Mulugeta'), findsOneWidget);
+      expect(find.textContaining('10 min before'), findsNothing);
+      expect(find.text('Add an offline alarm'), findsNothing);
+      expect(find.text('Call coordinator'), findsNothing);
       expect(find.byTooltip('Account'), findsOneWidget);
-      await tester.tap(find.byType(Switch).last);
-      verify(() => toggleShift('sh1', on: false)).called(1);
-
-      await tester.pumpWidget(wrap(const ShiftDetailPage(shiftId: 'sh1')));
+      final shiftHeaderAccount = tester.getRect(find.byTooltip('Account'));
+      final shiftSyncRect = tester.getRect(find.byType(SyncPill));
+      final shiftListRect = tester.getRect(find.byType(ListView).first);
+      expect(shiftHeaderAccount.right, closeTo(shiftListRect.right - 20, 0.01));
+      expect(shiftSyncRect.left, greaterThan(tester.getRect(find.text('My shifts')).right));
+      await tester.tap(find.text('Market · With Mulugeta'));
       await tester.pumpAndSettle();
-      expect(find.text('Market'), findsOneWidget);
-      expect(find.text('With you'), findsOneWidget);
       expect(find.text('Mulugeta Abebe'), findsOneWidget);
-      await tester.tap(find.byType(Switch));
-      verify(() => toggleShift('sh1', on: false)).called(1);
-
-      await tester.pumpWidget(wrap(const ShiftDetailPage(shiftId: 'missing')));
-      await tester.pumpAndSettle();
-      expect(find.text('Shift not found'), findsOneWidget);
+      expect(find.text('Unavailable'), findsOneWidget);
+      expect(find.byType(Switch), findsNothing);
+      expect(find.text('Call coordinator'), findsNothing);
 
       await tester.pumpWidget(wrap(const NewsPage()));
       await tester.pumpAndSettle();
@@ -352,20 +380,13 @@ void main() {
       await tester.pumpWidget(wrap(const AccountPage()));
       await tester.pumpAndSettle();
       expect(find.text('Daniel'), findsOneWidget);
-      expect(find.text('10 min'), findsOneWidget);
-      await tester.tap(find.byType(DropdownButton<int>));
-      await tester.pumpAndSettle();
-      expect(find.text('5 min'), findsAtLeastNWidgets(1));
-      await tester.tap(find.text('5 min').last);
-      await tester.pumpAndSettle();
-      verify(
-        () => saveAlarm(const AlarmSettingsData(leadMinutes: 5)),
-      ).called(1);
       await tester.tap(find.byType(Switch).first);
       verify(
         () => saveAlarm(const AlarmSettingsData(enabled: false)),
       ).called(1);
-      await tester.scrollUntilVisible(find.text('Change password'), 150);
+
+      await tester.pumpWidget(wrap(const DisplayPage()));
+      await tester.pumpAndSettle();
       expect(find.text('Ethiopian clock'), findsOneWidget);
       expect(find.text('Ethiopian calendar'), findsOneWidget);
       final clockSwitch = find.descendant(
@@ -386,31 +407,47 @@ void main() {
       verify(
         () => saveAlarm(const AlarmSettingsData(useEthiopianCalendar: false)),
       ).called(1);
-      await tester.tap(find.text('Change password'));
+
+      await tester.pumpWidget(wrap(const ChangePasswordPage()));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'newpass');
-      await tester.tap(find.text('Save'));
+      final pwFields = find.byType(TextField);
+      await tester.enterText(pwFields.at(0), 'oldpass123');
+      await tester.enterText(pwFields.at(1), 'newpass123');
+      await tester.enterText(pwFields.at(2), 'newpass123');
       await tester.pumpAndSettle();
-      verify(() => changePw('newpass')).called(1);
+      await tester.tap(find.text('Change password').last);
+      await tester.pumpAndSettle();
+      verify(
+        () => changePw('newpass123', currentPassword: 'oldpass123'),
+      ).called(1);
 
       await tester.pumpWidget(wrap(const AlarmGuidePage()));
       await tester.pumpAndSettle();
       expect(find.text('Exact alarms'), findsOneWidget);
       expect(find.text('Notifications'), findsNothing);
-      expect(find.text('Battery'), findsOneWidget);
+      expect(find.text('Battery: unrestricted'), findsOneWidget);
       expect(find.text('Autostart'), findsOneWidget);
-      expect(find.text('Allow exact alarms'), findsOneWidget);
-      await tester.tap(find.text('Exact alarms'));
+      expect(find.text('3 steps left'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Ringtone'), 150);
+      expect(find.text('10 min'), findsAtLeastNWidgets(1));
+      await tester.tap(find.text('5 min').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Battery'));
+      verify(
+        () => saveAlarm(const AlarmSettingsData(leadMinutes: 5)),
+      ).called(1);
+      await tester.drag(find.byType(ListView).first, const Offset(0, 400));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Autostart'));
-      await tester.tap(find.text('Autostart'));
+      await tester.tap(find.text('Allow').at(0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Allow').at(1));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Allow').at(2));
+      await tester.tap(find.text('Allow').at(2));
       await tester.pumpAndSettle();
       expect(find.text('Autostart on your phone'), findsOneWidget);
       await tester.tap(find.text('Open app settings'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Send a test alarm'));
+      await tester.tap(find.text('Test alarm in 1 minute'));
       await tester.pumpAndSettle();
       verify(() => alarmPerms.requestExactAlarm()).called(1);
       verifyNever(() => alarmPerms.requestNotifications());
@@ -418,20 +455,21 @@ void main() {
       verify(() => alarmPerms.ensureForTest()).called(1);
       verify(() => testAlarm()).called(1);
 
-      // When everything required on this phone is good, only "All setup done" shows.
+      // When everything required on this phone is good, only "You’re all set" shows.
       when(() => alarmPerms.checkStatus()).thenAnswer(
         (_) async => const AlarmPermissionStatus(
           exactAlarm: true,
           notifications: true,
+          fullScreenIntent: true,
           batteryUnrestricted: true,
           autostartRequired: false,
         ),
       );
       await tester.pumpWidget(wrap(const AlarmGuidePage()));
       await tester.pumpAndSettle();
-      expect(find.text('All setup done'), findsOneWidget);
+      expect(find.text('You’re all set'), findsOneWidget);
       expect(find.text('Exact alarms'), findsNothing);
-      expect(find.text('Battery'), findsNothing);
+      expect(find.text('Battery: unrestricted'), findsNothing);
       expect(find.text('Autostart'), findsNothing);
     },
   );

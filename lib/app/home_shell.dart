@@ -10,6 +10,8 @@ import '../features/auth/presentation/blocs/auth_state.dart';
 import '../features/settings/presentation/blocs/manage_dashboard_bloc.dart';
 import '../features/settings/presentation/blocs/manage_dashboard_event.dart';
 import '../features/settings/presentation/blocs/manage_dashboard_state.dart';
+import '../features/sync/domain/entities/shift_change.dart';
+import '../features/sync/domain/repositories/sync_repository.dart';
 import '../features/sync/presentation/blocs/sync_status_bloc.dart';
 import '../features/sync/presentation/blocs/sync_status_event.dart';
 import 'injection.dart';
@@ -39,9 +41,16 @@ class _HomeShellState extends State<HomeShell> {
     final idx = widget.shell.currentIndex;
     final selected = (!canManage && idx > 2) ? 0 : idx;
 
-    Widget buildNav(int gapCount) {
+    Widget buildNav(int gapCount, bool hasShiftChanges) {
       Widget manageIcon(IconData icon) => gapCount > 0
           ? Badge.count(count: gapCount, child: Icon(icon))
+          : Icon(icon);
+      Widget shiftsIcon(IconData icon) => hasShiftChanges
+          ? Badge(
+              smallSize: 8,
+              backgroundColor: context.colors.danger,
+              child: Icon(icon),
+            )
           : Icon(icon);
       return DecoratedBox(
         decoration: BoxDecoration(
@@ -59,9 +68,9 @@ class _HomeShellState extends State<HomeShell> {
               selectedIcon: Icon(Icons.nightlight),
               label: AppStrings.tonight,
             ),
-            const NavigationDestination(
-              icon: Icon(Icons.calendar_today_outlined),
-              selectedIcon: Icon(Icons.calendar_today),
+            NavigationDestination(
+              icon: shiftsIcon(Icons.calendar_today_outlined),
+              selectedIcon: shiftsIcon(Icons.calendar_today),
               label: AppStrings.myShifts,
             ),
             const NavigationDestination(
@@ -80,36 +89,48 @@ class _HomeShellState extends State<HomeShell> {
       );
     }
 
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Expanded(
-              child: MediaQuery.removePadding(
-                context: context,
-                removeTop: true,
-                child: widget.shell,
-              ),
+    final changesStream = sl.isRegistered<SyncRepository>()
+        ? sl<SyncRepository>().watchShiftChanges()
+        : Stream.value(const <ShiftChange>[]);
+
+    return StreamBuilder<List<ShiftChange>>(
+      stream: changesStream,
+      builder: (context, changeSnap) {
+        final hasShiftChanges =
+            (changeSnap.data ?? const <ShiftChange>[]).any((c) => !c.seen);
+        return Scaffold(
+          body: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Expanded(
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeTop: true,
+                    child: widget.shell,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: canManage && sl.isRegistered<ManageDashboardBloc>()
-          ? BlocProvider(
-              create: (_) =>
-                  sl<ManageDashboardBloc>()
-                    ..add(const ManageDashboardStarted()),
-              child: BlocBuilder<ManageDashboardBloc, ManageDashboardState>(
-                builder: (_, s) {
-                  final gaps = s.items
-                      .where((i) => user.canManagePlace(i.place.id))
-                      .fold<int>(0, (sum, i) => sum + i.uncoveredCount);
-                  return buildNav(gaps);
-                },
-              ),
-            )
-          : buildNav(0),
+          ),
+          bottomNavigationBar:
+              canManage && sl.isRegistered<ManageDashboardBloc>()
+              ? BlocProvider(
+                  create: (_) =>
+                      sl<ManageDashboardBloc>()
+                        ..add(const ManageDashboardStarted()),
+                  child: BlocBuilder<ManageDashboardBloc, ManageDashboardState>(
+                    builder: (_, s) {
+                      final gaps = s.items
+                          .where((i) => user.canManagePlace(i.place.id))
+                          .fold<int>(0, (sum, i) => sum + i.uncoveredCount);
+                      return buildNav(gaps, hasShiftChanges);
+                    },
+                  ),
+                )
+              : buildNav(0, hasShiftChanges),
+        );
+      },
     );
   }
 }

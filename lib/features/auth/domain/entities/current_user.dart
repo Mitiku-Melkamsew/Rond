@@ -12,6 +12,8 @@ class CurrentUser extends Equatable {
     required this.isGeneralAdmin,
     required this.coordinatorPlaceIds,
     this.hasSmartphone = true,
+    this.unavailableUntil,
+    this.unavailableReason,
   });
 
   final String id;
@@ -22,6 +24,20 @@ class CurrentUser extends Equatable {
   final bool isGeneralAdmin;
   final Set<String> coordinatorPlaceIds;
   final bool hasSmartphone;
+  final DateTime? unavailableUntil;
+  final String? unavailableReason;
+
+  bool isUnavailableAt(DateTime now) =>
+      unavailableUntil != null && unavailableUntil!.isAfter(now);
+
+  String get resolvedFirstName => firstName.trim().isNotEmpty
+      ? firstName
+      : NameCasing.splitName(name).firstName;
+
+  String get resolvedLastName =>
+      lastName.trim().isNotEmpty || firstName.trim().isNotEmpty
+      ? lastName
+      : NameCasing.splitName(name).lastName;
 
   String get displayName {
     final full = NameCasing.joinForDb(firstName, lastName);
@@ -44,5 +60,7 @@ class CurrentUser extends Equatable {
     isGeneralAdmin,
     coordinatorPlaceIds,
     hasSmartphone,
+    unavailableUntil,
+    unavailableReason,
   ];
 }

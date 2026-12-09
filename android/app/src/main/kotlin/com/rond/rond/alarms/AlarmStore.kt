@@ -16,7 +16,38 @@ object AlarmStore {
     private const val PREFS_NAME = "rond_native_alarms"
     private const val KEY_ALARMS = "scheduled_alarms_v1"
     private const val KEY_AUTOSTART_CONFIRMED = "autostart_confirmed_v1"
+    private const val KEY_SNOOZE_MINUTES = "snooze_minutes_v1"
+    private const val KEY_RINGTONE_KEY = "ringtone_key_v1"
+    private const val KEY_RINGTONE_URI = "ringtone_uri_v1"
     private const val GRACE_MILLIS = 60_000L
+
+    fun getSnoozeMinutes(context: Context): Int {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getInt(KEY_SNOOZE_MINUTES, 5)
+    }
+
+    fun setSnoozeMinutes(context: Context, minutes: Int) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putInt(KEY_SNOOZE_MINUTES, minutes).apply()
+    }
+
+    fun getRingtoneKey(context: Context): String {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getString(KEY_RINGTONE_KEY, "beacon") ?: "beacon"
+    }
+
+    fun getRingtoneUri(context: Context): String? {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getString(KEY_RINGTONE_URI, null)
+    }
+
+    fun setRingtone(context: Context, key: String, uri: String?) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString(KEY_RINGTONE_KEY, key)
+            .putString(KEY_RINGTONE_URI, uri)
+            .apply()
+    }
 
     fun isAutostartConfirmed(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

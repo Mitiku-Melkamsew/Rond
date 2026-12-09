@@ -12,6 +12,8 @@ class AppUser extends Equatable {
     required this.isGeneralAdmin,
     required this.hasSmartphone,
     required this.isActive,
+    this.unavailableUntil,
+    this.unavailableReason,
   });
 
   final String id;
@@ -22,6 +24,11 @@ class AppUser extends Equatable {
   final bool isGeneralAdmin;
   final bool hasSmartphone;
   final bool isActive;
+  final DateTime? unavailableUntil;
+  final String? unavailableReason;
+
+  bool isUnavailableAt(DateTime now) =>
+      unavailableUntil != null && unavailableUntil!.isAfter(now);
 
   String get resolvedFirstName => firstName.trim().isNotEmpty
       ? firstName
@@ -47,5 +54,7 @@ class AppUser extends Equatable {
     isGeneralAdmin,
     hasSmartphone,
     isActive,
+    unavailableUntil,
+    unavailableReason,
   ];
 }

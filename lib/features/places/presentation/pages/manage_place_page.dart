@@ -147,7 +147,7 @@ class _ManagePlaceView extends StatelessWidget {
               if (guardCount == 0)
                 InfoBanner(
                   'Add guards to this place before setting up the rotation.',
-                  tone: Tone.accent,
+                  tone: Tone.primary,
                   icon: Icons.person_add_outlined,
                   trailing: TextButton(
                     onPressed: () =>

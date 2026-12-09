@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/util/stream_listenable.dart';
 import '../features/alarms/presentation/pages/alarm_guide_page.dart';
 import '../features/alarms/presentation/pages/my_shifts_page.dart';
-import '../features/alarms/presentation/pages/shift_detail_page.dart';
+import '../features/alarms/presentation/pages/ringtone_page.dart';
 import '../features/announcements/domain/entities/announcement.dart';
 import '../features/announcements/presentation/pages/new_announcement_page.dart';
 import '../features/announcements/presentation/pages/news_page.dart';
@@ -12,14 +11,21 @@ import '../features/auth/domain/entities/permissions.dart';
 import '../features/auth/presentation/blocs/auth_bloc.dart';
 import '../features/auth/presentation/blocs/auth_state.dart';
 import '../features/auth/presentation/pages/account_page.dart';
+import '../features/auth/presentation/pages/availability_page.dart';
+import '../features/auth/presentation/pages/availability_saved_page.dart';
+import '../features/auth/presentation/pages/change_password_page.dart';
+import '../features/auth/presentation/pages/display_page.dart';
 import '../features/auth/presentation/pages/login_page.dart';
+import '../features/auth/presentation/pages/profile_page.dart';
+import '../features/auth/presentation/pages/return_date_picker_page.dart';
+import '../features/auth/presentation/pages/session_ended_page.dart';
+import '../features/auth/presentation/pages/splash_page.dart';
 import '../features/members/presentation/pages/add_member_page.dart';
 import '../features/members/presentation/pages/add_user_page.dart';
 import '../features/members/presentation/pages/admin_users_page.dart';
 import '../features/members/presentation/pages/members_page.dart';
 import '../features/places/presentation/pages/add_place_page.dart';
 import '../features/places/presentation/pages/manage_place_page.dart';
-import '../features/places/presentation/pages/place_detail_page.dart';
 import '../features/places/presentation/pages/places_page.dart';
 import '../features/schedule/domain/entities/affected_guard.dart';
 import '../features/schedule/presentation/pages/affected_guards_page.dart';
@@ -76,10 +82,15 @@ GoRouter buildRouter(
     final loc = state.matchedLocation;
     final s = auth.state;
     if (s is AuthUnknown) return loc == '/splash' ? null : '/splash';
-    if (s is Unauthenticated) return loc == '/login' ? null : '/login';
+    if (s is Unauthenticated) {
+      if (s.sessionEnded) {
+        return loc == '/session-ended' ? null : '/session-ended';
+      }
+      return loc == '/login' ? null : '/login';
+    }
     final user = (s as Authenticated).user;
 
-    if (loc == '/login' || loc == '/splash') {
+    if (loc == '/login' || loc == '/splash' || loc == '/session-ended') {
       return permissions.landingRoute(user);
     }
     if (loc.startsWith('/manage')) {
@@ -104,11 +115,8 @@ GoRouter buildRouter(
     return null;
   },
   routes: [
-    GoRoute(
-      path: '/splash',
-      builder: (_, _) =>
-          const Scaffold(body: Center(child: CircularProgressIndicator())),
-    ),
+    GoRoute(path: '/splash', builder: (_, _) => const SplashPage()),
+    GoRoute(path: '/session-ended', builder: (_, _) => const SessionEndedPage()),
     GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
 
     // ---- tabs
@@ -120,13 +128,6 @@ GoRouter buildRouter(
             GoRoute(
               path: '/places',
               builder: (_, _) => const PlacesPage(),
-              routes: [
-                GoRoute(
-                  path: ':id',
-                  builder: (_, s) =>
-                      PlaceDetailPage(placeId: s.pathParameters['id']!),
-                ),
-              ],
             ),
           ],
         ),
@@ -135,13 +136,6 @@ GoRouter buildRouter(
             GoRoute(
               path: '/my-shifts',
               builder: (_, _) => const MyShiftsPage(),
-              routes: [
-                GoRoute(
-                  path: ':shiftId',
-                  builder: (_, s) =>
-                      ShiftDetailPage(shiftId: s.pathParameters['shiftId']!),
-                ),
-              ],
             ),
           ],
         ),
@@ -158,7 +152,32 @@ GoRouter buildRouter(
 
     // ---- full screen pages (pushed over tabs)
     GoRoute(path: '/account', builder: (_, _) => const AccountPage()),
+    GoRoute(path: '/account/profile', builder: (_, _) => const ProfilePage()),
+    GoRoute(path: '/account/display', builder: (_, _) => const DisplayPage()),
+    GoRoute(
+      path: '/account/password',
+      builder: (_, _) => const ChangePasswordPage(),
+    ),
+    GoRoute(path: '/account/alarm', builder: (_, _) => const AlarmGuidePage()),
+    GoRoute(
+      path: '/account/alarm/ringtone',
+      builder: (_, _) => const RingtonePage(),
+    ),
     GoRoute(path: '/alarm-guide', builder: (_, _) => const AlarmGuidePage()),
+    GoRoute(
+      path: '/availability',
+      builder: (_, _) => const AvailabilityPage(),
+    ),
+    GoRoute(
+      path: '/availability/pick-date',
+      builder: (_, s) =>
+          ReturnDatePickerPage(initialDate: s.extra as DateTime?),
+    ),
+    GoRoute(
+      path: '/availability/saved',
+      builder: (_, s) =>
+          AvailabilitySavedPage(args: s.extra as AvailabilitySavedArgs),
+    ),
     GoRoute(
       path: '/affected',
       builder: (_, s) =>

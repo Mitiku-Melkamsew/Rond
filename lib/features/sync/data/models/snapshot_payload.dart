@@ -75,6 +75,12 @@ class SnapshotPayload {
       isGeneralAdmin: r['is_general_admin'] as bool,
       hasSmartphone: r['has_smartphone'] as bool,
       isActive: r['is_active'] as bool,
+      unavailableUntil: Value(
+        r['unavailable_until'] == null
+            ? null
+            : _ts(r['unavailable_until']),
+      ),
+      unavailableReason: Value(r['unavailable_reason'] as String?),
     );
   }
 

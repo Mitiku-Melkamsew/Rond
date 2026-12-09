@@ -28,6 +28,11 @@ class GuardHomeData extends Equatable {
     required this.otherPlacesSameShiftToday,
     required this.upcomingShifts,
     this.alarmsEnabled = true,
+    this.coordinator,
+    this.nextShift,
+    this.nextGuards = const [],
+    this.hasWatchTonight = true,
+    this.isLastShiftTonight = false,
   });
 
   /// The next watch to show in the hero: on duty now, otherwise tonight,
@@ -39,6 +44,14 @@ class GuardHomeData extends Equatable {
 
   /// Global alarm switch from this phone's settings (ALM-4).
   final bool alarmsEnabled;
+  final AppUser? coordinator;
+
+  /// The shift immediately following [todayShift] at the same place on the same night
+  /// (the guard to call for handover), when one exists.
+  final Shift? nextShift;
+  final List<AppUser> nextGuards;
+  final bool hasWatchTonight;
+  final bool isLastShiftTonight;
 
   @override
   List<Object?> get props => [
@@ -47,5 +60,10 @@ class GuardHomeData extends Equatable {
     otherPlacesSameShiftToday,
     upcomingShifts,
     alarmsEnabled,
+    coordinator,
+    nextShift,
+    nextGuards,
+    hasWatchTonight,
+    isLastShiftTonight,
   ];
 }

@@ -13,3 +13,7 @@ class AuthSubscriptionRequested extends AuthEvent {
 class AuthLogoutRequested extends AuthEvent {
   const AuthLogoutRequested();
 }
+
+class AuthSessionEndedAcknowledged extends AuthEvent {
+  const AuthSessionEndedAcknowledged();
+}

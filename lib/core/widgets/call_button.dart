@@ -23,8 +23,8 @@ class CallButton extends StatelessWidget {
     return IconButton.filled(
       tooltip: 'Call $name',
       style: IconButton.styleFrom(
-        backgroundColor: inverse ? Colors.white : c.accentSoft,
-        foregroundColor: c.accent,
+        backgroundColor: inverse ? Colors.white : c.primarySoft,
+        foregroundColor: c.primary,
         minimumSize: const Size.square(AppSizes.iconButton),
         shape: const CircleBorder(),
       ),

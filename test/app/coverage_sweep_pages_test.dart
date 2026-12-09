@@ -52,15 +52,11 @@ import 'package:rond/features/members/presentation/pages/admin_users_page.dart';
 import 'package:rond/features/places/domain/entities/guard_home_data.dart';
 import 'package:rond/features/places/domain/entities/manage_place_summary.dart';
 import 'package:rond/features/places/domain/entities/place.dart';
-import 'package:rond/features/places/domain/entities/place_detail_data.dart';
 import 'package:rond/features/places/domain/entities/place_duty.dart';
 import 'package:rond/features/places/domain/entities/slot.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_event.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_state.dart';
-import 'package:rond/features/places/presentation/blocs/place_detail_bloc.dart';
-import 'package:rond/features/places/presentation/blocs/place_detail_event.dart';
-import 'package:rond/features/places/presentation/blocs/place_detail_state.dart';
 import 'package:rond/features/places/presentation/blocs/place_form_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/place_form_event.dart';
 import 'package:rond/features/places/presentation/blocs/place_form_state.dart';
@@ -69,7 +65,6 @@ import 'package:rond/features/places/presentation/blocs/places_event.dart';
 import 'package:rond/features/places/presentation/blocs/places_state.dart';
 import 'package:rond/features/places/presentation/pages/add_place_page.dart';
 import 'package:rond/features/places/presentation/pages/manage_place_page.dart';
-import 'package:rond/features/places/presentation/pages/place_detail_page.dart';
 import 'package:rond/features/places/presentation/pages/places_page.dart';
 import 'package:rond/features/schedule/domain/entities/night_view.dart';
 import 'package:rond/features/schedule/domain/entities/schedule_data.dart';
@@ -117,9 +112,6 @@ class _MockManageDashBloc
 
 class _MockPlacesBloc extends MockBloc<PlacesEvent, PlacesState>
     implements PlacesBloc {}
-
-class _MockPlaceDetailBloc extends MockBloc<PlaceDetailEvent, PlaceDetailState>
-    implements PlaceDetailBloc {}
 
 class _MockNewsBloc extends MockBloc<NewsEvent, NewsState>
     implements NewsBloc {}
@@ -222,10 +214,6 @@ void main() {
           ),
         ),
         GoRoute(path: '/page', builder: (_, _) => child),
-        GoRoute(
-          path: '/places/:id',
-          builder: (_, _) => const Scaffold(body: Text('PlaceDetailRoute')),
-        ),
         GoRoute(
           path: '/account',
           builder: (_, _) => const Scaffold(body: Text('AccountRoute')),
@@ -419,10 +407,9 @@ void main() {
   );
 
   testWidgets(
-    'PlacesPage, PlaceDetailPage, NewsPage, NewAnnouncementPage, MyShiftsPage, AccountPage, and AlarmGuidePage cover remaining lines',
+    'PlacesPage, NewsPage, NewAnnouncementPage, MyShiftsPage, AccountPage, and AlarmGuidePage cover remaining lines',
     (tester) async {
       final pb = _MockPlacesBloc();
-      final pdb = _MockPlaceDetailBloc();
       final nb = _MockNewsBloc();
       final afb = _MockAnnFormBloc();
       final msb = _MockMyShiftsBloc();
@@ -466,12 +453,6 @@ void main() {
             ),
           ],
           guardHome: homeData,
-        ),
-      );
-      when(() => pdb.state).thenReturn(
-        const PlaceDetailState(
-          loading: false,
-          data: PlaceDetailData(duty: null, announcements: []),
         ),
       );
 
@@ -524,7 +505,6 @@ void main() {
 
       sl
         ..registerFactory<PlacesBloc>(() => pb)
-        ..registerFactory<PlaceDetailBloc>(() => pdb)
         ..registerFactory<NewsBloc>(() => nb)
         ..registerFactory<AnnouncementFormBloc>(() => afb)
         ..registerFactory<MyShiftsBloc>(() => msb)
@@ -535,17 +515,10 @@ void main() {
         () => syncBloc.state,
       ).thenReturn(const SyncStatus(isOnline: true, failure: OfflineFailure()));
       final r1 = await pushPage(tester, const PlacesPage());
-      expect(find.text('Watching solo tonight.'), findsOneWidget);
+      expect(find.text('You’re on your own tonight'), findsOneWidget);
       expect(find.text('Add place'), findsNothing);
       expect(find.byType(FloatingActionButton), findsNothing);
       r1.dispose();
-
-      final r2 = await pushPage(
-        tester,
-        const PlaceDetailPage(placeId: 'missing'),
-      );
-      expect(find.text('Place not found'), findsOneWidget);
-      r2.dispose();
 
       final r3 = await pushPage(tester, const NewsPage());
       await tester.tap(find.byType(PopupMenuButton<String>));
@@ -570,8 +543,8 @@ void main() {
       r4.dispose();
 
       final r5 = await pushPage(tester, const MyShiftsPage());
-      await tester.tap(find.text('Set up'));
-      await tester.pumpAndSettle();
+      expect(find.text('No shifts yet'), findsOneWidget);
+      expect(find.text('Set up'), findsNothing);
       r5.dispose();
 
       final r6 = await pushPage(tester, const AccountPage());

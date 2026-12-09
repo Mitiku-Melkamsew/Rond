@@ -25,6 +25,17 @@ class NativeAlarmScheduler implements AlarmScheduler {
   Future<void> cancelAll() => _api.cancelAll();
 
   @override
+  Future<void> syncPreferences({
+    required int snoozeMinutes,
+    required String ringtoneKey,
+    String? ringtoneUri,
+  }) => _api.setAlarmPreferences(
+    snoozeMinutes: snoozeMinutes,
+    ringtoneKey: ringtoneKey,
+    ringtoneUri: ringtoneUri,
+  );
+
+  @override
   Future<void> scheduleAll(List<PlannedAlarm> alarms) async {
     final now = _clock.now();
     final entries = <Map<String, Object>>[

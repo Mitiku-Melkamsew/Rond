@@ -11,7 +11,8 @@ abstract final class AppStrings {
   static const login = 'Log in';
   static const phoneNumber = 'Phone number';
   static const password = 'Password';
-  static const accountsCreatedByAdmin = 'Accounts are created by your admin.';
+  static const accountsCreatedByAdmin =
+      'Accounts are created by your admin.\nForgot your password? Ask your coordinator.';
   static const onDutyNow = 'On duty now';
   static const noGuardOnDuty = 'No guard on duty';
   static const nextShift = 'Next shift';
@@ -21,7 +22,7 @@ abstract final class AppStrings {
   static const noPlacesYet = 'No places yet';
   static const noPlacesHint = 'A general admin adds places in Manage.';
   static const connectToEdit = 'Connect to edit';
-  static const wrongCredentials = 'Wrong phone number or password.';
+  static const wrongCredentials = 'Wrong phone number or password. Try again.';
   static const needOnlineFirstLogin =
       'No connection. You must be online for your first login.';
 }

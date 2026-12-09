@@ -5,7 +5,6 @@ import 'package:drift/drift.dart';
 import '../../../../core/data/app_database.dart';
 import '../../../../core/theme/app_theme_preference.dart';
 import '../../domain/entities/alarm_settings_data.dart';
-import '../../domain/entities/offline_alarm_override.dart';
 
 abstract final class AlarmSettingsModel {
   static AlarmSettingsData fromRow(AlarmSettingsRow? r) => r == null
@@ -19,6 +18,10 @@ abstract final class AlarmSettingsModel {
           useEthiopianClock: r.useEthiopianClock,
           useEthiopianCalendar: r.useEthiopianCalendar,
           themeMode: AppThemePreference.fromName(r.themeMode),
+          snoozeMinutes: r.snoozeMinutes,
+          ringtoneKey: r.ringtoneKey,
+          ringtoneName: r.ringtoneName,
+          ringtoneUri: r.ringtoneUri,
         );
 
   static AlarmSettingsCompanion toCompanion(AlarmSettingsData d) =>
@@ -30,27 +33,9 @@ abstract final class AlarmSettingsModel {
         useEthiopianClock: Value(d.useEthiopianClock),
         useEthiopianCalendar: Value(d.useEthiopianCalendar),
         themeMode: Value(d.themeMode.name),
-      );
-}
-
-abstract final class OfflineAlarmOverrideModel {
-  static OfflineAlarmOverride fromRow(OfflineAlarmOverrideRow r) =>
-      OfflineAlarmOverride(
-        id: r.id,
-        shiftId: r.shiftId,
-        placeName: r.placeName,
-        start: r.startAt.toUtc(),
-        end: r.endAt?.toUtc(),
-        clearOnSync: r.clearOnSync,
-      );
-
-  static OfflineAlarmOverridesCompanion toCompanion(OfflineAlarmOverride o) =>
-      OfflineAlarmOverridesCompanion.insert(
-        id: o.id,
-        shiftId: Value(o.shiftId),
-        placeName: o.placeName,
-        startAt: o.start.toUtc(),
-        endAt: Value(o.end?.toUtc()),
-        clearOnSync: Value(o.clearOnSync),
+        snoozeMinutes: Value(d.snoozeMinutes),
+        ringtoneKey: Value(d.ringtoneKey),
+        ringtoneName: Value(d.ringtoneName),
+        ringtoneUri: Value(d.ringtoneUri),
       );
 }

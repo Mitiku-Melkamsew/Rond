@@ -151,7 +151,7 @@ class _AdminUsersView extends StatelessWidget {
                                   : Tone.neutral,
                             ),
                             if (i.user.isGeneralAdmin)
-                              const StatusChip('Admin', tone: Tone.accent),
+                              const StatusChip('Admin', tone: Tone.primary),
                             if (!i.user.isActive)
                               const StatusChip(
                                 'Unavailable',

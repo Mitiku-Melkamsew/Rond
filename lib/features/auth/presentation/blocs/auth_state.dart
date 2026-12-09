@@ -13,7 +13,10 @@ class AuthUnknown extends AuthState {
 }
 
 class Unauthenticated extends AuthState {
-  const Unauthenticated();
+  const Unauthenticated({this.sessionEnded = false});
+  final bool sessionEnded;
+  @override
+  List<Object?> get props => [sessionEnded];
 }
 
 class Authenticated extends AuthState {

@@ -16,7 +16,7 @@ class AppTile extends StatelessWidget {
     this.subtitleTone,
     this.leading,
     this.badge,
-    this.badgeTone = Tone.accent,
+    this.badgeTone = Tone.primary,
     this.dormant = false,
     this.inverse = false,
     this.trailing,

@@ -98,6 +98,7 @@ import 'package:rond/features/settings/presentation/pages/time_zone_page.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_bloc.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_event.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_state.dart';
+import 'package:rond/features/sync/presentation/widgets/sync_pill.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
@@ -427,6 +428,11 @@ void main() {
 
     await tester.pumpWidget(wrap(const ManagePage()));
     await tester.pumpAndSettle();
+    final manageAccount = tester.getRect(find.byTooltip('Account'));
+    final manageSync = tester.getRect(find.byType(SyncPill));
+    final manageList = tester.getRect(find.byType(ListView).first);
+    expect(manageAccount.right, closeTo(manageList.right - 20, 0.01));
+    expect(manageSync.left, greaterThan(tester.getRect(find.text('Manage')).right));
     expect(find.text('Market'), findsOneWidget);
     expect(find.text('Rotation setup'), findsNothing);
     expect(find.text('People'), findsOneWidget);

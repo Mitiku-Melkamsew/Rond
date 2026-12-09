@@ -6,6 +6,7 @@ import '../../../alarms/domain/repositories/alarm_settings_repository.dart';
 import '../../../auth/domain/entities/current_user.dart';
 import '../../../auth/domain/repositories/auth_repository.dart';
 import '../../../members/domain/entities/app_user.dart';
+import '../../../members/domain/entities/membership.dart';
 import '../../../members/domain/repositories/members_repository.dart';
 import '../../../schedule/domain/entities/night_view.dart';
 import '../../../schedule/domain/entities/shift.dart';
@@ -45,6 +46,7 @@ class WatchGuardHome {
       _members.watchUsers(),
       _settings.watch(),
       ticks(const Duration(minutes: 1)),
+      _members.watchMemberships(),
     ],
     (v) {
       final me = v[0] as CurrentUser?;
@@ -62,6 +64,7 @@ class WatchGuardHome {
       final slots = v[3] as List<Slot>;
       final users = {for (final u in v[4] as List<AppUser>) u.id: u};
       final settings = v[5] as AlarmSettingsData;
+      final memberships = v[7] as List<Membership>;
       final placeNames = {for (final p in places) p.id: p.displayName};
 
       List<AppUser> companionsOf(Shift s) => [
@@ -127,12 +130,60 @@ class WatchGuardHome {
         });
       }
 
+      AppUser? coordinator;
+      final focusPlaceId =
+          todayMatch?.shift.placeId ??
+          memberships.where((m) => m.userId == me.id).firstOrNull?.placeId;
+      if (focusPlaceId != null) {
+        for (final m in memberships) {
+          if (m.placeId == focusPlaceId && m.isCoordinator) {
+            final u = users[m.userId];
+            if (u != null) {
+              coordinator = u;
+              break;
+            }
+          }
+        }
+      }
+      coordinator ??= memberships
+          .where((m) => m.isCoordinator)
+          .map((m) => users[m.userId])
+          .nonNulls
+          .firstOrNull;
+
+      Shift? nextShiftAfterMine;
+      List<AppUser> nextGuardsAfterMine = const [];
+      if (todayMatch != null && todayShiftNight != null) {
+        final afterMine = [
+          for (final s in allShifts)
+            if (s.placeId == todayMatch.shift.placeId &&
+                s.id != todayMatch.shift.id &&
+                shiftNight(s) == todayShiftNight &&
+                !s.start.isBefore(todayMatch.shift.end))
+              s,
+        ]..sort((a, b) => a.start.compareTo(b.start));
+        if (afterMine.isNotEmpty) {
+          final relief = afterMine.first;
+          nextShiftAfterMine = relief;
+          nextGuardsAfterMine = [
+            for (final id in relief.guardIds)
+              if (users[id] != null) users[id]!,
+          ];
+        }
+      }
+
       return GuardHomeData(
         todayShift: todayMatch,
         todayCompanions: todayMatch?.companions ?? const [],
         otherPlacesSameShiftToday: otherGroups,
         upcomingShifts: upcoming,
         alarmsEnabled: settings.enabled,
+        coordinator: coordinator,
+        nextShift: nextShiftAfterMine,
+        nextGuards: nextGuardsAfterMine,
+        hasWatchTonight: todayMatch != null && isToday,
+        isLastShiftTonight:
+            todayMatch != null && isToday && nextShiftAfterMine == null,
       );
     },
   );

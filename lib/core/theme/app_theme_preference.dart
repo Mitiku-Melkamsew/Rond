@@ -5,6 +5,12 @@ enum AppThemePreference {
   light,
   dark;
 
+  String get label => switch (this) {
+    system => 'System',
+    light => 'Light',
+    dark => 'Dark',
+  };
+
   static AppThemePreference fromName(String? value) {
     for (final mode in values) {
       if (mode.name == value) return mode;

@@ -5,10 +5,8 @@ import '../../../../app/injection.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
-import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/gap.dart';
-import '../../../../core/widgets/info_banner.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
 import '../blocs/login_bloc.dart';
 import '../blocs/login_event.dart';
@@ -47,86 +45,110 @@ class _LoginViewState extends State<_LoginView> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.xl),
+            padding: const EdgeInsets.all(AppSizes.pagePadding),
             child: BlocBuilder<LoginBloc, LoginState>(
               builder: (context, state) => OnlineBuilder(
-                builder: (context, online) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      AppStrings.appName,
-                      style: context.text.headlineMedium?.copyWith(
-                        fontSize: AppFont.display,
-                        fontWeight: FontWeight.w800,
-                        color: context.scheme.primary,
+                builder: (context, online) {
+                  final c = context.colors;
+                  final hasErr = state.error != null;
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        AppStrings.appName,
+                        style: context.text.headlineLarge?.copyWith(
+                          color: c.primary,
+                          fontWeight: AppWeight.bold,
+                        ),
                       ),
-                    ),
-                    Text(
-                      AppStrings.tagline,
-                      style: context.text.bodyLarge?.copyWith(
-                        color: context.colors.muted,
+                      Gap.xs,
+                      Text(
+                        AppStrings.tagline,
+                        style: context.text.bodyLarge?.copyWith(color: c.muted),
                       ),
-                    ),
-                    Gap.xl,
-                    if (!online) ...[
-                      const InfoBanner(AppStrings.needOnlineFirstLogin),
-                      Gap.lg,
-                    ],
-                    if (state.error != null) ...[
-                      InfoBanner(state.error!, tone: Tone.danger),
-                      Gap.lg,
-                    ],
-                    AppCard(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          AppTextField(
-                            label: AppStrings.phoneNumber,
-                            hint: 'Digits only, e.g. 0912345678',
-                            controller: _phone,
-                            keyboard: TextInputType.phone,
+                      Gap.xl,
+                      if (!online) ...[
+                        Container(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          decoration: BoxDecoration(
+                            color: c.warningSoft,
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
                           ),
-                          Gap.md,
-                          AppTextField(
-                            label: AppStrings.password,
-                            controller: _password,
-                            obscure: true,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'No internet',
+                                style: context.text.titleMedium?.copyWith(
+                                  color: c.warning,
+                                ),
+                              ),
+                              Gap.xs,
+                              Text(
+                                'Connect to the internet to log in.',
+                                style: context.text.bodyMedium?.copyWith(
+                                  color: c.warning,
+                                ),
+                              ),
+                            ],
                           ),
-                          Gap.lg,
-                          FilledButton(
-                            onPressed: state.submitting || !online
-                                ? null
-                                : () => context.read<LoginBloc>().add(
-                                    LoginSubmitted(
-                                      phone: _phone.text,
-                                      password: _password.text,
-                                    ),
-                                  ),
-                            child: state.submitting
-                                ? const SizedBox.square(
+                        ),
+                        Gap.lg,
+                      ],
+                      AppTextField(
+                        label: AppStrings.phoneNumber,
+                        hint: '09...',
+                        controller: _phone,
+                        keyboard: TextInputType.phone,
+                        labelAbove: true,
+                        forceErrorBorder: hasErr,
+                      ),
+                      Gap.md,
+                      AppTextField(
+                        label: AppStrings.password,
+                        controller: _password,
+                        obscure: true,
+                        labelAbove: true,
+                        errorText: state.error,
+                        forceErrorBorder: hasErr,
+                      ),
+                      Gap.lg,
+                      FilledButton(
+                        onPressed: state.submitting || !online
+                            ? null
+                            : () => context.read<LoginBloc>().add(
+                                LoginSubmitted(
+                                  phone: _phone.text,
+                                  password: _password.text,
+                                ),
+                              ),
+                        child: state.submitting
+                            ? Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox.square(
                                     dimension: AppSizes.icon,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      color: Colors.white,
+                                      color: c.muted,
                                     ),
-                                  )
-                                : const Text(AppStrings.login),
-                          ),
-                        ],
+                                  ),
+                                  Gap.sm,
+                                  const Text('Logging in…'),
+                                ],
+                              )
+                            : const Text(AppStrings.login),
                       ),
-                    ),
-                    Gap.lg,
-                    Text(
-                      AppStrings.accountsCreatedByAdmin,
-                      textAlign: TextAlign.center,
-                      style: context.text.bodyMedium?.copyWith(
-                        color: context.colors.muted,
+                      Gap.lg,
+                      Text(
+                        AppStrings.accountsCreatedByAdmin,
+                        textAlign: TextAlign.center,
+                        style: context.text.bodyMedium?.copyWith(color: c.muted),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  );
+                },
               ),
             ),
           ),

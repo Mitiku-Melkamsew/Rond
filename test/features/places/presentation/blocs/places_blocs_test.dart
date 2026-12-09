@@ -6,14 +6,12 @@ import 'package:rond/features/places/domain/entities/guard_home_data.dart';
 import 'package:rond/features/places/domain/usecases/create_place.dart';
 import 'package:rond/features/places/domain/usecases/delete_place.dart';
 import 'package:rond/features/places/domain/usecases/update_place.dart';
-import 'package:rond/features/places/domain/usecases/watch_place_detail.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_duties.dart';
 import 'package:rond/features/places/domain/usecases/watch_guard_home.dart';
 import 'package:rond/features/places/domain/usecases/watch_manage_place_summary.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_event.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_state.dart';
-import 'package:rond/features/places/presentation/blocs/place_detail_event.dart';
 import 'package:rond/features/places/presentation/blocs/place_form_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/place_form_event.dart';
 import 'package:rond/features/places/presentation/blocs/places_event.dart';
@@ -31,8 +29,6 @@ class _MockCreatePlace extends Mock implements CreatePlace {}
 class _MockWatchDuties extends Mock implements WatchPlaceDuties {}
 
 class _MockWatchHome extends Mock implements WatchGuardHome {}
-
-class _MockWatchDetail extends Mock implements WatchPlaceDetail {}
 
 void main() {
   setUpAll(() {
@@ -63,10 +59,9 @@ void main() {
         otherPlacesSameShiftToday: [],
         upcomingShifts: [],
       ).props,
-      [null, const [], const [], const [], true],
+      [null, const [], const [], const [], true, null, null, const [], true, false],
     );
     expect(const PlacesStarted().props, isEmpty);
-    expect(const PlaceDetailStarted('p1').props, ['p1']);
     expect(const ManagePlaceStarted('p1').props, ['p1']);
     expect(const ManagePlaceRenamed(placeId: 'p1', name: 'A').props, [
       'p1',
@@ -85,7 +80,6 @@ void main() {
     );
     expect(_MockWatchDuties(), isNotNull);
     expect(_MockWatchHome(), isNotNull);
-    expect(_MockWatchDetail(), isNotNull);
   });
 
   test(

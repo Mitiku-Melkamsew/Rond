@@ -61,12 +61,10 @@ import 'package:rond/features/places/domain/usecases/watch_guard_home.dart';
 import 'package:rond/features/places/domain/usecases/watch_manage_place_summary.dart';
 import 'package:rond/features/places/domain/usecases/watch_place.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_admin_items.dart';
-import 'package:rond/features/places/domain/usecases/watch_place_detail.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_duties.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_slots.dart';
 import 'package:rond/features/places/domain/usecases/watch_places.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_bloc.dart';
-import 'package:rond/features/places/presentation/blocs/place_detail_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/place_form_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/places_bloc.dart';
 import 'package:rond/features/schedule/domain/usecases/apply_rotation.dart';
@@ -193,7 +191,6 @@ void main() {
         sl<TimeZoneBloc>(),
         sl<ManageDashboardBloc>(),
         sl<PlacesBloc>(),
-        sl<PlaceDetailBloc>(),
         sl<PlaceFormBloc>(),
         sl<ManagePlaceBloc>(),
         sl<MembersBloc>(),
@@ -218,7 +215,6 @@ void main() {
       expect(await sl<SetTimeZone>()('Invalid/Zone'), isA<Err<void>>());
       expect(sl<WatchPlaceDuties>(), isNotNull);
       expect(sl<WatchGuardHome>(), isNotNull);
-      expect(sl<WatchPlaceDetail>(), isNotNull);
       expect(sl<WatchPlaceAdminItems>(), isNotNull);
       expect(sl<WatchManagePlaceSummary>(), isNotNull);
       expect(sl<WatchPlaceSlots>(), isNotNull);

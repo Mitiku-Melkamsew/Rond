@@ -151,7 +151,7 @@ class ShiftCard extends StatelessWidget {
                         view.shift.source == ShiftSource.manual)
                       const SizedBox(width: AppSpacing.xs),
                     if (i == 0 && view.shift.source == ShiftSource.manual)
-                      const StatusChip('Edited', tone: Tone.accent),
+                      const StatusChip('Edited', tone: Tone.primary),
                   ],
                 ),
               );

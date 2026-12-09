@@ -57,12 +57,8 @@ void main() {
         },
       );
       final db = AppDatabase(v1);
-      expect(db.schemaVersion, 5);
+      expect(db.schemaVersion, 7);
       expect(db.appSettingsTable.actualTableName, 'app_settings');
-      expect(
-        db.offlineAlarmOverrides.actualTableName,
-        'offline_alarm_overrides',
-      );
 
       final rows = await db.select(db.users).get();
       expect(rows.single.firstName, '');
@@ -71,7 +67,11 @@ void main() {
       expect(alarm.useEthiopianClock, isTrue);
       expect(alarm.useEthiopianCalendar, isTrue);
       expect(alarm.themeMode, 'system');
-      expect(await db.select(db.offlineAlarmOverrides).get(), isEmpty);
+      expect(alarm.snoozeMinutes, 5);
+      expect(alarm.ringtoneKey, 'beacon');
+      expect(alarm.ringtoneName, 'Beacon');
+      expect(await db.select(db.shiftChanges).get(), isEmpty);
+      expect(await db.select(db.pendingAvailabilities).get(), isEmpty);
       expect((await db.select(db.places).get()).single.name, 'north gate');
       await db.close();
       await dir.delete(recursive: true);

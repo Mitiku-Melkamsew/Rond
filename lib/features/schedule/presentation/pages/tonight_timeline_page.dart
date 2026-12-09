@@ -158,7 +158,7 @@ class _TimelineRow extends StatelessWidget {
                           if (entry.isCurrent && entry.isManual)
                             const SizedBox(width: AppSpacing.xs),
                           if (entry.isManual)
-                            const StatusChip('Edited', tone: Tone.accent),
+                            const StatusChip('Edited', tone: Tone.primary),
                         ],
                       ),
                       Gap.xs,

@@ -1,146 +1,263 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../core/l10n/app_strings.dart';
-import '../../../../core/text/name_casing.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
 import '../../../../core/time/community_time_format.dart';
 import '../../../../core/widgets/app_card.dart';
-import '../../../../core/widgets/app_tile.dart';
-import '../../../../core/widgets/call_button.dart';
+import '../../../../core/widgets/dashed_card.dart';
+import '../../../../core/widgets/gap.dart';
 import '../../../../core/widgets/guard_avatar.dart';
-import '../../../../core/widgets/guard_tile.dart';
-import '../../../../core/widgets/status_chip.dart';
+import '../../../members/domain/entities/app_user.dart';
 import '../../domain/entities/place_duty.dart';
 
-/// Compact place row inside a grouped list on the Tonight home screen.
-/// Managers get a one-tap route into the place's management hub.
+/// Compact place row inside a grouped list (kept for places_and_detail compatibility).
 class PlaceDutyRow extends StatelessWidget {
   const PlaceDutyRow(this.duty, {super.key, this.canManage = false});
   final PlaceDuty duty;
   final bool canManage;
 
-  Widget _manageButton(BuildContext context) => IconButton(
-    tooltip: 'Manage place',
-    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-    onPressed: () => context.push('/manage/place/${duty.place.id}'),
-    icon: Icon(Icons.tune, color: context.colors.muted),
-  );
-
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    if (duty.onDuty.isNotEmpty) {
-      final first = duty.onDuty.first;
-      final extra = duty.onDuty.length - 1;
-      final title = extra > 0
-          ? '${first.user.displayName} +$extra'
-          : first.user.displayName;
-      return AppTile(
-        onTap: () => context.push('/places/${duty.place.id}'),
-        leading: GuardAvatar(name: first.user.displayName),
-        title: title,
-        subtitle: '${duty.place.displayName} · on duty now',
-        dormant: !first.user.isActive,
-        trailing: canManage
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CallButton(
-                    name: first.user.displayName,
-                    phone: first.user.phone,
-                  ),
-                  _manageButton(context),
-                ],
-              )
-            : CallButton(name: first.user.displayName, phone: first.user.phone),
-      );
-    }
-
-    final dotColor = duty.offDuty ? c.muted : c.danger;
-    return AppTile(
-      onTap: () => context.push('/places/${duty.place.id}'),
-      leading: SizedBox(
-        width: AppSizes.avatar,
-        child: Center(
-          child: Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
-          ),
-        ),
-      ),
-      title: duty.place.displayName,
-      subtitle: duty.offDuty ? 'Off duty' : 'Nobody on duty',
-      trailing: canManage
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _manageButton(context),
-                Icon(Icons.chevron_right, color: context.colors.muted),
-              ],
-            )
-          : null,
-      showChevron: !canManage,
-    );
-  }
+  Widget build(BuildContext context) =>
+      PlaceDutyCard(duty, canManage: canManage);
 }
 
-class PlaceDutyCard extends StatelessWidget {
-  const PlaceDutyCard(this.duty, {super.key});
+/// Place duty card matching Places.png: status dot, on-duty guards with call chips,
+/// optional coordinator contact strip, and clean expand/collapse when extra guards exist.
+class PlaceDutyCard extends StatefulWidget {
+  const PlaceDutyCard(this.duty, {super.key, this.canManage = false});
   final PlaceDuty duty;
+  final bool canManage;
+
+  @override
+  State<PlaceDutyCard> createState() => _PlaceDutyCardState();
+}
+
+class _PlaceDutyCardState extends State<PlaceDutyCard> {
+  bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
+    final duty = widget.duty;
+    final c = context.colors;
     final time = context.read<CommunityTime>();
     final covered = duty.onDuty.isNotEmpty;
+    final dotColor = covered
+        ? c.success
+        : (duty.offDuty ? c.muted : c.danger);
+    final statusText = covered
+        ? 'On duty · ${time.range(duty.onDuty.first.shift.start, duty.onDuty.first.shift.end, showPeriod: false)}'
+        : (duty.offDuty ? 'Off duty' : 'Nobody on duty');
+    final hasNextShift =
+        duty.nextShift != null && duty.nextGuards.isNotEmpty;
+    final canExpand =
+        duty.coordinator != null || duty.onDuty.length > 2 || hasNextShift;
+
+    final visibleGuards = (!canExpand || _expanded)
+        ? duty.onDuty
+        : duty.onDuty.take(2).toList();
+
     return AppCard(
-      onTap: () => context.push('/places/${duty.place.id}'),
+      onTap: canExpand ? () => setState(() => _expanded = !_expanded) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                child: Text(
-                  duty.place.displayName,
-                  style: context.text.titleLarge,
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
                 ),
               ),
-              StatusChip(
-                covered
-                    ? 'On duty'
-                    : (duty.offDuty ? 'Off duty' : AppStrings.noGuardOnDuty),
-                tone: covered
-                    ? Tone.success
-                    : (duty.offDuty ? Tone.neutral : Tone.danger),
+              Gap.md,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      duty.place.displayName,
+                      style: context.text.titleMedium,
+                    ),
+                    Text(
+                      statusText,
+                      style: context.text.bodyMedium?.copyWith(
+                        color: !covered && !duty.offDuty ? c.danger : c.muted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              if (widget.canManage)
+                IconButton(
+                  tooltip: 'Manage place',
+                  constraints: const BoxConstraints(
+                    minWidth: AppSizes.pill,
+                    minHeight: AppSizes.pill,
+                  ),
+                  onPressed: () =>
+                      context.push('/manage/place/${duty.place.id}'),
+                  icon: Icon(Icons.tune, color: c.muted),
+                ),
+              if (canExpand)
+                IconButton(
+                  tooltip: _expanded ? 'Collapse' : 'Expand',
+                  constraints: const BoxConstraints(
+                    minWidth: AppSizes.pill,
+                    minHeight: AppSizes.pill,
+                  ),
+                  onPressed: () => setState(() => _expanded = !_expanded),
+                  icon: Icon(
+                    _expanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    color: c.muted,
+                  ),
+                ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
-          if (covered)
-            for (final g in duty.onDuty)
-              GuardTile(
-                name: g.user.displayName,
-                phone: g.user.phone,
-                subtitle: time.range(g.shift.start, g.shift.end),
-                badge: g.fromPlace == null
-                    ? null
-                    : 'from ${NameCasing.titleCase(g.fromPlace!)}',
-                dormant: !g.user.isActive,
-              )
-          else if (duty.nextShift != null)
+          if (covered) ...[
+            Gap.md,
+            _TwoColGuardGrid(guards: visibleGuards),
+          ],
+          if (_expanded && hasNextShift) ...[
+            Gap.md,
             Text(
-              'Next: ${time.range(duty.nextShift!.start, duty.nextShift!.end)}',
-              style: context.text.bodyMedium?.copyWith(
-                color: context.colors.muted,
+              'Next shift · ${time.range(duty.nextShift!.start, duty.nextShift!.end, showPeriod: false)}',
+              style: context.text.bodyMedium?.copyWith(color: c.muted),
+            ),
+            Gap.xs,
+            _TwoColGuardGrid(guards: duty.nextGuards),
+          ],
+          if (_expanded && duty.coordinator != null) ...[
+            Gap.md,
+            _CoordinatorStrip(coordinator: duty.coordinator!),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TwoColGuardGrid extends StatelessWidget {
+  const _TwoColGuardGrid({required this.guards});
+  final List<DutyGuard> guards;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < guards.length; i += 2) {
+      final first = guards[i];
+      final second = i + 1 < guards.length ? guards[i + 1] : null;
+      rows.add(
+        Row(
+          children: [
+            Expanded(child: _PlaceGuardChip(user: first.user)),
+            Gap.sm,
+            Expanded(
+              child: second == null
+                  ? const SizedBox.shrink()
+                  : _PlaceGuardChip(user: second.user),
+            ),
+          ],
+        ),
+      );
+      if (i + 2 < guards.length) rows.add(Gap.sm);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
+  }
+}
+
+class _PlaceGuardChip extends StatelessWidget {
+  const _PlaceGuardChip({required this.user});
+  final AppUser user;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final radius = BorderRadius.circular(AppRadius.md);
+    return Tooltip(
+      message: 'Call ${user.displayName}',
+      child: Material(
+        color: c.surfaceSubtle,
+        borderRadius: radius,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: () => launchUrl(Uri(scheme: 'tel', path: user.phone)),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: AppSizes.callChip),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(color: c.outline),
+            ),
+            child: Row(
+              children: [
+                GuardAvatar(name: user.displayName, size: 32),
+                Gap.sm,
+                Expanded(
+                  child: Text(
+                    user.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.titleMedium?.copyWith(
+                      fontSize: AppFont.body,
+                    ),
+                  ),
+                ),
+                Gap.xs,
+                Icon(
+                  Icons.phone_outlined,
+                  size: AppSizes.icon,
+                  color: context.scheme.onSurface,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CoordinatorStrip extends StatelessWidget {
+  const _CoordinatorStrip({required this.coordinator});
+  final AppUser coordinator;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return GestureDetector(
+      onTap: () => launchUrl(Uri(scheme: 'tel', path: coordinator.phone)),
+      child: DashedCard(
+        borderColor: c.outline,
+        backgroundColor: c.surface,
+        borderRadius: AppRadius.md,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.person_outline_rounded, size: AppSizes.icon, color: c.muted),
+            Gap.md,
+            Expanded(
+              child: Text(
+                'Call coordinator · ${coordinator.displayName.split(' ').first}',
+                style: context.text.titleMedium?.copyWith(fontSize: AppFont.body),
               ),
             ),
-        ],
+            Icon(Icons.phone_outlined, size: AppSizes.icon, color: c.primary),
+          ],
+        ),
       ),
     );
   }
