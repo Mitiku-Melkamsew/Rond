@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../places/domain/entities/slot.dart';
+import '../../domain/entities/night_rotation_planner.dart';
 
 sealed class RotationSetupEvent extends Equatable {
   const RotationSetupEvent();
@@ -86,4 +87,11 @@ class RotationSetupGenerateRequested extends RotationSetupEvent {
 
 class RotationSetupNavigationCleared extends RotationSetupEvent {
   const RotationSetupNavigationCleared();
+}
+
+class RotationSetupSlotsApplied extends RotationSetupEvent {
+  const RotationSetupSlotsApplied(this.drafts);
+  final List<NightShiftDraft> drafts;
+  @override
+  List<Object?> get props => [drafts];
 }

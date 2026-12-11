@@ -432,10 +432,13 @@ void main() {
     final manageSync = tester.getRect(find.byType(SyncPill));
     final manageList = tester.getRect(find.byType(ListView).first);
     expect(manageAccount.right, closeTo(manageList.right - 20, 0.01));
-    expect(manageSync.left, greaterThan(tester.getRect(find.text('Manage')).right));
+    expect(
+      manageSync.left,
+      greaterThan(tester.getRect(find.text('Manage')).right),
+    );
     expect(find.text('Market'), findsOneWidget);
     expect(find.text('Rotation setup'), findsNothing);
-    expect(find.text('People'), findsOneWidget);
+    expect(find.text('Admin'), findsOneWidget);
     expect(find.text('Add place'), findsOneWidget);
     expect(find.byType(FloatingActionButton), findsNothing);
 
@@ -443,7 +446,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Market'), findsOneWidget);
     expect(find.text('Schedule'), findsOneWidget);
-    expect(find.text('Members & guards'), findsOneWidget);
+    expect(find.text('Members'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Create next 30 nights'), 200);
     expect(find.text('Create next 30 nights'), findsOneWidget);
 
@@ -467,7 +470,7 @@ void main() {
     await tester.tap(find.text('Mark unavailable'));
     await tester.pumpAndSettle();
     verify(() => setUserActive(userId: 'u1', active: false)).called(1);
-    await tester.tap(find.text('Done'));
+    await tester.tap(find.text('Back to schedule'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Unavailable (1)'));
@@ -529,7 +532,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await pumpPushed(tester, const TimeZonePage());
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save time zone'));
     await tester.pumpAndSettle();
     verify(() => setTz('Africa/Nairobi')).called(1);
 
@@ -690,6 +693,7 @@ void main() {
           durationMinutes: any(named: 'durationMinutes'),
         ),
       ).thenAnswer((_) async => const Ok<void>(null));
+      when(() => deleteSlot(any())).thenAnswer((_) async => const Ok<void>(null));
       when(
         () => updateMem(any()),
       ).thenAnswer((_) async => const Ok<void>(null));
@@ -759,41 +763,22 @@ void main() {
 
       await tester.pumpWidget(wrap(const RotationSetupPage(placeId: 'p1')));
       await tester.pumpAndSettle();
-      expect(find.text('Market schedule'), findsOneWidget);
+      expect(find.text('Rotation'), findsOneWidget);
       expect(find.text('Guards per slot'), findsNothing);
-      await tester.scrollUntilVisible(find.text('Add shift'), 200);
       await tester.tap(find.text('Add shift'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Save'));
+      expect(find.text('Times shared equally'), findsOneWidget);
+      ScaffoldMessenger.of(
+        tester.element(find.byType(RotationSetupPage)),
+      ).clearSnackBars();
       await tester.pumpAndSettle();
-      verify(
-        () => saveSlot(
-          placeId: 'p1',
-          existing: null,
-          startTime: const Duration(hours: 18),
-          startDayOffset: 0,
-          durationMinutes: 180,
-        ),
-      ).called(1);
-
-      await tester.tap(find.text("2. Tonight's lineup"));
+      await tester.tap(find.text('Next: Day 1 guards'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('2. Day 1 shifts'), 200);
-      expect(find.text('2. Day 1 shifts'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Assign'), 200);
-      await tester.tap(find.text('Assign'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Daniel Tesfaye').last);
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('How default rotation works'),
-        200,
-      );
-      expect(find.text('How default rotation works'), findsOneWidget);
+      expect(find.text('Step 2 of 2 · Day 1 guards'), findsOneWidget);
 
       await tester.pumpWidget(wrap(const RotationPreviewPage(placeId: 'p1')));
       await tester.pumpAndSettle();
-      expect(find.text('Preview schedule'), findsOneWidget);
+      expect(find.text('Preview'), findsOneWidget);
       expect(find.text('Changed'), findsOneWidget);
 
       await tester.pumpWidget(wrap(const MembersPage(placeId: 'p1')));
@@ -818,7 +803,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Tell these guards'), findsOneWidget);
+      expect(find.text('Call these guards'), findsOneWidget);
       expect(find.byTooltip('Call Daniel'), findsOneWidget);
 
       when(() => watchSlots('p1')).thenAnswer(
@@ -843,16 +828,13 @@ void main() {
       );
       await tester.pumpWidget(wrap(const RotationSetupPage(placeId: 'p1')));
       await tester.pumpAndSettle();
-      expect(find.text('Sort by time'), findsOneWidget);
-      await tester.tap(find.text('Sort by time'));
-      await tester.pumpAndSettle();
-      verify(() => reorderSlots('p1', const ['sl_early', 'sl_late'])).called(1);
+      expect(find.text('Next: Day 1 guards'), findsOneWidget);
 
       await tester.pumpWidget(wrap(const ManagePlacePage(placeId: 'p1')));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(PopupMenuButton<String>));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Rename'));
+      await tester.tap(find.text('Rename place'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Central');
       await tester.tap(find.text('Save'));

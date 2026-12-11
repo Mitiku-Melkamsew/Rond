@@ -11,10 +11,12 @@ import '../../features/members/domain/usecases/move_member.dart';
 import '../../features/members/domain/usecases/remove_member.dart';
 import '../../features/members/domain/usecases/reset_password.dart';
 import '../../features/members/domain/usecases/set_user_active.dart';
+import '../../features/members/domain/usecases/set_user_availability.dart';
 import '../../features/members/domain/usecases/update_membership.dart';
 import '../../features/members/domain/usecases/update_user.dart';
 import '../../features/members/domain/usecases/watch_addable_users.dart';
 import '../../features/members/domain/usecases/watch_members.dart';
+import '../../features/members/domain/usecases/watch_placed_user_ids.dart';
 import '../../features/members/domain/usecases/watch_user_admin_items.dart';
 import '../../features/members/presentation/blocs/add_member_bloc.dart';
 import '../../features/members/presentation/blocs/admin_users_bloc.dart';
@@ -34,6 +36,7 @@ void registerMembersDependencies(GetIt sl) {
     )
     ..registerLazySingleton<WatchMembers>(() => WatchMembers(sl(), sl()))
     ..registerLazySingleton<WatchAddableUsers>(() => WatchAddableUsers(sl()))
+    ..registerLazySingleton<WatchPlacedUserIds>(() => WatchPlacedUserIds(sl()))
     ..registerLazySingleton<AddMembers>(() => AddMembers(sl(), sl()))
     ..registerLazySingleton<UpdateMembership>(
       () => UpdateMembership(sl(), sl()),
@@ -44,16 +47,28 @@ void registerMembersDependencies(GetIt sl) {
       () => CountUpcomingShifts(sl(), sl()),
     )
     ..registerLazySingleton<WatchUserAdminItems>(
-      () => WatchUserAdminItems(sl(), sl(), sl()),
+      () => WatchUserAdminItems(sl(), sl(), sl(), sl()),
     )
     ..registerLazySingleton<CreateUser>(() => CreateUser(sl(), sl()))
     ..registerLazySingleton<UpdateUser>(() => UpdateUser(sl(), sl()))
     ..registerLazySingleton<ResetPassword>(() => ResetPassword(sl()))
     ..registerLazySingleton<SetUserActive>(() => SetUserActive(sl(), sl()))
-    ..registerFactory<MembersBloc>(
-      () => MembersBloc(sl(), sl(), sl(), sl(), sl()),
+    ..registerLazySingleton<SetUserAvailability>(
+      () => SetUserAvailability(sl(), sl()),
     )
-    ..registerFactory<AddMemberBloc>(() => AddMemberBloc(sl(), sl()))
+    ..registerFactory<MembersBloc>(
+      () => MembersBloc(
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        sl(),
+        setUserAvailability: sl(),
+      ),
+    )
+    ..registerFactory<AddMemberBloc>(
+      () => AddMemberBloc(sl(), sl(), sl<WatchPlacedUserIds>()),
+    )
     ..registerFactory<AdminUsersBloc>(() => AdminUsersBloc(sl(), sl(), sl()))
     ..registerFactory<UserFormBloc>(() => UserFormBloc(sl(), sl()));
 }

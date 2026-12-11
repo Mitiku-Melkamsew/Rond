@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/guard_avatar.dart';
 import '../../../../core/widgets/prompt_dialog.dart';
+import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/skeleton_card.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
@@ -60,7 +61,6 @@ class _AdminUsersView extends StatelessWidget {
       if (s.loading) {
         return const AppPage(title: 'Users', children: [SkeletonList()]);
       }
-      final filtered = s.filteredItems;
       return AppPage(
         title: 'Users',
         bottom: FilledButton.icon(
@@ -107,93 +107,83 @@ class _AdminUsersView extends StatelessWidget {
               ),
             ],
           ),
-          for (final i in filtered)
-            AppCard(
-              onTap: () => _editUser(context, i.user),
-              child: Row(
-                children: [
-                  GuardAvatar(name: i.user.displayName),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          i.user.displayName,
-                          style: context.text.titleMedium?.copyWith(
-                            color: i.user.isActive
-                                ? null
-                                : context.colors.muted,
-                            decoration: i.user.isActive
-                                ? null
-                                : TextDecoration.lineThrough,
-                          ),
-                        ),
-                        Text(
-                          i.upcomingShifts > 0
-                              ? '${i.user.phone} · ${i.upcomingShifts} upcoming'
-                              : i.user.phone,
-                          style: context.text.bodyMedium?.copyWith(
-                            color: context.colors.muted,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: [
-                            StatusChip(
-                              i.user.hasSmartphone
-                                  ? 'Smartphone'
-                                  : 'Basic phone',
-                              tone: i.user.hasSmartphone
-                                  ? Tone.success
-                                  : Tone.neutral,
-                            ),
-                            if (i.user.isGeneralAdmin)
-                              const StatusChip('Admin', tone: Tone.primary),
-                            if (!i.user.isActive)
-                              const StatusChip(
-                                'Unavailable',
-                                tone: Tone.neutral,
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  Switch(
-                    value: i.user.isActive,
-                    onChanged: (_) => _toggleActive(context, i),
-                  ),
-                  PopupMenuButton<String>(
-                    onSelected: (v) => _act(context, v, i),
-                    itemBuilder: (_) => [
-                      const PopupMenuItem(
-                        value: 'edit',
-                        child: Text('Edit details'),
-                      ),
-                      if (i.user.hasSmartphone)
-                        const PopupMenuItem(
-                          value: 'reset',
-                          child: Text('Reset password'),
-                        ),
-                      PopupMenuItem(
-                        value: 'active',
-                        child: Text(
-                          i.user.isActive
-                              ? 'Mark unavailable'
-                              : 'Mark available',
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+          for (final g in s.groups) ...[
+            SectionLabel('${g.title} (${g.items.length})'),
+            for (final i in g.items) _userCard(context, i),
+          ],
         ],
       );
     },
+  );
+
+  Widget _userCard(BuildContext context, UserAdminItem i) => AppCard(
+    onTap: () => _editUser(context, i.user),
+    child: Row(
+      children: [
+        GuardAvatar(name: i.user.displayName),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                i.user.displayName,
+                style: context.text.titleMedium?.copyWith(
+                  color: i.user.isActive ? null : context.colors.muted,
+                  decoration: i.user.isActive
+                      ? null
+                      : TextDecoration.lineThrough,
+                ),
+              ),
+              Text(
+                i.upcomingShifts > 0
+                    ? '${i.user.phone} · ${i.upcomingShifts} upcoming'
+                    : i.user.phone,
+                style: context.text.bodyMedium?.copyWith(
+                  color: context.colors.muted,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  StatusChip(
+                    i.user.hasSmartphone ? 'Smartphone' : 'Basic phone',
+                    tone: i.user.hasSmartphone ? Tone.success : Tone.neutral,
+                  ),
+                  if (i.user.isGeneralAdmin)
+                    const StatusChip('Admin', tone: Tone.primary),
+                  if (!i.user.isActive)
+                    const StatusChip('Unavailable', tone: Tone.neutral),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Switch(
+          value: i.user.isActive,
+          onChanged: (_) => _toggleActive(context, i),
+        ),
+        PopupMenuButton<String>(
+          onSelected: (v) => _act(context, v, i),
+          itemBuilder: (_) => [
+            const PopupMenuItem(value: 'edit', child: Text('Edit details')),
+            if (i.user.hasSmartphone)
+              const PopupMenuItem(
+                value: 'reset',
+                child: Text('Reset password'),
+              ),
+            PopupMenuItem(
+              value: 'active',
+              child: Text(
+                i.user.isActive ? 'Mark unavailable' : 'Mark available',
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
   );
 
   Future<void> _act(

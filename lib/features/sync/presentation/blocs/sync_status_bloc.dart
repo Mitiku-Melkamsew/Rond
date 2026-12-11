@@ -78,10 +78,7 @@ class SyncStatusBloc extends Bloc<SyncStatusEvent, SyncStatus> {
     final regained = event.isOnline && !state.isOnline;
     if (!event.isOnline) _cancelRetry();
     emit(
-      state.copyWith(
-        isOnline: event.isOnline,
-        clearNextRetry: !event.isOnline,
-      ),
+      state.copyWith(isOnline: event.isOnline, clearNextRetry: !event.isOnline),
     );
     if (regained) add(const SyncRefreshRequested());
   }
@@ -94,22 +91,12 @@ class SyncStatusBloc extends Bloc<SyncStatusEvent, SyncStatus> {
     if (!await _connectivity.isOnline) {
       _cancelRetry();
       emit(
-        state.copyWith(
-          isOnline: false,
-          isSyncing: false,
-          clearNextRetry: true,
-        ),
+        state.copyWith(isOnline: false, isSyncing: false, clearNextRetry: true),
       );
       return;
     }
     _cancelRetry();
-    emit(
-      state.copyWith(
-        isOnline: true,
-        isSyncing: true,
-        clearNextRetry: true,
-      ),
-    );
+    emit(state.copyWith(isOnline: true, isSyncing: true, clearNextRetry: true));
     final result = await _sync();
     if (result is Err<DateTime>) {
       final retryAt = _clock.now().add(_retryDelay);

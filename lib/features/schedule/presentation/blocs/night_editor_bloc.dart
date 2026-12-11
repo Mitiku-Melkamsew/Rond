@@ -22,11 +22,10 @@ class NightEditorBloc extends Bloc<NightEditorEvent, NightEditorState> {
     required DateTime night,
   }) : super(NightEditorState(placeId: placeId, night: night)) {
     on<NightEditorStarted>(_onStarted);
-    on<NightEditorSplitEquallyRequested>(_onSplit);
-    on<NightEditorShiftStartPicked>(_onStartPicked);
-    on<NightEditorShiftEndPicked>(_onEndPicked);
+    on<NightEditorBoundaryDragged>(_onBoundaryDragged);
+    on<NightEditorBoundaryPicked>(_onBoundaryPicked);
+    on<NightEditorResetRequested>(_onReset);
     on<NightEditorGuardToggled>(_onGuardToggled);
-    on<NightEditorShiftMoved>(_onMoved);
     on<NightEditorShiftAdded>(_onAdded);
     on<NightEditorShiftRemoved>(_onRemoved);
     on<NightEditorSaved>(_onSaved);
@@ -61,6 +60,7 @@ class NightEditorBloc extends Bloc<NightEditorEvent, NightEditorState> {
           initialized: true,
           data: d,
           drafts: drafts,
+          initialDrafts: List<NightShiftDraft>.of(drafts),
           conflictWarnings: _conflicts(d, drafts),
           clearError: true,
         );
@@ -113,46 +113,62 @@ class NightEditorBloc extends Bloc<NightEditorEvent, NightEditorState> {
     );
   }
 
-  void _onSplit(
-    NightEditorSplitEquallyRequested event,
+  int _boundaryMinutes(int boundary) {
+    final drafts = state.drafts;
+    if (boundary >= drafts.length) {
+      final last = drafts.last;
+      return last.startDayOffset * 1440 +
+          last.startTime.inMinutes +
+          last.durationMinutes;
+    }
+    final d = drafts[boundary];
+    return d.startDayOffset * 1440 + d.startTime.inMinutes;
+  }
+
+  void _moveBoundary(
     Emitter<NightEditorState> emit,
+    int boundary,
+    int minutes,
   ) {
     _emitDrafts(
       emit,
-      _planner.splitEqually(current: state.drafts, count: event.count),
+      _planner.moveBoundary(
+        current: state.drafts,
+        boundary: boundary,
+        newMinutes: minutes,
+      ),
     );
   }
 
-  void _onStartPicked(
-    NightEditorShiftStartPicked event,
+  void _onBoundaryDragged(
+    NightEditorBoundaryDragged event,
     Emitter<NightEditorState> emit,
   ) {
-    final list = [...state.drafts];
-    final cur = list[event.index];
+    if (state.drafts.isEmpty || event.deltaMinutes == 0) return;
+    _moveBoundary(
+      emit,
+      event.boundary,
+      _boundaryMinutes(event.boundary) + event.deltaMinutes,
+    );
+  }
+
+  void _onBoundaryPicked(
+    NightEditorBoundaryPicked event,
+    Emitter<NightEditorState> emit,
+  ) {
+    if (state.drafts.isEmpty) return;
     final t = event.time;
-    list[event.index] = cur.copyWith(
-      slotId: () => null,
-      startTime: Duration(hours: t.hour, minutes: t.minute),
-      startDayOffset: t.hour < 12 ? 1 : 0,
-    );
-    _emitDrafts(emit, list);
+    final minutes = t.hour * 60 + t.minute;
+    // Times before noon belong to the next morning.
+    _moveBoundary(emit, event.boundary, t.hour < 12 ? minutes + 1440 : minutes);
   }
 
-  void _onEndPicked(
-    NightEditorShiftEndPicked event,
+  void _onReset(
+    NightEditorResetRequested event,
     Emitter<NightEditorState> emit,
   ) {
-    final list = [...state.drafts];
-    final cur = list[event.index];
-    final startMin = cur.startTime.inMinutes;
-    final endMin = event.time.hour * 60 + event.time.minute;
-    var diff = endMin - startMin;
-    if (diff <= 0) diff += 1440;
-    list[event.index] = cur.copyWith(
-      slotId: () => null,
-      durationMinutes: diff.clamp(1, 1440),
-    );
-    _emitDrafts(emit, list);
+    if (state.initialDrafts.isEmpty) return;
+    _emitDrafts(emit, List<NightShiftDraft>.of(state.initialDrafts));
   }
 
   void _onGuardToggled(
@@ -165,42 +181,22 @@ class NightEditorBloc extends Bloc<NightEditorEvent, NightEditorState> {
     if (ids.contains(event.guardId)) {
       ids.remove(event.guardId);
     } else {
+      if (ids.length >= 3) return;
       ids.add(event.guardId);
     }
     list[event.index] = cur.copyWith(guardIds: ids);
     _emitDrafts(emit, list);
   }
 
-  void _onMoved(NightEditorShiftMoved event, Emitter<NightEditorState> emit) {
-    final list = [...state.drafts];
-    if (event.newIndex < 0 || event.newIndex >= list.length) return;
-    final a = list[event.oldIndex];
-    final b = list[event.newIndex];
-    // Swap guard assignments so rotation order & groupings adjust cleanly.
-    list[event.oldIndex] = a.copyWith(guardIds: b.guardIds);
-    list[event.newIndex] = b.copyWith(guardIds: a.guardIds);
-    _emitDrafts(emit, list);
-  }
-
   void _onAdded(NightEditorShiftAdded event, Emitter<NightEditorState> emit) {
-    final list = [...state.drafts];
-    final last = list.lastOrNull;
-    final startMin = last == null
-        ? 18 * 60
-        : (last.startDayOffset * 1440 +
-              last.startTime.inMinutes +
-              last.durationMinutes);
-    final mod = startMin % 1440;
-    list.add(
-      NightShiftDraft(
-        slotId: null,
-        startTime: Duration(hours: mod ~/ 60, minutes: mod % 60),
-        startDayOffset: mod < 720 ? 1 : 0,
-        durationMinutes: last?.durationMinutes ?? 120,
-        guardIds: const [],
+    if (state.drafts.isEmpty) return;
+    _emitDrafts(
+      emit,
+      _planner.splitEqually(
+        current: state.drafts,
+        count: state.drafts.length + 1,
       ),
     );
-    _emitDrafts(emit, list);
   }
 
   void _onRemoved(
@@ -208,8 +204,13 @@ class NightEditorBloc extends Bloc<NightEditorEvent, NightEditorState> {
     Emitter<NightEditorState> emit,
   ) {
     if (state.drafts.length <= 1) return;
+    final start = _boundaryMinutes(0);
+    final end = _boundaryMinutes(state.drafts.length);
     final list = [...state.drafts]..removeAt(event.index);
-    _emitDrafts(emit, list);
+    _emitDrafts(
+      emit,
+      _planner.fitToWindow(current: list, startMinutes: start, endMinutes: end),
+    );
   }
 
   Future<void> _onSaved(

@@ -59,7 +59,18 @@ void main() {
         otherPlacesSameShiftToday: [],
         upcomingShifts: [],
       ).props,
-      [null, const [], const [], const [], true, null, null, const [], true, false],
+      [
+        null,
+        const [],
+        const [],
+        const [],
+        true,
+        null,
+        null,
+        const [],
+        true,
+        false,
+      ],
     );
     expect(const PlacesStarted().props, isEmpty);
     expect(const ManagePlaceStarted('p1').props, ['p1']);

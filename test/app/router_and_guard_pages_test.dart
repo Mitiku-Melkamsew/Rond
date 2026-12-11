@@ -363,7 +363,10 @@ void main() {
       final shiftSyncRect = tester.getRect(find.byType(SyncPill));
       final shiftListRect = tester.getRect(find.byType(ListView).first);
       expect(shiftHeaderAccount.right, closeTo(shiftListRect.right - 20, 0.01));
-      expect(shiftSyncRect.left, greaterThan(tester.getRect(find.text('My shifts')).right));
+      expect(
+        shiftSyncRect.left,
+        greaterThan(tester.getRect(find.text('My shifts')).right),
+      );
       await tester.tap(find.text('Market · With Mulugeta'));
       await tester.pumpAndSettle();
       expect(find.text('Mulugeta Abebe'), findsOneWidget);
@@ -374,7 +377,7 @@ void main() {
       await tester.pumpWidget(wrap(const NewsPage()));
       await tester.pumpAndSettle();
       expect(find.text('Torch'), findsOneWidget);
-      expect(find.text('All places'), findsOneWidget);
+      expect(find.text('All places'), findsNWidgets(2));
       expect(find.byTooltip('Account'), findsOneWidget);
 
       await tester.pumpWidget(wrap(const AccountPage()));

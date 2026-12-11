@@ -13,6 +13,7 @@ import '../../../places/domain/usecases/reorder_slots.dart';
 import '../../../places/domain/usecases/save_slot.dart';
 import '../../../places/domain/usecases/watch_place.dart';
 import '../../../places/domain/usecases/watch_place_slots.dart';
+import '../../domain/entities/night_rotation_planner.dart';
 import '../../domain/entities/night_view.dart';
 import '../../domain/entities/rotation_lineup_planner.dart';
 import '../../domain/entities/schedule_data.dart';
@@ -43,6 +44,7 @@ class RotationSetupBloc extends Bloc<RotationSetupEvent, RotationSetupState> {
     on<RotationSetupGuardUnassigned>(_onGuardUnassigned);
     on<RotationSetupGenerateRequested>(_onGenerateRequested);
     on<RotationSetupNavigationCleared>(_onNavigationCleared);
+    on<RotationSetupSlotsApplied>(_onSlotsApplied);
   }
 
   final WatchPlace _watchPlace;
@@ -210,5 +212,61 @@ class RotationSetupBloc extends Bloc<RotationSetupEvent, RotationSetupState> {
   void _onNavigationCleared(
     RotationSetupNavigationCleared event,
     Emitter<RotationSetupState> emit,
-  ) => emit(state.copyWith(clearError: true, clearPreviewLineup: true));
+  ) => emit(
+    state.copyWith(
+      clearError: true,
+      clearPreviewLineup: true,
+      slotsApplied: false,
+    ),
+  );
+
+  Future<void> _onSlotsApplied(
+    RotationSetupSlotsApplied event,
+    Emitter<RotationSetupState> emit,
+  ) async {
+    if (state.saving) return;
+    final drafts = event.drafts;
+    final existing = state.slots;
+    if (_matchesExisting(existing, drafts)) {
+      emit(state.copyWith(slotsApplied: true));
+      return;
+    }
+    emit(state.copyWith(saving: true, clearError: true));
+    // Delete all old slots first when count or boundaries changed to avoid
+    // transient overlap validation errors during resize, then create the new ones.
+    for (final s in existing) {
+      final res = await _deleteSlot(s.id);
+      if (res is Err<void>) {
+        emit(state.copyWith(saving: false, error: failureText(res.failure)));
+        return;
+      }
+    }
+    for (final d in drafts) {
+      final res = await _saveSlot(
+        placeId: state.placeId,
+        startTime: d.startTime,
+        startDayOffset: d.startDayOffset,
+        durationMinutes: d.durationMinutes,
+      );
+      if (res is Err<void>) {
+        emit(state.copyWith(saving: false, error: failureText(res.failure)));
+        return;
+      }
+    }
+    emit(state.copyWith(saving: false, slotsApplied: true));
+  }
+
+  bool _matchesExisting(List<Slot> slots, List<NightShiftDraft> drafts) {
+    if (slots.length != drafts.length) return false;
+    for (var i = 0; i < slots.length; i++) {
+      final s = slots[i];
+      final d = drafts[i];
+      if (s.startTime != d.startTime ||
+          s.startDayOffset != d.startDayOffset ||
+          s.durationMinutes != d.durationMinutes) {
+        return false;
+      }
+    }
+    return true;
+  }
 }

@@ -136,4 +136,17 @@ class MembersRepositoryImpl implements MembersRepository {
     () => _remote.setUserActive(userId: userId, active: active),
     expectRows: true,
   );
+
+  @override
+  Future<Result<void>> setUserAvailability({
+    required String userId,
+    DateTime? until,
+    String? reason,
+  }) => guardedWrite(
+    () => _remote.setUserAvailability(
+      userId: userId,
+      until: until,
+      reason: reason,
+    ),
+  );
 }

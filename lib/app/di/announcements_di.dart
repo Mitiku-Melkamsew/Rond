@@ -26,7 +26,7 @@ void registerAnnouncementsDependencies(GetIt sl) {
     )
     ..registerLazySingleton<WatchAnnouncements>(() => WatchAnnouncements(sl()))
     ..registerLazySingleton<WatchAnnouncementFeed>(
-      () => WatchAnnouncementFeed(sl(), sl(), sl(), sl()),
+      () => WatchAnnouncementFeed(sl(), sl(), sl(), sl(), sl()),
     )
     ..registerLazySingleton<WatchPostablePlaces>(
       () => WatchPostablePlaces(sl(), sl(), sl()),

@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
 import '../../../../app/router.dart';
+import '../../../../core/clock/clock.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/time/community_time.dart';
+import '../../../../core/time/time_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_tile.dart';
@@ -16,6 +19,8 @@ import '../../../../core/widgets/status_chip.dart';
 import '../../../auth/domain/entities/permissions.dart';
 import '../../../auth/presentation/blocs/auth_bloc.dart';
 import '../../../auth/presentation/blocs/auth_state.dart';
+import '../../../sync/domain/entities/shift_change.dart';
+import '../../../sync/domain/repositories/sync_repository.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
 import '../blocs/manage_place_bloc.dart';
 import '../blocs/manage_place_event.dart';
@@ -81,12 +86,27 @@ class _ManagePlaceView extends StatelessWidget {
         final guardCount = summary.guardCount;
         final coordinators = summary.coordinators;
 
+        final now = sl.isRegistered<Clock>()
+            ? sl<Clock>().now()
+            : DateTime.now().toUtc();
+        final time = context.read<CommunityTime?>();
+        final todayLocal = time != null
+            ? time.toLocal(now.subtract(const Duration(hours: 12)))
+            : now.toLocal().subtract(const Duration(hours: 12));
+        final todayNight = DateTime.utc(
+          todayLocal.year,
+          todayLocal.month,
+          todayLocal.day,
+        );
+
         return AppPage(
           title: place.displayName,
+          headingSubtitle: TimeFormatter.day(todayNight),
           actions: [
             if (canManagePlaceMeta)
               PlaceActionsMenu(
                 place: place,
+                memberCount: guardCount,
                 onRename: (name) => context.read<ManagePlaceBloc>().add(
                   ManagePlaceRenamed(placeId: place.id, name: name),
                 ),
@@ -138,6 +158,8 @@ class _ManagePlaceView extends StatelessWidget {
                 ],
               ),
             ),
+            if (canManageThisPlace)
+              _PlaceUpdatesCard(placeId: placeId, placeName: place.displayName),
             if (!canManageThisPlace)
               const InfoBanner(
                 'You do not have management access for this place.',
@@ -159,17 +181,24 @@ class _ManagePlaceView extends StatelessWidget {
                 children: [
                   AppTile(
                     title: 'Schedule',
-                    subtitle: 'Nights, rotation, gaps, and shifts',
+                    subtitle: summary.uncoveredCount > 0
+                        ? '${summary.uncoveredCount} ${summary.uncoveredCount == 1 ? 'gap' : 'gaps'} · Tonight and the next nights'
+                        : 'Tonight and the next nights',
                     showChevron: true,
                     onTap: () =>
                         context.push('/manage/place/$placeId/schedule'),
                   ),
                   AppTile(
-                    title: 'Members & guards',
+                    title: 'Members',
                     subtitle:
-                        '$guardCount guards · order, fixed shifts, coordinators',
+                        '$guardCount ${guardCount == 1 ? 'guard' : 'guards'} · order, fixed shifts, coordinators',
                     showChevron: true,
                     onTap: () => context.push('/manage/place/$placeId/members'),
+                  ),
+                  AppTile(
+                    title: 'Announcements',
+                    showChevron: true,
+                    onTap: () => context.push('/news'),
                   ),
                 ],
               ),
@@ -187,6 +216,64 @@ class _ManagePlaceView extends StatelessWidget {
               ),
             ],
           ],
+        );
+      },
+    );
+  }
+}
+
+/// Unseen schedule changes made by other people, for coordinators and GAs.
+class _PlaceUpdatesCard extends StatelessWidget {
+  const _PlaceUpdatesCard({required this.placeId, required this.placeName});
+
+  final String placeId;
+  final String placeName;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!sl.isRegistered<SyncRepository>()) return const SizedBox.shrink();
+    return StreamBuilder<List<ShiftChange>>(
+      stream: sl<SyncRepository>().watchShiftChanges(),
+      builder: (context, snap) {
+        final unseen = [
+          for (final c in snap.data ?? const <ShiftChange>[])
+            if (c.placeId == placeId && !c.forMe && !c.seen) c,
+        ];
+        if (unseen.isEmpty) return const SizedBox.shrink();
+        final count = unseen.length;
+        return AppCard(
+          showBorder: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '$count new ${count == 1 ? 'update' : 'updates'}',
+                      style: context.text.titleMedium,
+                    ),
+                  ),
+                  const StatusChip('New', tone: Tone.primary),
+                ],
+              ),
+              Gap.xs,
+              Text(
+                'A shift changed in $placeName. Review it before tonight.',
+                style: context.text.bodyMedium?.copyWith(
+                  color: context.colors.muted,
+                ),
+              ),
+              Gap.sm,
+              FilledButton.tonal(
+                onPressed: () => context.push(
+                  '/manage/place/$placeId/updates',
+                  extra: placeName,
+                ),
+                child: const Text('See updates'),
+              ),
+            ],
+          ),
         );
       },
     );

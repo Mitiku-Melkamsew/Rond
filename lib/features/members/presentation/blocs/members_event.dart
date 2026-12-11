@@ -67,3 +67,18 @@ class MemberRemovalConfirmed extends MembersEvent {
 class MembersFeedbackCleared extends MembersEvent {
   const MembersFeedbackCleared();
 }
+
+class MemberAvailabilityChanged extends MembersEvent {
+  const MemberAvailabilityChanged({
+    required this.userId,
+    this.until,
+    this.reason,
+  });
+
+  final String userId;
+  final DateTime? until;
+  final String? reason;
+
+  @override
+  List<Object?> get props => [userId, until, reason];
+}

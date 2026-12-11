@@ -134,6 +134,82 @@ class NightRotationPlanner {
     return out;
   }
 
+  /// Re-divides [current] across the same night window after a shift is
+  /// removed, so the night does not suddenly end earlier.
+  List<NightShiftDraft> fitToWindow({
+    required List<NightShiftDraft> current,
+    required int startMinutes,
+    required int endMinutes,
+  }) {
+    if (current.isEmpty) return current;
+    final total = (endMinutes - startMinutes).clamp(current.length, 1440);
+    final base = total ~/ current.length;
+    final remainder = total % current.length;
+    var cursor = startMinutes;
+    return [
+      for (var i = 0; i < current.length; i++)
+        () {
+          final duration = base + (i == current.length - 1 ? remainder : 0);
+          final draft = current[i].copyWith(
+            slotId: () => null,
+            startTime: Duration(minutes: cursor % 1440),
+            startDayOffset: cursor >= 1440 ? 1 : 0,
+            durationMinutes: duration,
+          );
+          cursor += duration;
+          return draft;
+        }(),
+    ];
+  }
+
+  /// Moves one boundary of the night timeline, keeping every shift contiguous.
+  ///
+  /// [boundary] is 0 for the night start, `drafts.length` for the night end,
+  /// and the start of shift `boundary` in between. [newMinutes] is minutes
+  /// from the evening the night starts (720 = 12:00, 1080 = 18:00,
+  /// 1440 = after midnight). The result never has gaps or overlaps and keeps
+  /// every shift at least 30 minutes long.
+  List<NightShiftDraft> moveBoundary({
+    required List<NightShiftDraft> current,
+    required int boundary,
+    required int newMinutes,
+  }) {
+    if (current.isEmpty || boundary < 0 || boundary > current.length) {
+      return current;
+    }
+    final bounds = <int>[
+      for (final d in current) d.startDayOffset * 1440 + d.startTime.inMinutes,
+    ];
+    final last = current.last;
+    bounds.add(
+      last.startDayOffset * 1440 +
+          last.startTime.inMinutes +
+          last.durationMinutes,
+    );
+
+    final lower = boundary == 0 ? 720 : bounds[boundary - 1] + 30;
+    final upper = boundary == current.length ? 2160 : bounds[boundary + 1] - 30;
+    if (lower > upper) return current;
+    final snapped = (newMinutes / 5).round() * 5;
+    final value = snapped.clamp(lower, upper);
+    if (value == bounds[boundary]) return current;
+
+    final next = [...bounds];
+    next[boundary] = value;
+    return [
+      for (var i = 0; i < current.length; i++)
+        () {
+          final start = next[i];
+          return current[i].copyWith(
+            slotId: () => null,
+            startTime: Duration(minutes: start % 1440),
+            startDayOffset: start >= 1440 ? 1 : 0,
+            durationMinutes: next[i + 1] - start,
+          );
+        }(),
+    ];
+  }
+
   /// Builds concrete UTC shifts for [night] only (marked manual) or rotating forward [nights] days.
   List<GeneratedShift> build({
     required DateTime fromNight,

@@ -158,7 +158,10 @@ void main() {
       expect(summary.generatedAny, isTrue);
       expect(summary.uncoveredCount, 1);
       expect(summary.firstGapNight, night);
-      expect(summary.firstGapRange, TimeRange(expectedGapStart, expectedGapEnd));
+      expect(
+        summary.firstGapRange,
+        TimeRange(expectedGapStart, expectedGapEnd),
+      );
       expect(summary.props, [
         place,
         summary.slots,

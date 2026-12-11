@@ -26,6 +26,7 @@ import '../features/members/presentation/pages/admin_users_page.dart';
 import '../features/members/presentation/pages/members_page.dart';
 import '../features/places/presentation/pages/add_place_page.dart';
 import '../features/places/presentation/pages/manage_place_page.dart';
+import '../features/places/presentation/pages/place_updates_page.dart';
 import '../features/places/presentation/pages/places_page.dart';
 import '../features/schedule/domain/entities/affected_guard.dart';
 import '../features/schedule/presentation/pages/affected_guards_page.dart';
@@ -116,7 +117,10 @@ GoRouter buildRouter(
   },
   routes: [
     GoRoute(path: '/splash', builder: (_, _) => const SplashPage()),
-    GoRoute(path: '/session-ended', builder: (_, _) => const SessionEndedPage()),
+    GoRoute(
+      path: '/session-ended',
+      builder: (_, _) => const SessionEndedPage(),
+    ),
     GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
 
     // ---- tabs
@@ -125,10 +129,7 @@ GoRouter buildRouter(
       branches: [
         StatefulShellBranch(
           routes: [
-            GoRoute(
-              path: '/places',
-              builder: (_, _) => const PlacesPage(),
-            ),
+            GoRoute(path: '/places', builder: (_, _) => const PlacesPage()),
           ],
         ),
         StatefulShellBranch(
@@ -164,10 +165,7 @@ GoRouter buildRouter(
       builder: (_, _) => const RingtonePage(),
     ),
     GoRoute(path: '/alarm-guide', builder: (_, _) => const AlarmGuidePage()),
-    GoRoute(
-      path: '/availability',
-      builder: (_, _) => const AvailabilityPage(),
-    ),
+    GoRoute(path: '/availability', builder: (_, _) => const AvailabilityPage()),
     GoRoute(
       path: '/availability/pick-date',
       builder: (_, s) =>
@@ -203,6 +201,13 @@ GoRouter buildRouter(
       builder: (_, s) => SchedulePage(
         placeId: s.pathParameters['placeId']!,
         initialNight: tryParseNightRouteDate(s.uri.queryParameters['date']),
+      ),
+    ),
+    GoRoute(
+      path: '/manage/place/:placeId/updates',
+      builder: (_, s) => PlaceUpdatesPage(
+        placeId: s.pathParameters['placeId']!,
+        placeName: s.extra as String?,
       ),
     ),
     GoRoute(

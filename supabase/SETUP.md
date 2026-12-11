@@ -32,6 +32,7 @@ supabase link --project-ref <your-project-ref>
 supabase db push                        # applies the migrations
 supabase functions deploy create-user
 supabase functions deploy reset-password
+supabase functions deploy update-user
 ```
 
 ## 5. Create the first general admin

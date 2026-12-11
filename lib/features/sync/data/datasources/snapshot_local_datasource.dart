@@ -9,7 +9,7 @@ abstract interface class SnapshotLocalDataSource {
   Future<DateTime> replaceFromJson(Map<String, dynamic> j);
   Stream<DateTime?> watchLastSynced();
   Stream<List<ShiftChange>> watchShiftChanges() => Stream.value(const []);
-  Future<void> markShiftChangesSeen() async {}
+  Future<void> markShiftChangesSeen({String? placeId, bool? forMe}) async {}
 }
 
 /// Replaces the whole local copy from a get_snapshot() document in ONE transaction (SYN-1).
@@ -52,30 +52,49 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
             p.id.value: NameCasing.titleCase(p.name.value),
         };
 
-        final myGuardRows = await (_db.select(
-          _db.shiftGuards,
-        )..where((g) => g.userId.equals(me))).get();
-        final myOldShiftIds = {for (final g in myGuardRows) g.shiftId};
-        final oldShifts = myOldShiftIds.isEmpty
-            ? const <ShiftRow>[]
-            : await (_db.select(
-                _db.shifts,
-              )..where((s) => s.id.isIn(myOldShiftIds))).get();
-
-        final myNewShiftIds = {
-          for (final g in payload.shiftGuards)
-            if (g.userId.value == me) g.shiftId.value,
+        final meUser = payload.users.where((u) => u.id.value == me).firstOrNull;
+        final isGa = meUser?.isGeneralAdmin.value ?? false;
+        final managedPlaceIds = {
+          for (final m in payload.memberships)
+            if (m.userId.value == me && (isGa || m.isCoordinator.value))
+              m.placeId.value,
         };
+        final manager = isGa || managedPlaceIds.isNotEmpty;
+
+        final oldGuardRows = await _db.select(_db.shiftGuards).get();
+        final oldGuardsByShift = <String, Set<String>>{};
+        for (final g in oldGuardRows) {
+          (oldGuardsByShift[g.shiftId] ??= <String>{}).add(g.userId);
+        }
+        final newGuardsByShift = <String, Set<String>>{};
+        for (final g in payload.shiftGuards) {
+          (newGuardsByShift[g.shiftId.value] ??= <String>{}).add(
+            g.userId.value,
+          );
+        }
+
+        bool inScope(String placeId, String shiftId, bool old) => manager
+            ? (isGa || managedPlaceIds.contains(placeId))
+            : ((old ? oldGuardsByShift : newGuardsByShift)[shiftId] ??
+                      const <String>{})
+                  .contains(me);
+
+        final allOldShifts = await _db.select(_db.shifts).get();
+        final oldShiftIds = {for (final s in allOldShifts) s.id};
+        final oldShifts = [
+          for (final s in allOldShifts)
+            if (s.endAt.toUtc().isAfter(now) && inScope(s.placeId, s.id, true))
+              s,
+        ];
         final newShifts = [
           for (final s in payload.shifts)
-            if (myNewShiftIds.contains(s.id.value) &&
-                s.endAt.value.toUtc().isAfter(now))
+            if (s.endAt.value.toUtc().isAfter(now) &&
+                inScope(s.placeId.value, s.id.value, false))
               s,
         ];
 
         final matchedNewIds = <String>{};
         for (final oldS in oldShifts) {
-          if (!oldS.endAt.toUtc().isAfter(now)) continue;
           ShiftsCompanion? match;
           for (final n in newShifts) {
             if (n.id.value == oldS.id) {
@@ -100,8 +119,9 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
           }
           if (match != null) {
             matchedNewIds.add(match.id.value);
-            clearChangeIds.add('rem_${oldS.id}');
-            clearChangeIds.add('rem_${match.id.value}');
+            for (final id in [oldS.id, match.id.value]) {
+              clearChangeIds.addAll(['chg_$id', 'rem_$id', 'add_$id']);
+            }
             final oldStart = oldS.startAt.toUtc();
             final oldEnd = oldS.endAt.toUtc();
             final newStart = match.startAt.value.toUtc();
@@ -123,10 +143,18 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
                   newEndAt: Value(newEnd),
                   detectedAt: now,
                   seen: const Value(false),
+                  forMe: Value(
+                    (oldGuardsByShift[oldS.id] ?? const <String>{}).contains(
+                          me,
+                        ) ||
+                        (newGuardsByShift[match.id.value] ?? const <String>{})
+                            .contains(me),
+                  ),
                 ),
               );
             }
           } else {
+            clearChangeIds.addAll(['chg_${oldS.id}', 'add_${oldS.id}']);
             diffRows.add(
               ShiftChangesCompanion.insert(
                 id: 'rem_${oldS.id}',
@@ -143,9 +171,36 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
                 newEndAt: const Value.absent(),
                 detectedAt: now,
                 seen: const Value(false),
+                forMe: Value(
+                  (oldGuardsByShift[oldS.id] ?? const <String>{}).contains(me),
+                ),
               ),
             );
           }
+        }
+
+        // Shifts that did not exist on the previous sync.
+        for (final n in newShifts) {
+          if (matchedNewIds.contains(n.id.value)) continue;
+          if (oldShiftIds.contains(n.id.value)) continue;
+          diffRows.add(
+            ShiftChangesCompanion.insert(
+              id: 'add_${n.id.value}',
+              shiftId: n.id.value,
+              placeId: n.placeId.value,
+              placeName: newPlaceNames[n.placeId.value] ?? '',
+              kind: 'added',
+              oldStartAt: const Value.absent(),
+              oldEndAt: const Value.absent(),
+              newStartAt: Value(n.startAt.value.toUtc()),
+              newEndAt: Value(n.endAt.value.toUtc()),
+              detectedAt: now,
+              seen: const Value(false),
+              forMe: Value(
+                (newGuardsByShift[n.id.value] ?? const <String>{}).contains(me),
+              ),
+            ),
+          );
         }
       }
 
@@ -170,6 +225,10 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
         }
       });
 
+      // A shift that still exists cleared its old notice above; do not delete
+      // the notice we just created for its latest change.
+      final keepIds = {for (final row in diffRows) row.id.value};
+      clearChangeIds.removeWhere(keepIds.contains);
       if (clearChangeIds.isNotEmpty) {
         await (_db.delete(
           _db.shiftChanges,
@@ -178,7 +237,8 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
       final cutoff = payload.syncedAt.subtract(const Duration(days: 1));
       await (_db.delete(_db.shiftChanges)..where(
             (t) =>
-                (t.newEndAt.isNotNull() & t.newEndAt.isSmallerThanValue(cutoff)) |
+                (t.newEndAt.isNotNull() &
+                    t.newEndAt.isSmallerThanValue(cutoff)) |
                 (t.newEndAt.isNull() & t.oldEndAt.isSmallerThanValue(cutoff)),
           ))
           .go();
@@ -213,32 +273,38 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
 
   @override
   Stream<List<ShiftChange>> watchShiftChanges() =>
-      (_db.select(_db.shiftChanges)
-            ..orderBy([(t) => OrderingTerm.desc(t.detectedAt)]))
-          .watch()
-          .map(
-            (rows) => [
-              for (final r in rows)
-                ShiftChange(
-                  id: r.id,
-                  shiftId: r.shiftId,
-                  placeId: r.placeId,
-                  placeName: r.placeName,
-                  kind: _parseKind(r.kind),
-                  oldStart: r.oldStartAt?.toUtc(),
-                  oldEnd: r.oldEndAt?.toUtc(),
-                  newStart: r.newStartAt?.toUtc(),
-                  newEnd: r.newEndAt?.toUtc(),
-                  detectedAt: r.detectedAt.toUtc(),
-                  seen: r.seen,
-                ),
-            ],
-          );
+      (_db.select(
+        _db.shiftChanges,
+      )..orderBy([(t) => OrderingTerm.desc(t.detectedAt)])).watch().map(
+        (rows) => [
+          for (final r in rows)
+            ShiftChange(
+              id: r.id,
+              shiftId: r.shiftId,
+              placeId: r.placeId,
+              placeName: r.placeName,
+              kind: _parseKind(r.kind),
+              oldStart: r.oldStartAt?.toUtc(),
+              oldEnd: r.oldEndAt?.toUtc(),
+              newStart: r.newStartAt?.toUtc(),
+              newEnd: r.newEndAt?.toUtc(),
+              detectedAt: r.detectedAt.toUtc(),
+              seen: r.seen,
+              forMe: r.forMe,
+            ),
+        ],
+      );
 
   @override
-  Future<void> markShiftChangesSeen() => (_db.update(
-    _db.shiftChanges,
-  )..where((t) => t.seen.equals(false))).write(
-    const ShiftChangesCompanion(seen: Value(true)),
-  );
+  Future<void> markShiftChangesSeen({String? placeId, bool? forMe}) {
+    final query = _db.update(_db.shiftChanges)
+      ..where((t) => t.seen.equals(false));
+    if (placeId != null) {
+      query.where((t) => t.placeId.equals(placeId));
+    }
+    if (forMe != null) {
+      query.where((t) => t.forMe.equals(forMe));
+    }
+    return query.write(const ShiftChangesCompanion(seen: Value(true)));
+  }
 }

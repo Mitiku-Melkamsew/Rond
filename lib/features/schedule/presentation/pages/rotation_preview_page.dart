@@ -76,31 +76,35 @@ class _View extends StatelessWidget {
           );
         }
         return AppPage(
-          title: 'Preview schedule',
-          bottom: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              OnlineBuilder(
-                builder: (_, online) => FilledButton(
-                  onPressed: s.applying || !online
-                      ? null
-                      : () => context.read<RotationPreviewBloc>().add(
-                          const RotationPreviewApplied(),
-                        ),
-                  child: s.applying
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Apply'),
+          title: 'Preview',
+          headingSubtitle: 'Next 30 nights · nothing saved yet',
+          bottom: OnlineBuilder(
+            builder: (_, online) => Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: s.applying ? null : () => context.pop(),
+                    child: const Text('Back'),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              TextButton(
-                onPressed: () => context.pop(),
-                child: const Text('Back'),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: s.applying || !online
+                        ? null
+                        : () => context.read<RotationPreviewBloc>().add(
+                            const RotationPreviewApplied(),
+                          ),
+                    child: s.applying
+                        ? const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Create 30 nights'),
+                  ),
+                ),
+              ],
+            ),
           ),
           children: [
             Text(

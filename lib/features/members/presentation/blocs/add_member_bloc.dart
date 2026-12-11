@@ -1,16 +1,21 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/result/result.dart';
+import '../../../../core/util/combine_latest.dart';
 import '../../../../core/util/run_action.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/usecases/add_members.dart';
 import '../../domain/usecases/watch_addable_users.dart';
+import '../../domain/usecases/watch_placed_user_ids.dart';
 import 'add_member_event.dart';
 import 'add_member_state.dart';
 
 class AddMemberBloc extends Bloc<AddMemberEvent, AddMemberState> {
-  AddMemberBloc(this._watchAddableUsers, this._addMembers)
+  AddMemberBloc(this._watchAddableUsers, this._addMembers, [this._watchPlaced])
     : super(const AddMemberState()) {
+    on<AddMemberFilterChanged>(
+      (e, emit) => emit(state.copyWith(filter: e.filter)),
+    );
     on<AddMemberStarted>(_onStarted);
     on<AddMemberSearchChanged>(_onSearchChanged);
     on<AddMemberUserToggled>(_onUserToggled);
@@ -21,15 +26,21 @@ class AddMemberBloc extends Bloc<AddMemberEvent, AddMemberState> {
 
   final WatchAddableUsers _watchAddableUsers;
   final AddMembers _addMembers;
+  final WatchPlacedUserIds? _watchPlaced;
 
   Future<void> _onStarted(
     AddMemberStarted event,
     Emitter<AddMemberState> emit,
   ) {
     emit(state.copyWith(placeId: event.placeId));
-    return emit.forEach<List<AppUser>>(
-      _watchAddableUsers(event.placeId),
-      onData: (users) => state.copyWith(loading: false, users: users),
+    final placed = _watchPlaced;
+    return emit.forEach<(List<AppUser>, Set<String>)>(
+      combineLatest<(List<AppUser>, Set<String>)>([
+        _watchAddableUsers(event.placeId),
+        placed == null ? Stream.value(const <String>{}) : placed(),
+      ], (v) => (v[0] as List<AppUser>, v[1] as Set<String>)),
+      onData: (d) =>
+          state.copyWith(loading: false, users: d.$1, placedUserIds: d.$2),
     );
   }
 

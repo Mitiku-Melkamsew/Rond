@@ -16,7 +16,6 @@ import '../../../../core/widgets/skeleton_card.dart';
 import '../../../auth/domain/entities/permissions.dart';
 import '../../../auth/presentation/blocs/auth_bloc.dart';
 import '../../../auth/presentation/blocs/auth_state.dart';
-import '../../../auth/presentation/widgets/role_gate.dart';
 import '../../../places/domain/entities/place_admin_item.dart';
 import '../../../sync/presentation/blocs/sync_status_bloc.dart';
 import '../../../sync/presentation/blocs/sync_status_event.dart';
@@ -71,6 +70,29 @@ class _ManagePageState extends State<ManagePage> {
             0,
             (sum, item) => sum + item.uncoveredCount,
           );
+          final adminTiles = <Widget>[
+            if (managed.isNotEmpty && perms.canManagePlaces(user))
+              AppTile(
+                title: "Tonight's timeline",
+                subtitle: 'Who is on duty in every place',
+                showChevron: true,
+                onTap: () => context.push('/manage/tonight'),
+              ),
+            if (perms.canManageUsers(user))
+              AppTile(
+                title: 'Users',
+                subtitle: 'Add guards & coordinators, reset passwords',
+                showChevron: true,
+                onTap: () => context.push('/manage/users'),
+              ),
+            if (perms.canEditTimeZone(user))
+              AppTile(
+                title: 'Community time zone',
+                subtitle: 'Set shared time zone for shifts & alarms',
+                showChevron: true,
+                onTap: () => context.push('/manage/time-zone'),
+              ),
+          ];
           return AppPage(
             heading: AppStrings.manage,
             headingMiddle: SyncPill(expanded: true, controller: _syncBanner),
@@ -88,16 +110,6 @@ class _ManagePageState extends State<ManagePage> {
                   style: context.text.bodyMedium?.copyWith(
                     color: context.colors.muted,
                   ),
-                ),
-                GroupedCard(
-                  children: [
-                    AppTile(
-                      title: "Tonight's timeline",
-                      subtitle: 'All shifts across places tonight',
-                      showChevron: true,
-                      onTap: () => context.push('/manage/tonight'),
-                    ),
-                  ],
                 ),
               ],
               if (attention.isNotEmpty) _NeedsAttentionCard(attention),
@@ -131,45 +143,10 @@ class _ManagePageState extends State<ManagePage> {
                 GroupedCard(
                   children: [for (final item in managed) _PlaceHealthRow(item)],
                 ),
-              RoleGate(
-                allowed: (p, u) => p.canManageUsers(u),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SectionLabel('People'),
-                    GroupedCard(
-                      children: [
-                        AppTile(
-                          title: 'Users',
-                          subtitle:
-                              'Add guards & coordinators, reset passwords',
-                          showChevron: true,
-                          onTap: () => context.push('/manage/users'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              RoleGate(
-                allowed: (p, u) => p.canEditTimeZone(u),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SectionLabel('Settings'),
-                    GroupedCard(
-                      children: [
-                        AppTile(
-                          title: 'Community time zone',
-                          subtitle: 'Set shared time zone for shifts & alarms',
-                          showChevron: true,
-                          onTap: () => context.push('/manage/time-zone'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+              if (adminTiles.isNotEmpty) ...[
+                const SectionLabel('Admin'),
+                GroupedCard(children: adminTiles),
+              ],
             ],
           );
         },

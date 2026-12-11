@@ -30,7 +30,8 @@ class TonightTimelinePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => sl<TonightTimelineBloc>()..add(const TonightTimelineStarted()),
+    create: (_) =>
+        sl<TonightTimelineBloc>()..add(const TonightTimelineStarted()),
     child: const _View(),
   );
 }
@@ -78,7 +79,8 @@ class _View extends StatelessWidget {
                 child: EmptyState(
                   icon: Icons.timeline_outlined,
                   title: 'No watches tonight',
-                  message: 'Create nights on a place schedule to see tonight here.',
+                  message:
+                      'Create nights on a place schedule to see tonight here.',
                 ),
               )
             else

@@ -67,7 +67,12 @@ class MyShiftsBloc extends Bloc<MyShiftsEvent, MyShiftsState> {
         if (_syncRepo != null)
           emit.forEach<List<ShiftChange>>(
             _syncRepo.watchShiftChanges(),
-            onData: (changes) => state.copyWith(shiftChanges: changes),
+            onData: (changes) => state.copyWith(
+              shiftChanges: [
+                for (final c in changes)
+                  if (c.forMe) c,
+              ],
+            ),
           ),
         if (_watchGuardHome != null)
           emit.forEach<GuardHomeData>(
@@ -109,6 +114,6 @@ class MyShiftsBloc extends Bloc<MyShiftsEvent, MyShiftsState> {
     MyShiftsChangesSeen event,
     Emitter<MyShiftsState> emit,
   ) async {
-    await _syncRepo?.markShiftChangesSeen();
+    await _syncRepo?.markShiftChangesSeen(forMe: true);
   }
 }

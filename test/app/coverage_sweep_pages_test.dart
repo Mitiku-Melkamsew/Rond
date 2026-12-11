@@ -356,9 +356,9 @@ void main() {
       // Tap PlaceActionsMenu Delete -> Confirm
       await tester.tap(find.byType(PopupMenuButton<String>));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Delete place'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete place').last);
       await tester.pumpAndSettle();
       verify(() => mpb.add(const ManagePlaceDeleted('p1'))).called(1);
 
@@ -471,6 +471,7 @@ void main() {
             ),
             'market',
             true,
+            isMine: true,
           ),
         ],
       );
@@ -697,7 +698,7 @@ void main() {
 
       // 1. ManagePlacePage: contextual gap CTA and both hub rows
       final r1 = await pushPage(tester, const ManagePlacePage(placeId: 'p1'));
-      for (final label in ['Schedule', 'Members & guards', 'Fix 1 gap']) {
+      for (final label in ['Schedule', 'Members', 'Fix 1 gap']) {
         await tester.ensureVisible(find.text(label));
         await tester.tap(find.text(label));
         await tester.pumpAndSettle();
@@ -708,9 +709,9 @@ void main() {
 
       // 2. SchedulePage: date picker, Add guard quick sheet -> Edit night, Edit upcoming, View upcoming offline
       final r2 = await pushPage(tester, const SchedulePage(placeId: 'p1'));
-      await tester.tap(find.byIcon(Icons.calendar_today_outlined));
+      await tester.tap(find.text('Edit night'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
+      r2.pop();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Add guard'));
       await tester.pumpAndSettle();
@@ -727,33 +728,24 @@ void main() {
       await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
       when(() => syncBloc.state).thenReturn(const SyncStatus(isOnline: true));
-      await tester.scrollUntilVisible(find.text('Edit night'), 200);
-      await tester.tap(find.text('Edit night'));
-      await tester.pumpAndSettle();
-      r2.pop();
-      await tester.pumpAndSettle();
       r2.dispose();
       await esCtrl.close();
 
-      // 3. RotationSetupPage: chip delete, delete shift confirm
+      // 3. RotationSetupPage: Step 1 -> Step 2
       final r4 = await pushPage(tester, const RotationSetupPage(placeId: 'p1'));
-      await tester.ensureVisible(find.byTooltip('Delete shift').first);
       await tester.tap(find.byTooltip('Delete shift').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete'));
+      expect(find.text('Times shared equally'), findsOneWidget);
+      ScaffoldMessenger.of(
+        tester.element(find.byType(RotationSetupPage)),
+      ).clearSnackBars();
       await tester.pumpAndSettle();
-      verify(() => rsb.add(const RotationSetupSlotDeleted('s0'))).called(1);
-      await tester.tap(find.text("2. Tonight's lineup"));
+      await tester.tap(find.text('Next: Day 1 guards'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byType(InputChip).first);
-      await tester.tap(
-        find.descendant(
-          of: find.byType(InputChip).first,
-          matching: find.byType(Icon),
-        ),
-      );
-      await tester.pumpAndSettle();
-      verify(() => rsb.add(const RotationSetupGuardUnassigned('u1'))).called(1);
+      registerFallbackValue(const RotationSetupSlotsApplied([]));
+      verify(
+        () => rsb.add(any(that: isA<RotationSetupSlotsApplied>())),
+      ).called(1);
       r4.dispose();
 
       // 5. AdminUsersPage: search, filter, Add user, Edit details, Mark available on inactive
@@ -779,6 +771,9 @@ void main() {
 
       // 6. TimeZonePage non-loading initial build covers _seeded lines
       final r6 = await pushPage(tester, const TimeZonePage());
+      expect(find.text('East Africa Time'), findsOneWidget);
+      await tester.tap(find.text('Other zone'));
+      await tester.pumpAndSettle();
       expect(find.byType(TextField), findsOneWidget);
       r6.dispose();
     },

@@ -45,14 +45,11 @@ class _PlaceDutyCardState extends State<PlaceDutyCard> {
     final c = context.colors;
     final time = context.read<CommunityTime>();
     final covered = duty.onDuty.isNotEmpty;
-    final dotColor = covered
-        ? c.success
-        : (duty.offDuty ? c.muted : c.danger);
+    final dotColor = covered ? c.success : (duty.offDuty ? c.muted : c.danger);
     final statusText = covered
         ? 'On duty · ${time.range(duty.onDuty.first.shift.start, duty.onDuty.first.shift.end, showPeriod: false)}'
         : (duty.offDuty ? 'Off duty' : 'Nobody on duty');
-    final hasNextShift =
-        duty.nextShift != null && duty.nextGuards.isNotEmpty;
+    final hasNextShift = duty.nextShift != null && duty.nextGuards.isNotEmpty;
     final canExpand =
         duty.coordinator != null || duty.onDuty.length > 2 || hasNextShift;
 
@@ -121,10 +118,7 @@ class _PlaceDutyCardState extends State<PlaceDutyCard> {
                 ),
             ],
           ),
-          if (covered) ...[
-            Gap.md,
-            _TwoColGuardGrid(guards: visibleGuards),
-          ],
+          if (covered) ...[Gap.md, _TwoColGuardGrid(guards: visibleGuards)],
           if (_expanded && hasNextShift) ...[
             Gap.md,
             Text(
@@ -169,7 +163,10 @@ class _TwoColGuardGrid extends StatelessWidget {
       );
       if (i + 2 < guards.length) rows.add(Gap.sm);
     }
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: rows,
+    );
   }
 }
 
@@ -247,12 +244,18 @@ class _CoordinatorStrip extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.person_outline_rounded, size: AppSizes.icon, color: c.muted),
+            Icon(
+              Icons.person_outline_rounded,
+              size: AppSizes.icon,
+              color: c.muted,
+            ),
             Gap.md,
             Expanded(
               child: Text(
                 'Call coordinator · ${coordinator.displayName.split(' ').first}',
-                style: context.text.titleMedium?.copyWith(fontSize: AppFont.body),
+                style: context.text.titleMedium?.copyWith(
+                  fontSize: AppFont.body,
+                ),
               ),
             ),
             Icon(Icons.phone_outlined, size: AppSizes.icon, color: c.primary),

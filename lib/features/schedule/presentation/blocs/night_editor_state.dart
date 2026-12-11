@@ -13,6 +13,7 @@ class NightEditorState extends Equatable {
     this.saved = false,
     this.data,
     this.drafts = const [],
+    this.initialDrafts = const [],
     this.conflictWarnings = const [],
     this.error,
   });
@@ -25,6 +26,9 @@ class NightEditorState extends Equatable {
   final bool saved;
   final NightEditorData? data;
   final List<NightShiftDraft> drafts;
+
+  /// The night as seeded from the saved shifts; used by "Reset this night".
+  final List<NightShiftDraft> initialDrafts;
   final List<String> conflictWarnings;
   final String? error;
 
@@ -35,6 +39,7 @@ class NightEditorState extends Equatable {
     bool? saved,
     NightEditorData? data,
     List<NightShiftDraft>? drafts,
+    List<NightShiftDraft>? initialDrafts,
     List<String>? conflictWarnings,
     String? error,
     bool clearError = false,
@@ -47,6 +52,7 @@ class NightEditorState extends Equatable {
     saved: saved ?? this.saved,
     data: data ?? this.data,
     drafts: drafts ?? this.drafts,
+    initialDrafts: initialDrafts ?? this.initialDrafts,
     conflictWarnings: conflictWarnings ?? this.conflictWarnings,
     error: clearError ? null : (error ?? this.error),
   );
@@ -61,6 +67,7 @@ class NightEditorState extends Equatable {
     saved,
     data,
     drafts,
+    initialDrafts,
     conflictWarnings,
     error,
   ];

@@ -40,7 +40,9 @@ class RotationGenerator {
       for (var j = 0; j < k; j++)
         if (!fixedSlotIndices.contains(j)) j,
     ];
-    final cycle = rotatable.isNotEmpty ? rotatable : [for (var j = 0; j < k; j++) j];
+    final cycle = rotatable.isNotEmpty
+        ? rotatable
+        : [for (var j = 0; j < k; j++) j];
     final m = cycle.length;
 
     int nextCyclePosAfter(int rawIdx) {

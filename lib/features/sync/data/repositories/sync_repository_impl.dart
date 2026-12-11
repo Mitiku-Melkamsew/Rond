@@ -58,5 +58,6 @@ class SyncRepositoryImpl implements SyncRepository {
   Stream<List<ShiftChange>> watchShiftChanges() => _local.watchShiftChanges();
 
   @override
-  Future<void> markShiftChangesSeen() => _local.markShiftChangesSeen();
+  Future<void> markShiftChangesSeen({String? placeId, bool? forMe}) =>
+      _local.markShiftChangesSeen(placeId: placeId, forMe: forMe);
 }

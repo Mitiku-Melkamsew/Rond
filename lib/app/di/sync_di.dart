@@ -26,12 +26,7 @@ void registerSyncDependencies(GetIt sl) {
       ),
     )
     ..registerLazySingleton<SyncRepository>(
-      () => SyncRepositoryImpl(
-        sl(),
-        sl(),
-        authRemote: sl(),
-        authLocal: sl(),
-      ),
+      () => SyncRepositoryImpl(sl(), sl(), authRemote: sl(), authLocal: sl()),
     )
     ..registerLazySingleton<SyncSnapshot>(() => SyncSnapshot(sl(), sl()))
     ..registerLazySingleton<WatchLastSynced>(() => WatchLastSynced(sl()))

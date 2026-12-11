@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import 'add_member_state.dart';
+
 sealed class AddMemberEvent extends Equatable {
   const AddMemberEvent();
   @override
@@ -18,6 +20,13 @@ class AddMemberSearchChanged extends AddMemberEvent {
   final String query;
   @override
   List<Object?> get props => [query];
+}
+
+class AddMemberFilterChanged extends AddMemberEvent {
+  const AddMemberFilterChanged(this.filter);
+  final AddMemberFilter filter;
+  @override
+  List<Object?> get props => [filter];
 }
 
 class AddMemberUserToggled extends AddMemberEvent {

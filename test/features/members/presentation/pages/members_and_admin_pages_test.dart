@@ -245,40 +245,43 @@ void main() {
       final router = await pumpRouted(tester, const MembersPage(placeId: 'p1'));
       expect(find.text('Rotation 1'), findsOneWidget);
       expect(find.text('Unavailable'), findsOneWidget);
-      expect(find.text('Coordinator'), findsOneWidget);
 
-      // Move down via the visible reorder control (shows error snackbar)
-      await tester.tap(find.byTooltip('Move Adane Kebede down'));
+      // Open member detail page
+      await tester.tap(find.text('Adane Kebede'));
+      await tester.pumpAndSettle();
+
+      // Move down via Rotation order sheet (shows error snackbar)
+      await tester.scrollUntilVisible(find.text('Rotation order'), 200);
+      await tester.tap(find.text('Rotation order'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Move down'));
       await tester.pumpAndSettle();
       expect(find.byType(SnackBar), findsOneWidget);
       ScaffoldMessenger.of(
-        tester.element(find.byType(MembersPage)),
+        tester.element(find.byType(SnackBar)),
       ).clearSnackBars();
       await tester.pumpAndSettle();
 
-      // Set fixed shift sheet
-      await tester.tap(find.byType(PopupMenuButton<String>).first);
+      // Set fixed slot sheet
+      await tester.scrollUntilVisible(find.text('Fixed slot'), 200);
+      await tester.tap(find.text('Fixed slot'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Set fixed shift'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Rotating (moves one shift each night)'));
+      await tester.tap(find.text('None (rotates each night)'));
       await tester.pumpAndSettle();
       verify(() => upd(any())).called(1);
 
-      // Toggle guard & coordinator
-      await tester.tap(find.byType(PopupMenuButton<String>).first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Make coordinator'));
+      // Toggle coordinator
+      await tester.scrollUntilVisible(find.text('Coordinator'), 200);
+      await tester.tap(find.text('Coordinator'));
       await tester.pumpAndSettle();
 
       // Remove -> confirm -> /affected
-      await tester.tap(find.byType(PopupMenuButton<String>).first);
-      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Remove from place'), 200);
       await tester.tap(find.text('Remove from place'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Remove'));
+      await tester.tap(find.text('Remove from place').last);
       await tester.pumpAndSettle();
-      expect(find.text('Tell these guards'), findsOneWidget);
+      expect(find.text('Call these guards'), findsOneWidget);
       router.dispose();
     },
   );

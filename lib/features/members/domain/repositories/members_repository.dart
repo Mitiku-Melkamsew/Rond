@@ -56,4 +56,11 @@ abstract interface class MembersRepository {
     required String userId,
     required bool active,
   });
+
+  /// AVL-3: coordinator or GA sets a member's availability.
+  Future<Result<void>> setUserAvailability({
+    required String userId,
+    DateTime? until,
+    String? reason,
+  }) async => const Ok<void>(null);
 }

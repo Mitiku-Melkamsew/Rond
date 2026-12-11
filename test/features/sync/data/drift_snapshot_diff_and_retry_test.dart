@@ -40,108 +40,251 @@ class _FixedClock implements Clock {
 
 void main() {
   group('DriftSnapshotLocalDataSource shift diffing', () {
-    test('detects changed and removed future shifts and clears on markSeen', () async {
-      final db = AppDatabase(NativeDatabase.memory());
-      final local = DriftSnapshotLocalDataSource(db);
+    test(
+      'detects changed and removed future shifts and clears on markSeen',
+      () async {
+        final db = AppDatabase(NativeDatabase.memory());
+        final local = DriftSnapshotLocalDataSource(db);
 
-      Map<String, dynamic> doc({
-        required String syncedAt,
-        required List<Map<String, dynamic>> shifts,
-        required List<Map<String, dynamic>> shiftGuards,
-      }) => {
-        'synced_at': syncedAt,
-        'current_user_id': 'u1',
-        'app_settings': {'time_zone': 'Africa/Addis_Ababa'},
-        'users': [
-          {
-            'id': 'u1',
-            'name': 'daniel tesfaye',
-            'phone': '0911',
-            'is_general_admin': false,
-            'has_smartphone': true,
-            'is_active': true,
-          },
-        ],
-        'places': [
-          {'id': 'p1', 'name': 'north gate'},
-        ],
-        'place_slots': const [],
-        'memberships': const [],
-        'shifts': shifts,
-        'shift_guards': shiftGuards,
-        'announcements': const [],
-      };
-
-      await local.replaceFromJson(
-        doc(
-          syncedAt: '2026-12-02T10:00:00Z',
-          shifts: [
+        Map<String, dynamic> doc({
+          required String syncedAt,
+          required List<Map<String, dynamic>> shifts,
+          required List<Map<String, dynamic>> shiftGuards,
+        }) => {
+          'synced_at': syncedAt,
+          'current_user_id': 'u1',
+          'app_settings': {'time_zone': 'Africa/Addis_Ababa'},
+          'users': [
             {
-              'id': 'sh1',
-              'place_id': 'p1',
-              'slot_id': null,
-              'start_at': '2026-12-02T18:00:00Z',
-              'end_at': '2026-12-03T00:00:00Z',
-              'source': 'manual',
-            },
-            {
-              'id': 'sh2',
-              'place_id': 'p1',
-              'slot_id': null,
-              'start_at': '2026-12-03T18:00:00Z',
-              'end_at': '2026-12-04T00:00:00Z',
-              'source': 'manual',
+              'id': 'u1',
+              'name': 'daniel tesfaye',
+              'phone': '0911',
+              'is_general_admin': false,
+              'has_smartphone': true,
+              'is_active': true,
             },
           ],
-          shiftGuards: [
-            {'shift_id': 'sh1', 'user_id': 'u1'},
-            {'shift_id': 'sh2', 'user_id': 'u1'},
+          'places': [
+            {'id': 'p1', 'name': 'north gate'},
           ],
-        ),
-      );
-      expect(await local.watchShiftChanges().first, isEmpty);
+          'place_slots': const [],
+          'memberships': const [],
+          'shifts': shifts,
+          'shift_guards': shiftGuards,
+          'announcements': const [],
+        };
 
-      // Second sync moves sh1 start by 1 hour and removes sh2.
-      await local.replaceFromJson(
-        doc(
-          syncedAt: '2026-12-02T11:00:00Z',
-          shifts: [
+        await local.replaceFromJson(
+          doc(
+            syncedAt: '2026-12-02T10:00:00Z',
+            shifts: [
+              {
+                'id': 'sh1',
+                'place_id': 'p1',
+                'slot_id': null,
+                'start_at': '2026-12-02T18:00:00Z',
+                'end_at': '2026-12-03T00:00:00Z',
+                'source': 'manual',
+              },
+              {
+                'id': 'sh2',
+                'place_id': 'p1',
+                'slot_id': null,
+                'start_at': '2026-12-03T18:00:00Z',
+                'end_at': '2026-12-04T00:00:00Z',
+                'source': 'manual',
+              },
+            ],
+            shiftGuards: [
+              {'shift_id': 'sh1', 'user_id': 'u1'},
+              {'shift_id': 'sh2', 'user_id': 'u1'},
+            ],
+          ),
+        );
+        expect(await local.watchShiftChanges().first, isEmpty);
+
+        // Second sync moves sh1 start by 1 hour and removes sh2.
+        await local.replaceFromJson(
+          doc(
+            syncedAt: '2026-12-02T11:00:00Z',
+            shifts: [
+              {
+                'id': 'sh1',
+                'place_id': 'p1',
+                'slot_id': null,
+                'start_at': '2026-12-02T19:00:00Z',
+                'end_at': '2026-12-03T01:00:00Z',
+                'source': 'manual',
+              },
+            ],
+            shiftGuards: [
+              {'shift_id': 'sh1', 'user_id': 'u1'},
+            ],
+          ),
+        );
+
+        final changes = await local.watchShiftChanges().first;
+        expect(changes, hasLength(2));
+        final changed = changes.firstWhere(
+          (c) => c.kind == ShiftChangeKind.changed,
+        );
+        expect(changed.shiftId, 'sh1');
+        expect(changed.placeName, 'North Gate');
+        expect(changed.oldStart, DateTime.utc(2026, 12, 2, 18));
+        expect(changed.newStart, DateTime.utc(2026, 12, 2, 19));
+        expect(changed.forMe, isTrue);
+
+        final removed = changes.firstWhere(
+          (c) => c.kind == ShiftChangeKind.removed,
+        );
+        expect(removed.shiftId, 'sh2');
+        expect(removed.forMe, isTrue);
+
+        await local.markShiftChangesSeen();
+        final seenChanges = await local.watchShiftChanges().first;
+        expect(seenChanges.every((c) => c.seen), isTrue);
+
+        await db.close();
+      },
+    );
+
+    test(
+      'coordinator sees shifts for every guard and can mark them seen',
+      () async {
+        final db = AppDatabase(NativeDatabase.memory());
+        final local = DriftSnapshotLocalDataSource(db);
+
+        Map<String, dynamic> doc({
+          required String syncedAt,
+          required List<Map<String, dynamic>> shifts,
+          required List<Map<String, dynamic>> shiftGuards,
+        }) => {
+          'synced_at': syncedAt,
+          'current_user_id': 'u0',
+          'app_settings': {'time_zone': 'Africa/Addis_Ababa'},
+          'users': [
+            for (final id in ['u0', 'u1', 'u2'])
+              {
+                'id': id,
+                'name': 'guard $id',
+                'phone': '0911$id',
+                'is_general_admin': false,
+                'has_smartphone': true,
+                'is_active': true,
+              },
+          ],
+          'places': [
+            {'id': 'p1', 'name': 'north gate'},
+          ],
+          'place_slots': const [],
+          'memberships': [
             {
-              'id': 'sh1',
+              'id': 'm0',
               'place_id': 'p1',
-              'slot_id': null,
-              'start_at': '2026-12-02T19:00:00Z',
-              'end_at': '2026-12-03T01:00:00Z',
-              'source': 'manual',
+              'user_id': 'u0',
+              'is_coordinator': true,
+              'is_guard': false,
+              'rotation_order': null,
+              'fixed_slot_id': null,
             },
+            for (final id in ['u1', 'u2'])
+              {
+                'id': 'm$id',
+                'place_id': 'p1',
+                'user_id': id,
+                'is_coordinator': false,
+                'is_guard': true,
+                'rotation_order': null,
+                'fixed_slot_id': null,
+              },
           ],
-          shiftGuards: [
-            {'shift_id': 'sh1', 'user_id': 'u1'},
-          ],
-        ),
-      );
+          'shifts': shifts,
+          'shift_guards': shiftGuards,
+          'announcements': const [],
+        };
 
-      final changes = await local.watchShiftChanges().first;
-      expect(changes, hasLength(2));
-      final changed = changes.firstWhere(
-        (c) => c.kind == ShiftChangeKind.changed,
-      );
-      expect(changed.shiftId, 'sh1');
-      expect(changed.placeName, 'North Gate');
-      expect(changed.oldStart, DateTime.utc(2026, 12, 2, 18));
-      expect(changed.newStart, DateTime.utc(2026, 12, 2, 19));
+        await local.replaceFromJson(
+          doc(
+            syncedAt: '2026-12-02T10:00:00Z',
+            shifts: [
+              for (final row in [
+                ('sh1', '2026-12-02T18:00:00Z', '2026-12-03T00:00:00Z'),
+                ('sh2', '2026-12-03T00:00:00Z', '2026-12-03T06:00:00Z'),
+                ('sh5', '2026-12-03T05:00:00Z', '2026-12-03T06:00:00Z'),
+              ])
+                {
+                  'id': row.$1,
+                  'place_id': 'p1',
+                  'slot_id': null,
+                  'start_at': row.$2,
+                  'end_at': row.$3,
+                  'source': 'manual',
+                },
+            ],
+            shiftGuards: [
+              {'shift_id': 'sh1', 'user_id': 'u1'},
+              {'shift_id': 'sh2', 'user_id': 'u2'},
+              {'shift_id': 'sh5', 'user_id': 'u0'},
+            ],
+          ),
+        );
 
-      final removed = changes.firstWhere(
-        (c) => c.kind == ShiftChangeKind.removed,
-      );
-      expect(removed.shiftId, 'sh2');
+        await local.replaceFromJson(
+          doc(
+            syncedAt: '2026-12-02T11:00:00Z',
+            shifts: [
+              for (final row in [
+                ('sh1', '2026-12-02T19:00:00Z', '2026-12-03T01:00:00Z'),
+                ('sh3', '2026-12-03T02:00:00Z', '2026-12-03T03:00:00Z'),
+                ('sh5', '2026-12-03T05:30:00Z', '2026-12-03T06:30:00Z'),
+              ])
+                {
+                  'id': row.$1,
+                  'place_id': 'p1',
+                  'slot_id': null,
+                  'start_at': row.$2,
+                  'end_at': row.$3,
+                  'source': 'manual',
+                },
+            ],
+            shiftGuards: [
+              {'shift_id': 'sh1', 'user_id': 'u1'},
+              {'shift_id': 'sh3', 'user_id': 'u1'},
+              {'shift_id': 'sh5', 'user_id': 'u0'},
+            ],
+          ),
+        );
 
-      await local.markShiftChangesSeen();
-      final seenChanges = await local.watchShiftChanges().first;
-      expect(seenChanges.every((c) => c.seen), isTrue);
+        final changes = await local.watchShiftChanges().first;
+        expect(changes, hasLength(4));
+        expect(
+          changes.where((c) => c.kind == ShiftChangeKind.added).single.shiftId,
+          'sh3',
+        );
+        expect(
+          changes
+              .where((c) => c.kind == ShiftChangeKind.removed)
+              .single
+              .shiftId,
+          'sh2',
+        );
+        expect(changes.where((c) => c.forMe), hasLength(1));
+        expect(changes.firstWhere((c) => c.forMe).shiftId, 'sh5');
 
-      await db.close();
-    });
+        await local.markShiftChangesSeen(placeId: 'p1', forMe: false);
+        final partlySeen = await local.watchShiftChanges().first;
+        expect(partlySeen.where((c) => !c.seen), hasLength(1));
+        expect(partlySeen.firstWhere((c) => !c.seen).shiftId, 'sh5');
+
+        await local.markShiftChangesSeen(forMe: true);
+        expect(
+          (await local.watchShiftChanges().first).every((c) => c.seen),
+          isTrue,
+        );
+
+        await db.close();
+      },
+    );
   });
 
   group('SyncRepositoryImpl pending availability flush', () {
@@ -276,10 +419,7 @@ void main() {
       );
       bloc.add(const SyncRefreshRequested());
       await Future<void>.delayed(const Duration(milliseconds: 30));
-      expect(
-        bloc.state.nextRetryAt,
-        DateTime.utc(2026, 12, 8, 12, 4),
-      );
+      expect(bloc.state.nextRetryAt, DateTime.utc(2026, 12, 8, 12, 4));
       bloc.add(const SyncConnectivityChanged(false));
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(bloc.state.isOnline, isFalse);

@@ -18,6 +18,7 @@ class RotationSetupState extends Equatable {
     this.saving = false,
     this.error,
     this.previewLineup,
+    this.slotsApplied = false,
   });
 
   final bool loading;
@@ -31,6 +32,7 @@ class RotationSetupState extends Equatable {
   final bool saving;
   final String? error;
   final Map<String, int>? previewLineup;
+  final bool slotsApplied;
 
   bool get isChronological => RotationLineupPlanner.isChronological(slots);
 
@@ -63,6 +65,7 @@ class RotationSetupState extends Equatable {
     bool clearError = false,
     Map<String, int>? previewLineup,
     bool clearPreviewLineup = false,
+    bool? slotsApplied,
   }) => RotationSetupState(
     loading: loading ?? this.loading,
     placeId: placeId ?? this.placeId,
@@ -77,6 +80,7 @@ class RotationSetupState extends Equatable {
     previewLineup: clearPreviewLineup
         ? null
         : (previewLineup ?? this.previewLineup),
+    slotsApplied: slotsApplied ?? this.slotsApplied,
   );
 
   @override

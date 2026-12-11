@@ -36,6 +36,27 @@ class AdminUsersState extends Equatable {
     ];
   }
 
+  /// Users grouped by place for the admin list. A user in two places appears
+  /// under both; users with no place come last under "No place".
+  List<UserGroup> get groups {
+    final byPlace = <String, List<UserAdminItem>>{};
+    final noPlace = <UserAdminItem>[];
+    for (final i in filteredItems) {
+      if (i.placeNames.isEmpty) {
+        noPlace.add(i);
+        continue;
+      }
+      for (final name in i.placeNames) {
+        (byPlace[name] ??= []).add(i);
+      }
+    }
+    final names = byPlace.keys.toList()..sort();
+    return [
+      for (final n in names) UserGroup(n, byPlace[n]!),
+      if (noPlace.isNotEmpty) UserGroup('No place', noPlace),
+    ];
+  }
+
   AdminUsersState copyWith({
     bool? loading,
     List<UserAdminItem>? items,
@@ -68,4 +89,14 @@ class AdminUsersState extends Equatable {
     isError,
     affectedRows,
   ];
+}
+
+class UserGroup extends Equatable {
+  const UserGroup(this.title, this.items);
+
+  final String title;
+  final List<UserAdminItem> items;
+
+  @override
+  List<Object?> get props => [title, items];
 }

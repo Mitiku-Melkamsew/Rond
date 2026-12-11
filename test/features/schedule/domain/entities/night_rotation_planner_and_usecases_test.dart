@@ -181,6 +181,28 @@ void main() {
       expect(rolling[3].guardIds, ['u1']);
     });
 
+    test('moveBoundary keeps shifts contiguous and respects 30 minutes', () {
+      final seeded = planner.seedDrafts(nightShifts: const [], slots: slots);
+      final moved = planner.moveBoundary(
+        current: seeded,
+        boundary: 1,
+        newMinutes: 1170, // 19:30
+      );
+      expect(moved.first.durationMinutes, 90);
+      expect(moved.last.startTime, const Duration(hours: 19, minutes: 30));
+      expect(moved.last.durationMinutes, 630);
+      expect(moved.fold<int>(0, (sum, d) => sum + d.durationMinutes), 720);
+
+      // Cannot make the first shift shorter than 30 minutes.
+      final clamped = planner.moveBoundary(
+        current: seeded,
+        boundary: 1,
+        newMinutes: 1090,
+      );
+      expect(clamped.first.durationMinutes, 30);
+      expect(clamped.fold<int>(0, (sum, d) => sum + d.durationMinutes), 720);
+    });
+
     test('findCrossPlaceConflicts detects overlaps at other places', () {
       final projected = planner.build(
         fromNight: night0,
@@ -486,21 +508,30 @@ void main() {
           bloc.add(const NightEditorGuardToggled(0, 'u1'));
           await Future<void>.delayed(Duration.zero);
           expect(bloc.state.conflictWarnings, isNotEmpty);
-          bloc.add(
-            const NightEditorShiftStartPicked(
-              0,
-              TimeOfDay(hour: 19, minute: 0),
-            ),
-          );
-          bloc.add(
-            const NightEditorShiftEndPicked(0, TimeOfDay(hour: 23, minute: 0)),
-          );
+
+          // Moving a boundary keeps the night contiguous.
+          bloc.add(const NightEditorBoundaryDragged(1, 30));
+          await Future<void>.delayed(Duration.zero);
+          expect(bloc.state.drafts.first.durationMinutes, 390);
+          expect(bloc.state.drafts.last.durationMinutes, 330);
+
+          // Adding/deleting re-shares the night equally.
           bloc.add(const NightEditorShiftAdded());
-          bloc.add(const NightEditorShiftMoved(0, 1));
+          await Future<void>.delayed(Duration.zero);
+          expect(bloc.state.drafts, hasLength(3));
           bloc.add(const NightEditorShiftRemoved(2));
-          bloc.add(const NightEditorSplitEquallyRequested(2));
           await Future<void>.delayed(Duration.zero);
           expect(bloc.state.drafts, hasLength(2));
+          expect(
+            bloc.state.drafts.fold<int>(0, (sum, d) => sum + d.durationMinutes),
+            720,
+          );
+
+          // Reset restores the saved night and clears the conflict by removing
+          // the guard that was added only in this session.
+          bloc.add(const NightEditorResetRequested());
+          await Future<void>.delayed(Duration.zero);
+          expect(bloc.state.drafts.first.guardIds, isEmpty);
           expect(bloc.state.conflictWarnings, isEmpty);
           await bloc.close();
         });
@@ -539,23 +570,46 @@ void main() {
         await tester.tap(find.text('GoNight'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Quick split watch equally'), findsOneWidget);
-        await tester.tap(find.text('3 shifts'));
-        await tester.pumpAndSettle();
-        expect(find.text('Shifts (3)'), findsOneWidget);
+        expect(find.text('Edit night'), findsOneWidget);
+        expect(find.text('Shifts (2)'), findsOneWidget);
+        expect(find.text('Quick split watch equally'), findsNothing);
 
         await tester.drag(find.byType(ListView), const Offset(0, -220));
         await tester.pumpAndSettle();
-        await tester.tap(
-          find.text('Nobody assigned · tap to pick guards').first,
-        );
+        await tester.tap(find.text('No guard · tap to add').first);
         await tester.pumpAndSettle();
-        expect(find.text('Tap guards for shift 1'), findsOneWidget);
+        expect(find.text('Add guard'), findsOneWidget);
         await tester.tap(find.text('Abebe'));
         await tester.pumpAndSettle();
-        Navigator.of(tester.element(find.text('Tap guards for shift 1'))).pop();
+        Navigator.of(
+          tester.element(find.text('Shift 1 · 1 of 3 guards')),
+        ).pop();
         await tester.pumpAndSettle();
         expect(find.text('Abebe'), findsOneWidget);
+
+        await tester.scrollUntilVisible(
+          find.text('Add shift'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.text('Add shift'));
+        await tester.pumpAndSettle();
+        expect(find.text('Times shared equally'), findsOneWidget);
+        tester
+            .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+            .clearSnackBars();
+        await tester.pumpAndSettle();
+
+        await tester.drag(find.byType(ListView), const Offset(0, 1000));
+        await tester.pumpAndSettle();
+        expect(find.text('Shifts (3)'), findsOneWidget);
+        await tester.tap(find.byTooltip('Delete shift').first);
+        await tester.pumpAndSettle();
+        expect(find.text('Shifts (2)'), findsOneWidget);
+        tester
+            .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+            .clearSnackBars();
+        await tester.pumpAndSettle();
 
         expect(find.text('Save'), findsOneWidget);
         await tester.tap(find.text('Save'));

@@ -17,6 +17,7 @@ import 'package:rond/features/members/domain/usecases/update_user.dart';
 import 'package:rond/features/members/domain/usecases/watch_addable_users.dart';
 import 'package:rond/features/members/domain/usecases/watch_members.dart';
 import 'package:rond/features/members/domain/usecases/watch_user_admin_items.dart';
+import 'package:rond/features/places/domain/entities/place.dart';
 import 'package:rond/features/places/domain/entities/slot.dart';
 import 'package:rond/features/places/domain/repositories/places_repository.dart';
 import 'package:rond/features/schedule/domain/repositories/schedule_repository.dart';
@@ -379,13 +380,34 @@ void main() {
         ]),
       );
 
+      final places = _MockPlaces();
+      when(() => members.watchMemberships()).thenAnswer(
+        (_) => Stream.value(const [
+          Membership(
+            id: 'm1',
+            placeId: 'p1',
+            userId: 'u1',
+            isCoordinator: false,
+            isGuard: true,
+          ),
+        ]),
+      );
+      when(() => places.watchPlaces()).thenAnswer(
+        (_) => Stream.value(const [Place(id: 'p1', name: 'mesmer')]),
+      );
       final adminItems = await WatchUserAdminItems(
         members,
         schedule,
         clock,
+        places,
       )().first;
       expect(adminItems.single.upcomingShifts, 1);
-      expect(adminItems.single.props, [u1, 1]);
+      expect(adminItems.single.placeNames, ['Mesmer']);
+      expect(adminItems.single.props, [
+        u1,
+        1,
+        ['Mesmer'],
+      ]);
 
       final reset = ResetPassword(members);
       expect(

@@ -14,6 +14,7 @@ import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/gap.dart';
+import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/skeleton_card.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../../auth/presentation/blocs/auth_bloc.dart';
@@ -49,6 +50,9 @@ class _NewsView extends StatefulWidget {
 
 class _NewsViewState extends State<_NewsView> {
   final _syncBanner = SyncBannerController();
+
+  /// false = "My place" (my places and announcements to everyone), true = all.
+  bool _all = false;
 
   @override
   void dispose() {
@@ -97,6 +101,11 @@ class _NewsViewState extends State<_NewsView> {
           );
         }
         final time = context.read<CommunityTime>();
+        final visible = _all
+            ? s.items
+            : s.items
+                  .where((i) => i.isMine || i.announcement.placeId == null)
+                  .toList();
         return AppPage(
           heading: AppStrings.news,
           headingMiddle: syncPill,
@@ -106,7 +115,15 @@ class _NewsViewState extends State<_NewsView> {
           ),
           children: [
             SyncDetailsBanner(controller: _syncBanner),
-            if (s.items.isEmpty)
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('My place')),
+                ButtonSegment(value: true, label: Text('All places')),
+              ],
+              selected: {_all},
+              onSelectionChanged: (v) => setState(() => _all = v.first),
+            ),
+            if (visible.isEmpty)
               const SizedBox(
                 height: 320,
                 child: EmptyState(
@@ -115,12 +132,23 @@ class _NewsViewState extends State<_NewsView> {
                   message: 'Notices from your coordinator appear here.',
                 ),
               ),
-            for (final item in s.items)
-              _AnnouncementCard(
-                item: item,
-                time: time,
-                onMenu: (action) => _menu(context, action, item),
-              ),
+            if (_all)
+              for (final g in groupFeedByPlace(visible)) ...[
+                SectionLabel(g.$1),
+                for (final item in g.$2)
+                  _AnnouncementCard(
+                    item: item,
+                    time: time,
+                    onMenu: (action) => _menu(context, action, item),
+                  ),
+              ]
+            else
+              for (final item in visible)
+                _AnnouncementCard(
+                  item: item,
+                  time: time,
+                  onMenu: (action) => _menu(context, action, item),
+                ),
           ],
         );
       },

@@ -9,5 +9,5 @@ abstract interface class SyncRepository {
 
   Stream<List<ShiftChange>> watchShiftChanges() => Stream.value(const []);
 
-  Future<void> markShiftChangesSeen() async {}
+  Future<void> markShiftChangesSeen({String? placeId, bool? forMe}) async {}
 }

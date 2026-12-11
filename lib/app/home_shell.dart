@@ -41,10 +41,21 @@ class _HomeShellState extends State<HomeShell> {
     final idx = widget.shell.currentIndex;
     final selected = (!canManage && idx > 2) ? 0 : idx;
 
-    Widget buildNav(int gapCount, bool hasShiftChanges) {
-      Widget manageIcon(IconData icon) => gapCount > 0
-          ? Badge.count(count: gapCount, child: Icon(icon))
-          : Icon(icon);
+    Widget buildNav(int gapCount, bool hasShiftChanges, bool hasPlaceUpdates) {
+      Widget manageIcon(IconData icon) {
+        if (gapCount > 0) {
+          return Badge.count(count: gapCount, child: Icon(icon));
+        }
+        if (hasPlaceUpdates) {
+          return Badge(
+            smallSize: 8,
+            backgroundColor: context.colors.danger,
+            child: Icon(icon),
+          );
+        }
+        return Icon(icon);
+      }
+
       Widget shiftsIcon(IconData icon) => hasShiftChanges
           ? Badge(
               smallSize: 8,
@@ -96,8 +107,9 @@ class _HomeShellState extends State<HomeShell> {
     return StreamBuilder<List<ShiftChange>>(
       stream: changesStream,
       builder: (context, changeSnap) {
-        final hasShiftChanges =
-            (changeSnap.data ?? const <ShiftChange>[]).any((c) => !c.seen);
+        final changes = changeSnap.data ?? const <ShiftChange>[];
+        final hasShiftChanges = changes.any((c) => !c.seen && c.forMe);
+        final hasPlaceUpdates = changes.any((c) => !c.seen && !c.forMe);
         return Scaffold(
           body: SafeArea(
             bottom: false,
@@ -124,11 +136,11 @@ class _HomeShellState extends State<HomeShell> {
                       final gaps = s.items
                           .where((i) => user.canManagePlace(i.place.id))
                           .fold<int>(0, (sum, i) => sum + i.uncoveredCount);
-                      return buildNav(gaps, hasShiftChanges);
+                      return buildNav(gaps, hasShiftChanges, hasPlaceUpdates);
                     },
                   ),
                 )
-              : buildNav(0, hasShiftChanges),
+              : buildNav(0, hasShiftChanges, hasPlaceUpdates),
         );
       },
     );

@@ -22,6 +22,7 @@ import 'package:rond/features/members/domain/entities/membership.dart';
 import 'package:rond/features/places/domain/entities/place.dart';
 import 'package:rond/features/places/domain/entities/slot.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_slots.dart';
+import 'package:rond/features/schedule/domain/entities/night_rotation_planner.dart';
 import 'package:rond/features/schedule/domain/entities/night_view.dart';
 import 'package:rond/features/schedule/domain/entities/rotation_preview.dart';
 import 'package:rond/features/schedule/domain/entities/shift.dart';
@@ -290,7 +291,7 @@ void main() {
         tester,
         const SchedulePage(placeId: 'p1'),
       );
-      expect(find.text('No shifts for this night'), findsOneWidget);
+      expect(find.text('Nothing planned'), findsOneWidget);
       rEmpty.dispose();
 
       // AUD-01: unauthenticated auth state must fail closed on SchedulePage controls.
@@ -372,28 +373,41 @@ void main() {
         tester,
         const RotationSetupPage(placeId: 'p1'),
       );
-      await tester.tap(find.byTooltip('Move down').first);
-      await tester.tap(find.byTooltip('Move up').last);
+      await tester.tap(find.text('Next: Day 1 guards'));
       verify(
-        () => rb.add(const RotationSetupSlotsReordered(['sl1', 'sl0'])),
-      ).called(2);
+        () => rb.add(
+          const RotationSetupSlotsApplied([
+            NightShiftDraft(
+              startTime: Duration(hours: 18),
+              startDayOffset: 0,
+              durationMinutes: 180,
+              guardIds: [],
+            ),
+            NightShiftDraft(
+              startTime: Duration(hours: 2),
+              startDayOffset: 1,
+              durationMinutes: 180,
+              guardIds: [],
+            ),
+          ]),
+        ),
+      ).called(1);
 
-      await tester.tap(find.text("2. Tonight's lineup"));
+      rCtrl.add(setupState.copyWith(slotsApplied: true));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.byType(InputChip), 200);
-      await tester.tap(find.byType(InputChip).first);
+      expect(find.text('Step 2 of 2 · Day 1 guards'), findsOneWidget);
+
+      await tester.scrollUntilVisible(find.text('Fix here').first, 200);
+      await tester.tap(find.text('Fix here').first);
       verify(
         () => rb.add(const RotationSetupGuardFixedToggled('u1')),
       ).called(1);
-
-      await tester.scrollUntilVisible(find.text('Not on a shift today'), 200);
-      expect(find.text('Not on a shift today'), findsOneWidget);
 
       rCtrl.add(
         setupState.copyWith(slotByUser: const {'u1': 'sl0', 'u2': 'sl1'}),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Preview & generate'));
+      await tester.tap(find.text('Preview'));
       verify(() => rb.add(const RotationSetupGenerateRequested())).called(1);
 
       rCtrl.add(
@@ -447,7 +461,7 @@ void main() {
         const RotationPreviewPage(placeId: 'p1'),
       );
       expect(find.text('No guard'), findsNWidgets(2));
-      await tester.tap(find.text('Apply'));
+      await tester.tap(find.text('Create 30 nights'));
       verify(() => pb.add(const RotationPreviewApplied())).called(1);
       pCtrl.add(
         const RotationPreviewState(

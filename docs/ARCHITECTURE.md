@@ -143,7 +143,7 @@ WRITE  widget -> use case -> repository -> Supabase (RPC or table write)
 | Save a shift | RPC `save_shift(shift_id, start_at, end_at, guard_ids)` |
 | Generate | RPC `replace_generated_shifts(place, from, to, shifts)` |
 | Members, slots, place settings, announcements | normal table inserts, updates, deletes |
-| Create user, reset password | Edge Functions `create-user`, `reset-password` |
+| Create user, edit user (profile and sign-in phone), reset password | Edge Functions `create-user`, `update-user`, `reset-password` |
 
 ## 7. Sync and alarms
 

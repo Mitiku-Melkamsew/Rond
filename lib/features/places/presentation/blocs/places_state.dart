@@ -20,7 +20,7 @@ class PlacesState extends Equatable {
   final List<ShiftChange> shiftChanges;
 
   List<ShiftChange> get unseenChanges =>
-      shiftChanges.where((c) => !c.seen).toList();
+      shiftChanges.where((c) => !c.seen && c.forMe).toList();
 
   PlacesState copyWith({
     bool? loading,

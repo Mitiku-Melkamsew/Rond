@@ -18,30 +18,30 @@ class NightEditorStarted extends NightEditorEvent {
   List<Object?> get props => [placeId, night];
 }
 
-class NightEditorSplitEquallyRequested extends NightEditorEvent {
-  const NightEditorSplitEquallyRequested(this.count);
-  final int count;
+/// Moves a timeline boundary by [deltaMinutes]. Boundary 0 is the night start,
+/// `drafts.length` is the night end, and anything between is a shift start.
+class NightEditorBoundaryDragged extends NightEditorEvent {
+  const NightEditorBoundaryDragged(this.boundary, this.deltaMinutes);
+  final int boundary;
+  final int deltaMinutes;
 
   @override
-  List<Object?> get props => [count];
+  List<Object?> get props => [boundary, deltaMinutes];
 }
 
-class NightEditorShiftStartPicked extends NightEditorEvent {
-  const NightEditorShiftStartPicked(this.index, this.time);
-  final int index;
+/// Sets a timeline boundary to an exact time.
+class NightEditorBoundaryPicked extends NightEditorEvent {
+  const NightEditorBoundaryPicked(this.boundary, this.time);
+  final int boundary;
   final TimeOfDay time;
 
   @override
-  List<Object?> get props => [index, time];
+  List<Object?> get props => [boundary, time];
 }
 
-class NightEditorShiftEndPicked extends NightEditorEvent {
-  const NightEditorShiftEndPicked(this.index, this.time);
-  final int index;
-  final TimeOfDay time;
-
-  @override
-  List<Object?> get props => [index, time];
+/// Restores the night as it was when the editor opened.
+class NightEditorResetRequested extends NightEditorEvent {
+  const NightEditorResetRequested();
 }
 
 class NightEditorGuardToggled extends NightEditorEvent {
@@ -51,15 +51,6 @@ class NightEditorGuardToggled extends NightEditorEvent {
 
   @override
   List<Object?> get props => [index, guardId];
-}
-
-class NightEditorShiftMoved extends NightEditorEvent {
-  const NightEditorShiftMoved(this.oldIndex, this.newIndex);
-  final int oldIndex;
-  final int newIndex;
-
-  @override
-  List<Object?> get props => [oldIndex, newIndex];
 }
 
 class NightEditorShiftAdded extends NightEditorEvent {

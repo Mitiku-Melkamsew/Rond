@@ -14,7 +14,6 @@ import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_tile.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
-import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/gap.dart';
 import '../../../../core/widgets/guard_tile.dart';
 import '../../../../core/widgets/info_banner.dart';
@@ -219,8 +218,19 @@ class _View extends StatelessWidget {
           nowLocal.day,
         );
 
+        final tomorrowNight = todayNight.add(const Duration(days: 1));
+        final daySubtitle = view.shifts.isEmpty
+            ? 'No night yet'
+            : s.night == todayNight
+            ? 'Today'
+            : s.night == tomorrowNight
+            ? 'Tomorrow'
+            : null;
+        final showDateNav = s.hasSlots || view.shifts.isNotEmpty;
+
         return AppPage(
-          title: s.place?.displayName ?? 'Schedule',
+          title: 'Schedule',
+          headingSubtitle: s.place?.displayName,
           actions: [
             if (canManage)
               PopupMenuButton<_ScheduleAction>(
@@ -229,95 +239,155 @@ class _View extends StatelessWidget {
                 itemBuilder: (_) => [
                   const PopupMenuItem(
                     value: _ScheduleAction.rotation,
-                    child: Text('Rotation'),
+                    child: Row(
+                      children: [
+                        Icon(Icons.drag_handle, size: 18),
+                        SizedBox(width: 12),
+                        Text('Rotation'),
+                      ],
+                    ),
                   ),
                   if (s.hasSlots)
                     const PopupMenuItem(
                       value: _ScheduleAction.create,
-                      child: Text('Create next 30 nights'),
+                      child: Row(
+                        children: [
+                          Icon(Icons.calendar_today_outlined, size: 18),
+                          SizedBox(width: 12),
+                          Text('Create next 30 nights'),
+                        ],
+                      ),
                     ),
                   if (s.hasSlots)
                     const PopupMenuItem(
                       value: _ScheduleAction.reset,
-                      child: Text('Reset this night'),
+                      child: Row(
+                        children: [
+                          Icon(Icons.refresh, size: 18),
+                          SizedBox(width: 12),
+                          Text('Reset this night'),
+                        ],
+                      ),
                     ),
                 ],
               ),
           ],
+          bottom: canManage && view.shifts.isNotEmpty
+              ? FilledButton(
+                  onPressed: () => context.push(_nightRouteForDate(s.night)),
+                  child: const Text('Edit night'),
+                )
+              : null,
           children: [
-            Row(
-              children: [
-                IconButton(
-                  tooltip: 'Previous night',
-                  onPressed: () => bloc.add(const ScheduleDaysMoved(-1)),
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    onTap: () async {
-                      final picked = await showAppDatePicker(
-                        context,
-                        initialDate: s.night,
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime(2100),
-                      );
-                      if (picked != null && context.mounted) {
-                        bloc.add(
-                          ScheduleNightSelected(
-                            DateTime.utc(picked.year, picked.month, picked.day),
-                          ),
+            if (showDateNav)
+              Row(
+                children: [
+                  _NavCircleButton(
+                    tooltip: 'Previous night',
+                    icon: Icons.chevron_left,
+                    onPressed: () => bloc.add(const ScheduleDaysMoved(-1)),
+                  ),
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      onTap: () async {
+                        final picked = await showAppDatePicker(
+                          context,
+                          initialDate: s.night,
+                          firstDate: DateTime(2020),
+                          lastDate: DateTime(2100),
                         );
-                      }
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            TimeFormatter.day(s.night),
-                            textAlign: TextAlign.center,
-                            style: context.text.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
+                        if (picked != null && context.mounted) {
+                          bloc.add(
+                            ScheduleNightSelected(
+                              DateTime.utc(
+                                picked.year,
+                                picked.month,
+                                picked.day,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.calendar_today_outlined,
-                            size: 15,
-                            color: context.colors.muted,
-                          ),
-                        ],
+                          );
+                        }
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              TimeFormatter.day(s.night),
+                              textAlign: TextAlign.center,
+                              style: context.text.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (daySubtitle != null)
+                              Text(
+                                daySubtitle,
+                                style: context.text.bodySmall?.copyWith(
+                                  color: context.colors.muted,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                if (s.night != todayNight)
-                  TextButton(
-                    onPressed: () => bloc.add(const ScheduleTodayRequested()),
-                    child: const Text('Today'),
+                  if (s.night != todayNight && s.night != tomorrowNight)
+                    TextButton(
+                      onPressed: () => bloc.add(const ScheduleTodayRequested()),
+                      child: const Text('Today'),
+                    ),
+                  _NavCircleButton(
+                    tooltip: 'Next night',
+                    icon: Icons.chevron_right,
+                    onPressed: () => bloc.add(const ScheduleDaysMoved(1)),
                   ),
-                IconButton(
-                  tooltip: 'Next night',
-                  onPressed: () => bloc.add(const ScheduleDaysMoved(1)),
-                  icon: const Icon(Icons.chevron_right),
-                ),
-              ],
-            ),
+                ],
+              ),
             const OfflineBanner(),
             if (view.shifts.isEmpty)
-              SizedBox(
-                height: 220,
-                child: EmptyState(
-                  icon: Icons.calendar_today_outlined,
-                  title: 'No shifts for this night',
-                  message: canManage
-                      ? (s.hasSlots
-                            ? 'Create the next 30 nights to schedule this place.'
-                            : 'Set up your rotation first, then create nights.')
-                      : 'No shifts are scheduled for this night.',
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+                child: Column(
+                  children: [
+                    Text(
+                      s.hasSlots ? 'Nothing planned' : 'No schedule yet',
+                      textAlign: TextAlign.center,
+                      style: context.text.titleLarge,
+                    ),
+                    Gap.xs,
+                    Text(
+                      canManage
+                          ? (s.hasSlots
+                                ? 'Create the next 30 nights from your rotation.'
+                                : 'Set up a rotation to create your nights.')
+                          : 'No shifts are scheduled for this night.',
+                      textAlign: TextAlign.center,
+                      style: context.text.bodyMedium?.copyWith(
+                        color: context.colors.muted,
+                      ),
+                    ),
+                    if (canManage) ...[
+                      Gap.lg,
+                      OnlineBuilder(
+                        builder: (_, online) => FilledButton(
+                          onPressed: !online
+                              ? null
+                              : () => context.push(
+                                  s.hasSlots
+                                      ? '/manage/place/$placeId/rotation/preview'
+                                      : '/manage/place/$placeId/rotation',
+                                ),
+                          child: Text(
+                            s.hasSlots
+                                ? 'Create next 30 nights'
+                                : 'Set up new rotation',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               )
             else ...[
@@ -432,30 +502,35 @@ class _View extends StatelessWidget {
                 tone: Tone.primary,
                 icon: Icons.calendar_month_outlined,
               ),
-            if (canManage && view.shifts.isNotEmpty)
-              FilledButton.icon(
-                icon: const Icon(Icons.edit_outlined),
-                label: const Text('Edit night'),
-                onPressed: () => context.push(_nightRouteForDate(s.night)),
-              )
-            else if (canManage)
-              OnlineBuilder(
-                builder: (_, online) => FilledButton(
-                  onPressed: !online
-                      ? null
-                      : () => context.push(
-                          s.hasSlots
-                              ? '/manage/place/$placeId/rotation/preview'
-                              : '/manage/place/$placeId/rotation',
-                        ),
-                  child: Text(
-                    s.hasSlots ? 'Create next 30 nights' : 'Set up rotation',
-                  ),
-                ),
-              ),
           ],
         );
       },
+    );
+  }
+}
+
+class _NavCircleButton extends StatelessWidget {
+  const _NavCircleButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Material(
+      color: c.surface,
+      shape: CircleBorder(side: BorderSide(color: c.outline)),
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: Icon(icon, size: 20),
+      ),
     );
   }
 }

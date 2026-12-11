@@ -66,6 +66,22 @@ class _AddMemberView extends StatelessWidget {
           children: [
             const OfflineBanner(),
             if (s.error != null) InfoBanner(s.error!, tone: Tone.danger),
+            SegmentedButton<AddMemberFilter>(
+              segments: const [
+                ButtonSegment(
+                  value: AddMemberFilter.noPlace,
+                  label: Text('No place'),
+                ),
+                ButtonSegment(
+                  value: AddMemberFilter.otherPlace,
+                  label: Text('In another place'),
+                ),
+              ],
+              selected: {s.filter},
+              onSelectionChanged: (v) => context.read<AddMemberBloc>().add(
+                AddMemberFilterChanged(v.first),
+              ),
+            ),
             AppTextField(
               label: 'Search users',
               asSearch: true,

@@ -15,6 +15,7 @@ class ShiftChange extends Equatable {
     this.newEnd,
     required this.detectedAt,
     this.seen = false,
+    this.forMe = false,
   });
 
   final String id;
@@ -29,6 +30,9 @@ class ShiftChange extends Equatable {
   final DateTime detectedAt;
   final bool seen;
 
+  /// True when the signed-in guard is on the affected shift.
+  final bool forMe;
+
   @override
   List<Object?> get props => [
     id,
@@ -42,5 +46,6 @@ class ShiftChange extends Equatable {
     newEnd,
     detectedAt,
     seen,
+    forMe,
   ];
 }

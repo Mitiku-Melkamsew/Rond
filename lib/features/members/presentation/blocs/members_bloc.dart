@@ -7,6 +7,7 @@ import '../../domain/entities/member_item.dart';
 import '../../domain/usecases/count_upcoming_shifts.dart';
 import '../../domain/usecases/move_member.dart';
 import '../../domain/usecases/remove_member.dart';
+import '../../domain/usecases/set_user_availability.dart';
 import '../../domain/usecases/update_membership.dart';
 import '../../domain/usecases/watch_members.dart';
 import 'members_event.dart';
@@ -18,13 +19,16 @@ class MembersBloc extends Bloc<MembersEvent, MembersState> {
     this._moveMember,
     this._updateMembership,
     this._removeMember,
-    this._countUpcomingShifts,
-  ) : super(const MembersState()) {
+    this._countUpcomingShifts, {
+    SetUserAvailability? setUserAvailability,
+  }) : _setUserAvailability = setUserAvailability,
+       super(const MembersState()) {
     on<MembersStarted>(_onStarted);
     on<MemberMoved>(_onMoved);
     on<MemberFixedSlotChanged>(_onFixedSlotChanged);
     on<MemberGuardToggled>(_onGuardToggled);
     on<MemberCoordinatorToggled>(_onCoordinatorToggled);
+    on<MemberAvailabilityChanged>(_onAvailabilityChanged);
     on<MemberRemovalRequested>(_onRemovalRequested);
     on<MemberRemovalConfirmed>(_onRemovalConfirmed);
     on<MembersFeedbackCleared>(_onFeedbackCleared);
@@ -35,6 +39,7 @@ class MembersBloc extends Bloc<MembersEvent, MembersState> {
   final UpdateMembership _updateMembership;
   final RemoveMember _removeMember;
   final CountUpcomingShifts _countUpcomingShifts;
+  final SetUserAvailability? _setUserAvailability;
 
   Future<void> _onStarted(MembersStarted event, Emitter<MembersState> emit) {
     emit(state.copyWith(placeId: event.placeId));
@@ -156,6 +161,18 @@ class MembersBloc extends Bloc<MembersEvent, MembersState> {
         ),
       );
     }
+  }
+
+  Future<void> _onAvailabilityChanged(
+    MemberAvailabilityChanged event,
+    Emitter<MembersState> emit,
+  ) async {
+    final op = _setUserAvailability;
+    if (op == null) return;
+    await _runWrite(
+      op(userId: event.userId, until: event.until, reason: event.reason),
+      emit,
+    );
   }
 
   void _onFeedbackCleared(

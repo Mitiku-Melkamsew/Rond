@@ -134,14 +134,14 @@ This matches the real practice: 'if Abebe and Kebede are together on 05:00 tonig
 
 ### 4.2 Places (PLC)
 
-- PLC-1 (P1): GA can create, rename and delete places (accessible from both the Manage dashboard and an 'Add place' action on the Places tab). Deleting requires confirmation and cascades to the place's slots, memberships, shifts and place announcements. In Manage, places are listed cleanly and tapping a place opens its management hub (schedule, members, rotation, notices).
+- PLC-1 (P1): GA can create, rename and delete places (accessible from both the Manage dashboard and an 'Add place' action on the Places tab). Deleting requires confirmation and cascades to the place's slots, memberships, shifts and place announcements. In Manage, places are listed cleanly and tapping a place opens its management hub (Schedule, Members, announcements, and an Updates card when there are unseen schedule changes). Rotation is opened from the Schedule header menu, not from the hub. Rename and delete live in the hub header's three-dot menu (GA only).
 - PLC-2 (P1): GA or the place's coordinator can add, reorder and edit the place's watch slots (start and end times) and `rotation_anchor_date`. (`guards_per_slot` remains defaulted to `1` in storage and is not exposed in the slot form.)
 - PLC-3 (P1): GA assigns coordinators by setting the coordinator flag on a membership.
 
 ### 4.3 Users and members (USR, MEM)
 
-- USR-1 (P1): GA can create, edit and deactivate users (first name, last name, phone, smartphone flag, GA flag). Only a GA can create users; coordinators cannot. Text names (user first/last/full names and place names) are normalized to one consistent lowercase format when persisted to the database and rendered in Title Case in the UI. When creating a smartphone user, an initial predictable password is generated from their first name and phone number (`<firstNameLower><trailingDigits>`, at least 6 characters) and shown to the GA. A GA can also grant or revoke the GA flag of any user, and at least one GA MUST always exist. Phone numbers are normalized and unique. Turning a user off (`is_active = false`, Unavailable) excludes them from pickers and future rotation generation while keeping their existing shifts rendered in a muted dormant style until edited.
-- MEM-1 (P1): GA or the place's coordinator can add or remove existing users as members of that place and set `is_guard`, `rotation_order` and `fixed_slot_id`.
+- USR-1 (P1): GA can create, edit and deactivate users (first name, last name, phone, smartphone flag, GA flag). Only a GA can create users; coordinators cannot. Text names (user first/last/full names and place names) are normalized to one consistent lowercase format when persisted to the database and rendered in Title Case in the UI. When creating a smartphone user, an initial predictable password is generated from their first name and phone number (`<firstNameLower><trailingDigits>`, at least 6 characters) and shown to the GA. A GA can also grant or revoke the GA flag of any user, and at least one GA MUST always exist. Phone numbers are normalized and unique. Turning a user off (`is_active = false`, Unavailable) excludes them from pickers and future rotation generation while keeping their existing shifts rendered in a muted dormant style until edited. The Users list groups users by place, and users with no membership appear last under 'No place' (ACC-2).
+- MEM-1 (P1): GA or the place's coordinator can add or remove existing users as members of that place and set `is_guard`, `rotation_order` and `fixed_slot_id`. The Add member screen has two filters — 'No place' (users with no membership anywhere) and 'In another place' (users who belong to another place, added with 'Move here') — plus a name search.
 - MEM-2 (P1): A member may be coordinator only, guard only, or both. `rotation_order` and `fixed_slot_id` apply only when `is_guard` is true.
 - MEM-3 (P1): Only a GA can assign or remove the coordinator flag. Coordinators and admins are not permanent: roles can be changed at any time. Removal takes effect on the server immediately and on a device at its next sync, and the person keeps their guard status and shifts unless the GA changes those too.
 
@@ -154,12 +154,13 @@ This matches the real practice: 'if Abebe and Kebede are together on 05:00 tonig
 
 ### 4.5 Shift management (SHF)
 
-- SHF-1 (P1): GA or coordinator can view a place's schedule by date (stepping day-by-day or jumping via the date-picker calendar).
-- SHF-2 (P1): GA or coordinator can change the guards of a shift (add, remove, replace) and its start and end time, for that night only (for example to lengthen it when guards are short, or to keep one guard two hours longer). Saving sets `source = manual`, updating that slot cleanly without duplicating shifts.
+- SHF-1 (P1): GA or coordinator can view a place's schedule by date (stepping day-by-day or jumping via the date-picker calendar). The night uses a vertical timeline: time labels and durations on the left, one card per shift listing its guards; a shift without a guard shows 'No guard' in red. The header three-dot menu offers Rotation and Create next 30 nights.
+- SHF-2 (P1): GA or coordinator edits one night in a single vertical timeline (default 12:00 to 12:00) with a draggable handle between consecutive shifts and tappable time labels for the night's start and end. Moving a boundary grows the shift above and shrinks the shift below, so the night stays contiguous with no gaps or overlaps; times snap to 5 minutes and no shift may be shorter than 30 minutes. Each card lists its guards (up to 3, with avatar and name) and a delete action. Adding or deleting a shift re-divides the whole night equally. Saving sets `source = manual`, updating the slot cleanly without duplicating shifts, and asks whether the change applies to this night only or to this night and coming nights. The header menu offers 'Reset this night' (SHF-6).
 - SHF-3 (P1): Shifts may have one or several guards.
 - SHF-4 (P1): Shifts that have already ended are read-only.
 - SHF-5 (P1): All edit controls are disabled when offline, with a message such as 'Connect to edit'.
 - SHF-6 (P2): A coordinator can reset a manual shift back to the generated assignment.
+- SHF-11 (P1): Adding or deleting a shift in the night editor re-divides the night equally across the remaining shifts, and the editor never allows a shift shorter than 30 minutes.
 
 * SHF-8 (P1): A GA or coordinator can assign any active guard in the system to a shift, including a guard who belongs to another place. The Add guard picker lists the place's own members first, then a 'From another place' option. The assigned guard sees the shift under My shifts with the place name and gets the alarm, and shows on that place's screens with the place they belong to.
 * SHF-9 (P1): When a guard would be on duty at two places at overlapping times, the app warns before saving. Saving is still allowed.
@@ -198,7 +199,7 @@ This matches the real practice: 'if Abebe and Kebede are together on 05:00 tonig
 
 - ANN-1 (P1): GA can post, edit and delete announcements to all places or to any single place.
 - ANN-2 (P1): A coordinator can post, edit and delete announcements for their own place only.
-- ANN-3 (P1): Guards can read all-place announcements and place announcements (all synced). The list is ordered newest first. Text only: title (max 100 characters) and body (max 2,000).
+- ANN-3 (P1): Guards can read all-place announcements and place announcements (all synced). The News tab has a 'My place' / 'All places' switch; 'All places' is grouped by place, with announcements sent to everyone first under 'Everyone', and newest first inside each group. Text only: title (max 100 characters) and body (max 2,000).
 - ANN-4 (P2): Pinned announcements.
 
 ### 4.11 My schedule (MYS)
@@ -213,6 +214,11 @@ This matches the real practice: 'if Abebe and Kebede are together on 05:00 tonig
 - SYN-4 (P1): The UI always shows a 'last synced' timestamp and an offline indicator.
 - SYN-5 (P1): After a successful online edit, the app re-syncs so the editor sees the saved state.
 
+### 4.13 Updates (UPD)
+
+- UPD-1 (P1): Schedule changes made by other people are surfaced in-app (there are no push notifications, Section 1.2). After each sync the app compares the new snapshot with the previous one and records future shifts that were added, removed, or moved in time. Coordinators and GAs see the changes for their own place, reached from the place hub's Updates card and from the Manage tab dot. The Updates list shows the newest first, with a New chip on unseen items, the shift's was/now times, and a 'Mark all as seen' action.
+- UPD-2 (P1): A guard's own affected shifts stay marked on My shifts (tab dot and New chip), independently of the coordinator's place updates. Seen state is stored locally per device; the change list is rebuilt from the next successful sync.
+
 ## 5. Data Requirements
 
 All primary keys are UUIDs. All tables have `created_at` and `updated_at`. Times are `timestamptz` (UTC).
@@ -226,12 +232,13 @@ All primary keys are UUIDs. All tables have `created_at` and `updated_at`. Times
 | shifts | id, place\_id, slot\_id (nullable), night\_date (nullable), start\_at, end\_at, source ('generated' or 'manual'); unique (slot\_id, night\_date) |
 | shift\_guards | shift\_id, user\_id; primary key (shift\_id, user\_id) |
 | announcements | id, place\_id (null = all places), title, body, created\_by |
+| shift\_changes (local only) | id, shift\_id, place\_id, place\_name, kind ('added', 'removed', 'changed'), old\_start\_at, old\_end\_at, new\_start\_at, new\_end\_at, detected\_at, seen, for\_me |
 
 Also `app_settings`: a single row holding `time_zone`, the community's IANA time zone name (A-1). Only a GA can change it.
 
 Constraints: `end_at > start_at`; `fixed_slot_id` must belong to the same place; `rotation_order` unique per place among rotating guards. Database triggers (`users_sync_names`, `places_normalize_name`) enforce lowercase normalization on write.
 
-Local SQLite (Drift `schemaVersion = 2`) mirrors these tables (read-only snapshot) plus `sync_states` (last synced timestamp). Local `alarm_settings` (default `lead_minutes = 10`) are stored locally per device.
+Local SQLite (Drift `schemaVersion = 8`) mirrors these tables (read-only snapshot) plus `sync_states` (last synced timestamp), `pending_availabilities`, and `shift_changes`. Local `alarm_settings` (default `lead_minutes = 10`) are stored locally per device.
 
 ## 6. Permissions Matrix
 
@@ -248,6 +255,7 @@ Enforced on the server with row-level security. Client-side checks only hide con
 | Generate or edit shifts | Yes | Yes | No |
 | Post announcement to all places | Yes | No | No |
 | Post announcement to a place | Yes | Yes | No |
+| See and clear place schedule updates | Yes | Yes | No |
 | Own alarm settings | Yes | Yes | Yes (local) |
 
 The GA has every capability in every place. Only a GA can create users and reset passwords. A user who is both GA and guard has no reduced rights. On the client, role capabilities and initial route decisions MUST go through one centralized capability policy (`Permissions`) and declarative guard widget (`RoleGate`), never duplicated role-flag checks scattered across widgets.

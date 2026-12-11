@@ -242,10 +242,7 @@ void main() {
       final router = GoRouter(
         initialLocation: '/places',
         routes: [
-          GoRoute(
-            path: '/places',
-            builder: (_, _) => const PlacesPage(),
-          ),
+          GoRoute(path: '/places', builder: (_, _) => const PlacesPage()),
           GoRoute(
             path: '/manage/place/:placeId',
             builder: (_, _) => const Scaffold(body: Text('Place hub')),
@@ -523,9 +520,7 @@ void main() {
 
       final tonightRect = tester.getRect(find.text('Tonight'));
       final syncRect = tester.getRect(find.byType(SyncPill));
-      final timelineRect = tester.getRect(
-        find.byTooltip("Tonight's timeline"),
-      );
+      final timelineRect = tester.getRect(find.byTooltip("Tonight's timeline"));
       final accountRect = tester.getRect(find.byTooltip('Account'));
       final listRect = tester.getRect(find.byType(ListView).first);
 

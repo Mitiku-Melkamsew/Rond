@@ -56,9 +56,27 @@ class AppPage extends StatelessWidget {
                 const SizedBox(width: AppSpacing.md),
                 if (topHeading != null)
                   Expanded(
-                    child: Text(
-                      topHeading,
-                      style: Theme.of(context).textTheme.headlineMedium,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          topHeading,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.headlineMedium,
+                        ),
+                        if (headingSubtitle != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            headingSubtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: context.colors.muted),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ?trailing,

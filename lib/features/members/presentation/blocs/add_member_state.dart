@@ -2,6 +2,10 @@ import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/app_user.dart';
 
+/// Which candidates Add member lists: users with no place yet, or users who
+/// already belong to another place (added with "Move here").
+enum AddMemberFilter { noPlace, otherPlace }
+
 class AddMemberState extends Equatable {
   const AddMemberState({
     this.loading = true,
@@ -14,6 +18,8 @@ class AddMemberState extends Equatable {
     this.busy = false,
     this.error,
     this.done = false,
+    this.filter = AddMemberFilter.noPlace,
+    this.placedUserIds = const {},
   });
 
   final bool loading;
@@ -26,14 +32,25 @@ class AddMemberState extends Equatable {
   final bool busy;
   final String? error;
   final bool done;
+  final AddMemberFilter filter;
+
+  /// Users who belong to at least one place.
+  final Set<String> placedUserIds;
 
   List<AppUser> get filteredUsers {
     final q = query.toLowerCase();
     return [
       for (final u in users)
-        if (u.displayName.toLowerCase().contains(q) || u.phone.contains(query))
+        if (_matchesFilter(u) &&
+            (u.displayName.toLowerCase().contains(q) ||
+                u.phone.contains(query)))
           u,
     ];
+  }
+
+  bool _matchesFilter(AppUser u) {
+    final placed = placedUserIds.contains(u.id);
+    return filter == AddMemberFilter.otherPlace ? placed : !placed;
   }
 
   AddMemberState copyWith({
@@ -48,6 +65,8 @@ class AddMemberState extends Equatable {
     String? error,
     bool clearError = false,
     bool? done,
+    AddMemberFilter? filter,
+    Set<String>? placedUserIds,
   }) => AddMemberState(
     loading: loading ?? this.loading,
     placeId: placeId ?? this.placeId,
@@ -59,6 +78,8 @@ class AddMemberState extends Equatable {
     busy: busy ?? this.busy,
     error: clearError ? null : (error ?? this.error),
     done: done ?? this.done,
+    filter: filter ?? this.filter,
+    placedUserIds: placedUserIds ?? this.placedUserIds,
   );
 
   @override
@@ -73,5 +94,7 @@ class AddMemberState extends Equatable {
     busy,
     error,
     done,
+    filter,
+    placedUserIds,
   ];
 }

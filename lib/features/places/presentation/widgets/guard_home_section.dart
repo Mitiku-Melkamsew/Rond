@@ -119,15 +119,11 @@ class GuardHomeSection extends StatelessWidget {
 
     final heroColor = isDark ? c.primarySoft : context.scheme.primary;
     final heroFg = isDark ? context.scheme.onSurface : Colors.white;
-    final heroMuted = isDark
-        ? c.muted
-        : Colors.white.withAlpha(220);
+    final heroMuted = isDark ? c.muted : Colors.white.withAlpha(220);
     final heroPillBg = isDark
         ? c.primary.withAlpha(36)
         : Colors.white.withAlpha(42);
-    final heroSubtleBg = isDark
-        ? c.surface
-        : Colors.white.withAlpha(32);
+    final heroSubtleBg = isDark ? c.surface : Colors.white.withAlpha(32);
 
     final heroCard = AppCard(
       color: heroColor,
@@ -277,7 +273,10 @@ class GuardHomeSection extends StatelessWidget {
                             : Colors.white.withAlpha(46),
                         foregroundColor: heroFg,
                       ),
-                      icon: const Icon(Icons.phone_outlined, size: AppSizes.icon),
+                      icon: const Icon(
+                        Icons.phone_outlined,
+                        size: AppSizes.icon,
+                      ),
                       label: const Text('Call coordinator'),
                     ),
                   ],
@@ -299,9 +298,13 @@ class GuardHomeSection extends StatelessWidget {
                 for (final g in nextGuards)
                   _CompactCallChip(
                     user: g,
-                    surfaceColor: isDark ? c.surface : Colors.white.withAlpha(36),
+                    surfaceColor: isDark
+                        ? c.surface
+                        : Colors.white.withAlpha(36),
                     foregroundColor: heroFg,
-                    borderColor: isDark ? c.primaryBorder : Colors.white.withAlpha(60),
+                    borderColor: isDark
+                        ? c.primaryBorder
+                        : Colors.white.withAlpha(60),
                   ),
               ],
             ),
@@ -366,7 +369,9 @@ class GuardHomeSection extends StatelessWidget {
                     name: g.displayName,
                     phone: g.phone,
                     dormant: !g.isActive,
-                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.xs,
+                    ),
                     trailing: CallButton(name: g.displayName, phone: g.phone),
                   ),
               ],

@@ -118,10 +118,8 @@ class AlarmSettings extends Table {
       boolean().withDefault(const Constant(true))();
   TextColumn get themeMode => text().withDefault(const Constant('system'))();
   IntColumn get snoozeMinutes => integer().withDefault(const Constant(5))();
-  TextColumn get ringtoneKey =>
-      text().withDefault(const Constant('beacon'))();
-  TextColumn get ringtoneName =>
-      text().withDefault(const Constant('Beacon'))();
+  TextColumn get ringtoneKey => text().withDefault(const Constant('beacon'))();
+  TextColumn get ringtoneName => text().withDefault(const Constant('Beacon'))();
   TextColumn get ringtoneUri => text().nullable()();
   @override
   Set<Column> get primaryKey => {id};
@@ -141,6 +139,9 @@ class ShiftChanges extends Table {
   DateTimeColumn get newEndAt => dateTime().nullable()();
   DateTimeColumn get detectedAt => dateTime()();
   BoolColumn get seen => boolean().withDefault(const Constant(false))();
+
+  /// True when this change touches one of the signed-in guard's own shifts.
+  BoolColumn get forMe => boolean().withDefault(const Constant(false))();
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -177,7 +178,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -212,6 +213,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 7) {
         await customStatement('DROP TABLE IF EXISTS offline_alarm_overrides');
+      }
+      if (from >= 6 && from < 8) {
+        await m.addColumn(shiftChanges, shiftChanges.forMe);
       }
     },
   );

@@ -51,6 +51,12 @@ abstract interface class MembersRemoteDataSource {
     required String userId,
     required bool active,
   });
+
+  Future<void> setUserAvailability({
+    required String userId,
+    DateTime? until,
+    String? reason,
+  }) async {}
 }
 
 class SupabaseMembersRemoteDataSource implements MembersRemoteDataSource {
@@ -134,9 +140,13 @@ class SupabaseMembersRemoteDataSource implements MembersRemoteDataSource {
     required bool hasSmartphone,
     required bool isGeneralAdmin,
     required bool isActive,
-  }) => _client
-      .from('users')
-      .update({
+  }) async {
+    // The Edge Function saves the profile and keeps the sign-in email in step with
+    // the phone number. A plain table update would leave the old number as the login.
+    await _client.functions.invoke(
+      'update-user',
+      body: {
+        'user_id': userId,
         'first_name': firstName,
         'last_name': lastName,
         'name': fullName,
@@ -144,9 +154,12 @@ class SupabaseMembersRemoteDataSource implements MembersRemoteDataSource {
         'has_smartphone': hasSmartphone,
         'is_general_admin': isGeneralAdmin,
         'is_active': isActive,
-      })
-      .eq('id', userId)
-      .select('id');
+      },
+    );
+    return [
+      {'id': userId},
+    ];
+  }
 
   @override
   Future<void> resetPassword({
@@ -166,4 +179,18 @@ class SupabaseMembersRemoteDataSource implements MembersRemoteDataSource {
       .update({'is_active': active})
       .eq('id', userId)
       .select('id');
+
+  @override
+  Future<void> setUserAvailability({
+    required String userId,
+    DateTime? until,
+    String? reason,
+  }) => _client.rpc(
+    'set_user_availability',
+    params: {
+      'p_user_id': userId,
+      'p_until': until?.toUtc().toIso8601String(),
+      'p_reason': reason,
+    },
+  );
 }
