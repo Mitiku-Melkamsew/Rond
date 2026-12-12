@@ -253,15 +253,18 @@ class NightRotationPlanner {
     required List<GeneratedShift> projected,
     required List<Shift> allShifts,
   }) {
-    final other = [
-      for (final s in allShifts)
-        if (s.placeId != placeId) s,
-    ];
+    final otherByGuard = <String, List<Shift>>{};
+    for (final s in allShifts) {
+      if (s.placeId == placeId) continue;
+      for (final guardId in s.guardIds) {
+        (otherByGuard[guardId] ??= <Shift>[]).add(s);
+      }
+    }
     final conflicts = <({String guardId, Shift otherShift})>[];
     for (final g in projected) {
       for (final gid in g.guardIds) {
         final hits = _overlap.conflictsWith(
-          allShifts: other,
+          allShifts: otherByGuard[gid] ?? const <Shift>[],
           guardId: gid,
           start: g.start,
           end: g.end,

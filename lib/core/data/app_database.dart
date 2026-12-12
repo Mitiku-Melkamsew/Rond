@@ -178,10 +178,52 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
+
+  Future<bool> _tableExists(String tableName) async {
+    final row = await customSelect(
+      "SELECT 1 AS found FROM sqlite_master WHERE type = 'table' AND name = ?",
+      variables: [Variable.withString(tableName)],
+    ).getSingleOrNull();
+    return row != null;
+  }
+
+  Future<void> _createPerformanceIndexes() async {
+    final indexes = <String, String>{
+      'place_slots':
+          'CREATE INDEX IF NOT EXISTS idx_place_slots_place_position ON place_slots(place_id, position)',
+      'memberships':
+          'CREATE INDEX IF NOT EXISTS idx_memberships_user ON memberships(user_id)',
+      'shifts':
+          'CREATE INDEX IF NOT EXISTS idx_shifts_place_start ON shifts(place_id, start_at)',
+      'announcements':
+          'CREATE INDEX IF NOT EXISTS idx_announcements_place_created ON announcements(place_id, created_at)',
+      'shift_changes':
+          'CREATE INDEX IF NOT EXISTS idx_shift_changes_detected_seen ON shift_changes(detected_at, seen)',
+    };
+    for (final entry in indexes.entries) {
+      if (await _tableExists(entry.key)) {
+        await customStatement(entry.value);
+      }
+    }
+    if (await _tableExists('memberships')) {
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_memberships_place_user ON memberships(place_id, user_id)',
+      );
+    }
+    if (await _tableExists('shifts')) {
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_shifts_start_end ON shifts(start_at, end_at)',
+      );
+    }
+  }
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) async {
+      await m.createAll();
+      await _createPerformanceIndexes();
+    },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.addColumn(users, users.firstName);
@@ -216,6 +258,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from >= 6 && from < 8) {
         await m.addColumn(shiftChanges, shiftChanges.forMe);
+      }
+      if (from < 9) {
+        await _createPerformanceIndexes();
       }
     },
   );

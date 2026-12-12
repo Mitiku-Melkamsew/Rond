@@ -94,14 +94,11 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
         ];
 
         final matchedNewIds = <String>{};
+        final newShiftsById = {
+          for (final n in newShifts) n.id.value: n,
+        };
         for (final oldS in oldShifts) {
-          ShiftsCompanion? match;
-          for (final n in newShifts) {
-            if (n.id.value == oldS.id) {
-              match = n;
-              break;
-            }
-          }
+          ShiftsCompanion? match = newShiftsById[oldS.id];
           if (match == null && oldS.slotId != null) {
             for (final n in newShifts) {
               if (matchedNewIds.contains(n.id.value)) continue;

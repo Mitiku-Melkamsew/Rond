@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../core/result/result.dart';
 import 'sync_snapshot.dart';
 
@@ -8,6 +10,9 @@ Future<Result<void>> resyncAfter(
   Result<void> written,
 ) async {
   if (written is Err<void>) return written;
-  await sync();
+  // The write has already committed. Downloading/replacing the whole snapshot
+  // is much slower, so do not keep the user waiting behind it. The sync
+  // repository deduplicates requests and leaves the old snapshot usable.
+  unawaited(sync());
   return const Ok<void>(null);
 }

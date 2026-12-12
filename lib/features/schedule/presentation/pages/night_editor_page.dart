@@ -522,9 +522,12 @@ class _BoundaryHandleState extends State<_BoundaryHandle> {
         onVerticalDragStart: (_) => _pixels = 0,
         onVerticalDragUpdate: (details) {
           _pixels += details.delta.dy;
-          final minutes = (_pixels / 2).truncate();
+          // Coalesce tiny finger/mouse movements. This prevents each pointer
+          // event from rebuilding the entire night editor and recalculating
+          // cross-place conflicts.
+          final minutes = ((_pixels / 4).truncate()) * 5;
           if (minutes == 0) return;
-          _pixels -= minutes * 2;
+          _pixels -= (minutes / 5) * 4;
           widget.onDrag(minutes);
         },
         child: SizedBox(

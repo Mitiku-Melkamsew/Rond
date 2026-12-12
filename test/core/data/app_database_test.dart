@@ -7,7 +7,7 @@ import 'package:rond/features/sync/data/datasources/snapshot_local_datasource.da
 
 void main() {
   test(
-    'AppDatabase schemaVersion is 8 and migrates v1/v2 database cleanly',
+    'AppDatabase schemaVersion is 9 and migrates v1/v2 database cleanly',
     () async {
       final dir = await Directory.systemTemp.createTemp('rond_db_test_');
       final dbFile = File('${dir.path}/test.sqlite');
@@ -57,7 +57,7 @@ void main() {
         },
       );
       final db = AppDatabase(v1);
-      expect(db.schemaVersion, 8);
+      expect(db.schemaVersion, 9);
       expect(db.appSettingsTable.actualTableName, 'app_settings');
 
       final rows = await db.select(db.users).get();
