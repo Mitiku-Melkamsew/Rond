@@ -7,8 +7,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
 import '../../../../core/time/community_time_format.dart';
-import '../../../../core/time/time_formatter.dart';
-import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/app_text_field.dart';
@@ -25,6 +23,7 @@ import '../../domain/entities/night_rotation_planner.dart';
 import '../blocs/night_editor_bloc.dart';
 import '../blocs/night_editor_event.dart';
 import '../blocs/night_editor_state.dart';
+import '../widgets/shift_timeline.dart';
 
 /// SHF-2: one simple, vertical night editor.
 ///
@@ -156,24 +155,6 @@ class _NightEditorView extends StatelessWidget {
     );
   }
 
-  Future<void> _pickBoundary(
-    BuildContext context,
-    NightEditorState s,
-    int boundary,
-  ) async {
-    final drafts = s.drafts;
-    if (drafts.isEmpty) return;
-    final minutes = boundary >= drafts.length
-        ? _endMinutes(drafts)
-        : _startMinutes(drafts[boundary]);
-    final initial = TimeOfDay(hour: (minutes ~/ 60) % 24, minute: minutes % 60);
-    final picked = await showAppTimePicker(context, initialTime: initial);
-    if (picked == null || !context.mounted) return;
-    context.read<NightEditorBloc>().add(
-      NightEditorBoundaryPicked(boundary, picked),
-    );
-  }
-
   Future<void> _confirmReset(BuildContext context, NightEditorBloc bloc) async {
     final ok = await confirmDialog(
       context,
@@ -184,6 +165,23 @@ class _NightEditorView extends StatelessWidget {
       danger: true,
     );
     if (ok) bloc.add(const NightEditorResetRequested());
+  }
+
+  Future<void> _pickBoundary(
+    BuildContext context,
+    NightEditorState s,
+    int boundary,
+  ) async {
+    if (s.drafts.isEmpty) return;
+    final minutes = boundary >= s.drafts.length
+        ? _endMinutes(s.drafts)
+        : _startMinutes(s.drafts[boundary]);
+    final initial = TimeOfDay(hour: (minutes ~/ 60) % 24, minute: minutes % 60);
+    final picked = await showAppTimePicker(context, initialTime: initial);
+    if (picked == null || !context.mounted) return;
+    context.read<NightEditorBloc>().add(
+      NightEditorBoundaryPicked(boundary, picked),
+    );
   }
 
   Future<void> _showSaveScopeSheet(
@@ -289,36 +287,29 @@ class _NightEditorView extends StatelessWidget {
             for (final w in s.conflictWarnings)
               InfoBanner(w, tone: Tone.warning),
             SectionLabel('Shifts (${s.drafts.length})'),
-            for (var i = 0; i < s.drafts.length; i++) ...[
-              _ShiftRow(
-                index: i,
-                total: s.drafts.length,
-                draft: s.drafts[i],
-                userNames: userNames,
-                onPickGuards: () => _pickGuards(context, s, i),
-                onPickBoundary: () => _pickBoundary(context, s, i),
-                onDelete: () {
-                  bloc.add(NightEditorShiftRemoved(i));
-                  _showTimesShared(context);
-                },
-              ),
-              if (i < s.drafts.length - 1)
-                _BoundaryHandle(
-                  tooltip: 'Drag to move this time',
-                  onDrag: (delta) =>
-                      bloc.add(NightEditorBoundaryDragged(i + 1, delta)),
-                ),
-            ],
-            if (s.drafts.isNotEmpty)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: () => _pickBoundary(context, s, s.drafts.length),
-                  child: Text(
-                    'Night ends ${_minuteLabel(_endMinutes(s.drafts))}',
-                  ),
+            ShiftTimeline(
+              drafts: s.drafts,
+              onNudge: (boundary, delta) =>
+                  bloc.add(NightEditorBoundaryDragged(boundary, delta)),
+              onPickBoundary: (boundary) => _pickBoundary(context, s, boundary),
+              cardBuilder: (context, i, minHeight) => ShiftTimelineCard(
+                minHeight: minHeight,
+                title: 'Shift ${i + 1}',
+                subtitle: shiftRangeLabel(s.drafts[i]),
+                onDelete: s.drafts.length > 1
+                    ? () {
+                        bloc.add(NightEditorShiftRemoved(i));
+                        _showTimesShared(context);
+                      }
+                    : null,
+                child: _GuardsBlock(
+                  index: i,
+                  draft: s.drafts[i],
+                  userNames: userNames,
+                  onPickGuards: () => _pickGuards(context, s, i),
                 ),
               ),
+            ),
             Gap.xs,
             OutlinedButton.icon(
               onPressed: canAddShift
@@ -352,228 +343,73 @@ class _NightEditorView extends StatelessWidget {
   }
 }
 
-class _ShiftRow extends StatelessWidget {
-  const _ShiftRow({
+class _GuardsBlock extends StatelessWidget {
+  const _GuardsBlock({
     required this.index,
-    required this.total,
     required this.draft,
     required this.userNames,
     required this.onPickGuards,
-    required this.onPickBoundary,
-    required this.onDelete,
   });
 
   final int index;
-  final int total;
   final NightShiftDraft draft;
   final Map<String, String> userNames;
   final VoidCallback onPickGuards;
-  final VoidCallback onPickBoundary;
-  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<NightEditorBloc>();
-    final start = _startMinutes(draft);
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: 74,
-            child: InkWell(
-              onTap: onPickBoundary,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(_minuteLabel(start), style: context.text.titleMedium),
-                    Text(
-                      _durationLabel(draft.durationMinutes),
-                      style: context.text.bodySmall?.copyWith(
-                        color: context.colors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          SizedBox(
-            width: 18,
-            child: Center(
-              child: Container(width: 2, color: context.colors.outline),
-            ),
-          ),
-          Gap.xs,
-          Expanded(
-            child: AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Shift ${index + 1}',
-                          style: context.text.titleMedium,
-                        ),
-                      ),
-                      if (total > 1)
-                        IconButton(
-                          tooltip: 'Delete shift',
-                          icon: Icon(
-                            Icons.delete_outline,
-                            size: 18,
-                            color: context.colors.danger,
-                          ),
-                          onPressed: onDelete,
-                        ),
-                    ],
-                  ),
-                  Gap.xs,
-                  if (draft.guardIds.isEmpty)
-                    InkWell(
-                      onTap: onPickGuards,
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.xs,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'No guard · tap to add',
-                                style: context.text.bodyMedium?.copyWith(
-                                  color: context.colors.danger,
-                                ),
-                              ),
-                            ),
-                            Icon(
-                              Icons.add_circle_outline,
-                              color: context.colors.danger,
-                              size: AppSizes.icon,
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  else ...[
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        for (final gid in draft.guardIds)
-                          InputChip(
-                            avatar: GuardAvatar(
-                              name: userNames[gid] ?? '?',
-                              size: 24,
-                            ),
-                            label: Text(userNames[gid] ?? '?'),
-                            onPressed: onPickGuards,
-                            onDeleted: () =>
-                                bloc.add(NightEditorGuardToggled(index, gid)),
-                          ),
-                      ],
-                    ),
-                    if (draft.guardIds.length < 3)
-                      TextButton.icon(
-                        onPressed: onPickGuards,
-                        icon: const Icon(Icons.add),
-                        label: const Text('Add guard'),
-                      ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A draggable divider between two consecutive shifts. Dragging up or down
-/// adjusts both shifts together, so the night stays contiguous.
-class _BoundaryHandle extends StatefulWidget {
-  const _BoundaryHandle({required this.tooltip, required this.onDrag});
-
-  final String tooltip;
-  final ValueChanged<int> onDrag;
-
-  @override
-  State<_BoundaryHandle> createState() => _BoundaryHandleState();
-}
-
-class _BoundaryHandleState extends State<_BoundaryHandle> {
-  double _pixels = 0;
-
-  @override
-  Widget build(BuildContext context) => MouseRegion(
-    cursor: SystemMouseCursors.resizeUpDown,
-    child: Tooltip(
-      message: widget.tooltip,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onVerticalDragStart: (_) => _pixels = 0,
-        onVerticalDragUpdate: (details) {
-          _pixels += details.delta.dy;
-          // Coalesce tiny finger/mouse movements. This prevents each pointer
-          // event from rebuilding the entire night editor and recalculating
-          // cross-place conflicts.
-          final minutes = ((_pixels / 4).truncate()) * 5;
-          if (minutes == 0) return;
-          _pixels -= (minutes / 5) * 4;
-          widget.onDrag(minutes);
-        },
-        child: SizedBox(
-          height: 28,
+    if (draft.guardIds.isEmpty) {
+      return InkWell(
+        onTap: onPickGuards,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
           child: Row(
             children: [
-              const SizedBox(width: 92),
               Expanded(
-                child: Row(
-                  children: [
-                    Container(
-                      height: 2,
-                      width: 18,
-                      color: context.colors.outline,
-                    ),
-                    Gap.xs,
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.scheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                      ),
-                      child: Icon(
-                        Icons.drag_handle,
-                        size: 18,
-                        color: context.colors.muted,
-                      ),
-                    ),
-                    Gap.xs,
-                    Expanded(
-                      child: Container(
-                        height: 2,
-                        color: context.colors.outline,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  'No guard · tap to add',
+                  style: context.text.bodyMedium?.copyWith(
+                    color: context.colors.danger,
+                  ),
                 ),
+              ),
+              Icon(
+                Icons.add_circle_outline,
+                color: context.colors.danger,
+                size: AppSizes.icon,
               ),
             ],
           ),
         ),
-      ),
-    ),
-  );
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.xs,
+          children: [
+            for (final gid in draft.guardIds)
+              InputChip(
+                avatar: GuardAvatar(name: userNames[gid] ?? '?', size: 24),
+                label: Text(userNames[gid] ?? '?'),
+                onPressed: onPickGuards,
+                onDeleted: () => bloc.add(NightEditorGuardToggled(index, gid)),
+              ),
+          ],
+        ),
+        if (draft.guardIds.length < 3)
+          TextButton.icon(
+            onPressed: onPickGuards,
+            icon: const Icon(Icons.add),
+            label: const Text('Add guard'),
+          ),
+      ],
+    );
+  }
 }
 
 int _startMinutes(NightShiftDraft d) =>
@@ -581,16 +417,3 @@ int _startMinutes(NightShiftDraft d) =>
 
 int _endMinutes(List<NightShiftDraft> drafts) =>
     _startMinutes(drafts.last) + drafts.last.durationMinutes;
-
-String _minuteLabel(int minutes) {
-  final local = DateTime(2026, 1, 1, (minutes ~/ 60) % 24, minutes % 60);
-  return TimeFormatter.time(local, showPeriod: false);
-}
-
-String _durationLabel(int minutes) {
-  final h = minutes ~/ 60;
-  final m = minutes % 60;
-  if (h == 0) return '$m min';
-  if (m == 0) return '${h}h';
-  return '${h}h ${m}m';
-}

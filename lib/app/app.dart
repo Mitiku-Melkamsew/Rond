@@ -5,7 +5,6 @@ import '../core/l10n/app_strings.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/app_theme_preference.dart';
 import '../core/time/community_time.dart';
-import '../features/alarms/domain/entities/alarm_settings_data.dart';
 import '../features/alarms/domain/usecases/watch_alarm_settings.dart';
 import '../features/auth/domain/entities/permissions.dart';
 import '../features/auth/presentation/blocs/auth_bloc.dart';
@@ -22,7 +21,18 @@ class RondApp extends StatefulWidget {
 
 class _RondAppState extends State<RondApp> {
   late final _router = buildRouter(sl<AuthBloc>(), sl<Permissions>());
-  late final Stream<AlarmSettingsData> _settings = sl<WatchAlarmSettings>()();
+
+  /// Only the theme choice matters here, so other alarm-setting writes must not
+  /// rebuild MaterialApp (and with it every themed widget).
+  late final Stream<AppThemePreference> _preference = sl<WatchAlarmSettings>()()
+      .map((s) => s.themeMode)
+      .distinct();
+
+  /// Building a ThemeData is expensive; build each once.
+  late final ThemeData _lightTheme = buildAppTheme(
+    brightness: Brightness.light,
+  );
+  late final ThemeData _darkTheme = buildAppTheme(brightness: Brightness.dark);
 
   ThemeMode _themeMode(AppThemePreference preference) => switch (preference) {
     AppThemePreference.system => ThemeMode.system,
@@ -38,16 +48,15 @@ class _RondAppState extends State<RondApp> {
     ],
     child: RepositoryProvider<CommunityTime>.value(
       value: sl<CommunityTime>(),
-      child: StreamBuilder<AlarmSettingsData>(
-        stream: _settings,
+      child: StreamBuilder<AppThemePreference>(
+        stream: _preference,
         builder: (context, snapshot) {
-          final preference =
-              snapshot.data?.themeMode ?? AppThemePreference.system;
+          final preference = snapshot.data ?? AppThemePreference.system;
           return MaterialApp.router(
             title: AppStrings.appName,
             debugShowCheckedModeBanner: false,
-            theme: buildAppTheme(brightness: Brightness.light),
-            darkTheme: buildAppTheme(brightness: Brightness.dark),
+            theme: _lightTheme,
+            darkTheme: _darkTheme,
             themeMode: _themeMode(preference),
             routerConfig: _router,
           );

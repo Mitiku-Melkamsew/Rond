@@ -27,6 +27,7 @@ import '../blocs/rotation_setup_bloc.dart';
 import '../blocs/rotation_setup_event.dart';
 import '../blocs/rotation_setup_state.dart';
 import '../widgets/night_timeline_widgets.dart';
+import '../widgets/shift_timeline.dart';
 
 /// SHF/ROT: 2-step rotation setup:
 /// 1) Default nightly shifts on a draggable vertical timeline,
@@ -93,6 +94,10 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
     messenger.showSnackBar(
       SnackBar(
         content: const Text('Times shared equally'),
+        // A SnackBar with an action stays until dismissed unless persist is false,
+        // which left Undo covering the Next button.
+        persist: false,
+        duration: const Duration(seconds: 4),
         action: SnackBarAction(
           label: 'Undo',
           onPressed: () {
@@ -444,7 +449,10 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
                       child: FilledButton(
                         onPressed: !online || s.saving
                             ? null
-                            : () => bloc.add(RotationSetupSlotsApplied(drafts)),
+                            : () {
+                                ScaffoldMessenger.of(context).clearSnackBars();
+                                bloc.add(RotationSetupSlotsApplied(drafts));
+                              },
                         child: s.saving
                             ? const SizedBox.square(
                                 dimension: 20,
@@ -460,30 +468,17 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
               ),
               children: [
                 const OfflineBanner(),
-                for (var i = 0; i < drafts.length; i++) ...[
-                  _RotationShiftRow(
-                    index: i,
-                    total: drafts.length,
-                    draft: drafts[i],
-                    onPickBoundary: () => _pickBoundary(i),
-                    onDelete: () => _removeShift(i),
+                ShiftTimeline(
+                  drafts: drafts,
+                  onNudge: _dragBoundary,
+                  onPickBoundary: _pickBoundary,
+                  cardBuilder: (context, i, minHeight) => ShiftTimelineCard(
+                    minHeight: minHeight,
+                    title: 'Shift ${i + 1}',
+                    subtitle: shiftRangeLabel(drafts[i]),
+                    onDelete: drafts.length > 1 ? () => _removeShift(i) : null,
                   ),
-                  if (i < drafts.length - 1)
-                    NightBoundaryHandle(
-                      tooltip: 'Drag to move this time',
-                      onDrag: (delta) => _dragBoundary(i + 1, delta),
-                    ),
-                ],
-                if (drafts.isNotEmpty)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: () => _pickBoundary(drafts.length),
-                      child: Text(
-                        nightMinuteLabel(draftsEndMinutes(drafts)),
-                      ),
-                    ),
-                  ),
+                ),
               ],
             );
           }
@@ -690,91 +685,6 @@ class _FilterPill extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _RotationShiftRow extends StatelessWidget {
-  const _RotationShiftRow({
-    required this.index,
-    required this.total,
-    required this.draft,
-    required this.onPickBoundary,
-    required this.onDelete,
-  });
-
-  final int index;
-  final int total;
-  final NightShiftDraft draft;
-  final VoidCallback onPickBoundary;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final start = draftStartMinutes(draft);
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: 74,
-            child: InkWell(
-              onTap: onPickBoundary,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      nightMinuteLabel(start),
-                      style: context.text.titleMedium,
-                    ),
-                    Text(
-                      nightDurationLabel(draft.durationMinutes),
-                      style: context.text.bodySmall?.copyWith(
-                        color: context.colors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          SizedBox(
-            width: 18,
-            child: Center(
-              child: Container(width: 2, color: context.colors.outline),
-            ),
-          ),
-          Gap.xs,
-          Expanded(
-            child: AppCard(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Shift ${index + 1}',
-                      style: context.text.titleMedium,
-                    ),
-                  ),
-                  if (total > 1)
-                    IconButton(
-                      tooltip: 'Delete shift',
-                      icon: Icon(
-                        Icons.delete_outline,
-                        size: 18,
-                        color: context.colors.danger,
-                      ),
-                      onPressed: onDelete,
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

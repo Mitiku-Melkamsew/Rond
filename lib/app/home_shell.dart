@@ -26,6 +26,13 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
+  /// Created once. Creating it inside build() re-subscribed to the database on
+  /// every rebuild of the shell.
+  late final Stream<List<ShiftChange>> _changes =
+      sl.isRegistered<SyncRepository>()
+      ? sl<SyncRepository>().watchShiftChanges()
+      : Stream.value(const <ShiftChange>[]);
+
   @override
   void initState() {
     super.initState();
@@ -100,12 +107,8 @@ class _HomeShellState extends State<HomeShell> {
       );
     }
 
-    final changesStream = sl.isRegistered<SyncRepository>()
-        ? sl<SyncRepository>().watchShiftChanges()
-        : Stream.value(const <ShiftChange>[]);
-
     return StreamBuilder<List<ShiftChange>>(
-      stream: changesStream,
+      stream: _changes,
       builder: (context, changeSnap) {
         final changes = changeSnap.data ?? const <ShiftChange>[];
         final hasShiftChanges = changes.any((c) => !c.seen && c.forMe);

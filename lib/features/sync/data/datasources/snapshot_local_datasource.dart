@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../../../../core/data/app_database.dart';
@@ -22,6 +24,11 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
   final AppDatabase _db;
   final void Function(String zone)? _onTimeZone;
 
+  /// The last snapshot written, without its timestamp. A sync that brings nothing
+  /// new only moves the last-synced time instead of deleting and re-inserting every
+  /// table, which would make every watched query and screen refresh.
+  String? _lastDigest;
+
   static ShiftChangeKind _parseKind(String raw) => switch (raw) {
     'removed' => ShiftChangeKind.removed,
     'added' => ShiftChangeKind.added,
@@ -30,6 +37,24 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
 
   @override
   Future<DateTime> replaceFromJson(Map<String, dynamic> j) async {
+    final digest = jsonEncode(Map<String, dynamic>.of(j)..remove('synced_at'));
+    if (digest == _lastDigest) {
+      final prev = await _db.select(_db.syncStates).getSingleOrNull();
+      if (prev?.lastSyncedAt != null &&
+          prev?.currentUserId == j['current_user_id']) {
+        final at = DateTime.parse(j['synced_at'] as String).toUtc();
+        await _db
+            .into(_db.syncStates)
+            .insertOnConflictUpdate(
+              SyncStatesCompanion.insert(
+                id: const Value(1),
+                lastSyncedAt: Value(at),
+                currentUserId: Value(prev?.currentUserId),
+              ),
+            );
+        return at;
+      }
+    }
     final payload = SnapshotPayload.fromJson(j);
     await _db.transaction(() async {
       final prevSync = await _db.select(_db.syncStates).getSingleOrNull();
@@ -94,9 +119,7 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
         ];
 
         final matchedNewIds = <String>{};
-        final newShiftsById = {
-          for (final n in newShifts) n.id.value: n,
-        };
+        final newShiftsById = {for (final n in newShifts) n.id.value: n};
         for (final oldS in oldShifts) {
           ShiftsCompanion? match = newShiftsById[oldS.id];
           if (match == null && oldS.slotId != null) {
@@ -258,6 +281,7 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
             ),
           );
     });
+    _lastDigest = digest;
     _onTimeZone?.call(payload.timeZone);
     return payload.syncedAt;
   }
