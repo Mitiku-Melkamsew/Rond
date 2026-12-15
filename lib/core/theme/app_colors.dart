@@ -30,6 +30,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.background,
     required this.surface,
     required this.surfaceSubtle,
+    required this.shadow,
+    required this.shadowStrong,
   });
 
   factory AppColors.fromBrightness(Brightness brightness) =>
@@ -54,6 +56,8 @@ class AppColors extends ThemeExtension<AppColors> {
     background: AppPalette.background,
     surface: AppPalette.surface,
     surfaceSubtle: AppPalette.surfaceSubtle,
+    shadow: AppPalette.shadow,
+    shadowStrong: AppPalette.shadowStrong,
   );
 
   factory AppColors.dark() => const AppColors(
@@ -75,6 +79,8 @@ class AppColors extends ThemeExtension<AppColors> {
     background: AppPalette.darkBackground,
     surface: AppPalette.darkSurface,
     surfaceSubtle: AppPalette.darkSurfaceSubtle,
+    shadow: Colors.transparent,
+    shadowStrong: Colors.transparent,
   );
 
   factory AppColors.fromPalette() => AppColors.light();
@@ -96,7 +102,9 @@ class AppColors extends ThemeExtension<AppColors> {
       outline,
       background,
       surface,
-      surfaceSubtle;
+      surfaceSubtle,
+      shadow,
+      shadowStrong;
 
   Color tone(Tone t) => switch (t) {
     Tone.primary => primary,
@@ -144,6 +152,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? background,
     Color? surface,
     Color? surfaceSubtle,
+    Color? shadow,
+    Color? shadowStrong,
   }) => AppColors(
     primary: primary ?? this.primary,
     primarySoft: primarySoft ?? this.primarySoft,
@@ -163,6 +173,8 @@ class AppColors extends ThemeExtension<AppColors> {
     background: background ?? this.background,
     surface: surface ?? this.surface,
     surfaceSubtle: surfaceSubtle ?? this.surfaceSubtle,
+    shadow: shadow ?? this.shadow,
+    shadowStrong: shadowStrong ?? this.shadowStrong,
   );
 
   @override
@@ -188,6 +200,8 @@ class AppColors extends ThemeExtension<AppColors> {
       background: mix(background, other.background),
       surface: mix(surface, other.surface),
       surfaceSubtle: mix(surfaceSubtle, other.surfaceSubtle),
+      shadow: mix(shadow, other.shadow),
+      shadowStrong: mix(shadowStrong, other.shadowStrong),
     );
   }
 }

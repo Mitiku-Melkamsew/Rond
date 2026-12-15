@@ -74,13 +74,6 @@ class _ShiftTimeFieldsState extends State<ShiftTimeFields> {
     return diff > 0 ? diff : diff + 1440;
   }
 
-  String _durationLabel(int mins) {
-    final h = mins ~/ 60;
-    final m = mins % 60;
-    if (m == 0) return '$h h';
-    return '$h h $m min';
-  }
-
   void _applyDuration(int hours) {
     final total = (widget.start.hour * 60 + widget.start.minute + hours * 60) % 1440;
     widget.onChanged(
@@ -189,7 +182,7 @@ class _ShiftTimeFieldsState extends State<ShiftTimeFields> {
           ),
         ),
         Text(
-          '${TimeFormatter.range(startDt, endDt)} · ${_durationLabel(dur)} · ${widget.afterMidnight ? 'After midnight' : 'Same evening'}',
+          '${TimeFormatter.range(startDt, endDt)} · ${TimeFormatter.duration(dur)} · ${widget.afterMidnight ? 'After midnight' : 'Same evening'}',
           style: context.text.bodySmall?.copyWith(
             color: context.colors.muted,
             fontFeatures: const [FontFeature.tabularFigures()],

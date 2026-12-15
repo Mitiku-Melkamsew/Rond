@@ -5,6 +5,12 @@ import '../../../places/domain/entities/slot.dart';
 import 'overlap.dart';
 import 'shift.dart';
 
+const int _minutesPerDay = 1440;
+const int _nightStartMinutes = 12 * 60; // 12:00, earliest editable boundary
+const int _nightEndMinutes = 36 * 60; // 06:00 the next morning
+const int _minShiftMinutes = 30;
+const int _snapMinutes = 5;
+
 /// Editable watch window for one shift in a night, independent of default [Slot]s.
 class NightShiftDraft extends Equatable {
   const NightShiftDraft({
@@ -67,7 +73,10 @@ class NightRotationPlanner {
         for (final s in sorted)
           () {
             final l = _time.toLocal(s.start);
-            final mins = s.end.difference(s.start).inMinutes.clamp(1, 1440);
+            final mins = s.end
+                .difference(s.start)
+                .inMinutes
+                .clamp(1, _minutesPerDay);
             return NightShiftDraft(
               slotId: s.slotId,
               startTime: Duration(hours: l.hour, minutes: l.minute),
@@ -98,36 +107,27 @@ class NightRotationPlanner {
 
     final last = current.last;
     final lastStart =
-        last.startDayOffset * 1440 + last.startTime.inMinutes;
+        last.startDayOffset * _minutesPerDay + last.startTime.inMinutes;
     final retainedMinutes = (last.durationMinutes + 1) ~/ 2;
     final appendedMinutes = last.durationMinutes - retainedMinutes;
     final appendedStart = lastStart + retainedMinutes;
-    final minuteOfDay = appendedStart % 1440;
+    final minuteOfDay = appendedStart % _minutesPerDay;
     final appended = NightShiftDraft(
-      startTime: Duration(
-        hours: minuteOfDay ~/ 60,
-        minutes: minuteOfDay % 60,
-      ),
-      startDayOffset: appendedStart >= 1440 ? 1 : 0,
+      startTime: Duration(hours: minuteOfDay ~/ 60, minutes: minuteOfDay % 60),
+      startDayOffset: appendedStart >= _minutesPerDay ? 1 : 0,
       durationMinutes: appendedMinutes,
       guardIds: const [],
     );
 
     return [
       ...current.take(current.length - 1),
-      last.copyWith(
-        slotId: () => null,
-        durationMinutes: retainedMinutes,
-      ),
+      last.copyWith(slotId: () => null, durationMinutes: retainedMinutes),
       appended,
     ];
   }
 
   /// Removes a shift and extends its previous neighbor, or the next one if first.
-  List<NightShiftDraft> removeShift(
-    List<NightShiftDraft> current,
-    int index,
-  ) {
+  List<NightShiftDraft> removeShift(List<NightShiftDraft> current, int index) {
     if (current.length <= 1 || index < 0 || index >= current.length) {
       return current;
     }
@@ -138,17 +138,17 @@ class NightRotationPlanner {
     final neighbor = next[neighborIndex];
     if (index == 0) {
       final start =
-          neighbor.startDayOffset * 1440 +
+          neighbor.startDayOffset * _minutesPerDay +
           neighbor.startTime.inMinutes -
           removed.durationMinutes;
-      final minuteOfDay = start % 1440;
+      final minuteOfDay = start % _minutesPerDay;
       next[neighborIndex] = neighbor.copyWith(
         slotId: () => null,
         startTime: Duration(
           hours: minuteOfDay ~/ 60,
           minutes: minuteOfDay % 60,
         ),
-        startDayOffset: start >= 1440 ? 1 : 0,
+        startDayOffset: start >= _minutesPerDay ? 1 : 0,
         durationMinutes: neighbor.durationMinutes + removed.durationMinutes,
       );
     } else {
@@ -176,19 +176,24 @@ class NightRotationPlanner {
       return current;
     }
     final bounds = <int>[
-      for (final d in current) d.startDayOffset * 1440 + d.startTime.inMinutes,
+      for (final d in current)
+        d.startDayOffset * _minutesPerDay + d.startTime.inMinutes,
     ];
     final last = current.last;
     bounds.add(
-      last.startDayOffset * 1440 +
+      last.startDayOffset * _minutesPerDay +
           last.startTime.inMinutes +
           last.durationMinutes,
     );
 
-    final lower = boundary == 0 ? 720 : bounds[boundary - 1] + 30;
-    final upper = boundary == current.length ? 2160 : bounds[boundary + 1] - 30;
+    final lower = boundary == 0
+        ? _nightStartMinutes
+        : bounds[boundary - 1] + _minShiftMinutes;
+    final upper = boundary == current.length
+        ? _nightEndMinutes
+        : bounds[boundary + 1] - _minShiftMinutes;
     if (lower > upper) return current;
-    final snapped = (newMinutes / 5).round() * 5;
+    final snapped = (newMinutes / _snapMinutes).round() * _snapMinutes;
     final value = snapped.clamp(lower, upper);
     if (value == bounds[boundary]) return current;
 
@@ -200,8 +205,8 @@ class NightRotationPlanner {
           final start = next[i];
           return current[i].copyWith(
             slotId: () => null,
-            startTime: Duration(minutes: start % 1440),
-            startDayOffset: start >= 1440 ? 1 : 0,
+            startTime: Duration(minutes: start % _minutesPerDay),
+            startDayOffset: start >= _minutesPerDay ? 1 : 0,
             durationMinutes: next[i + 1] - start,
           );
         }(),

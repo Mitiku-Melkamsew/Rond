@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
-import '../../../../core/clock/clock.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
@@ -60,9 +59,7 @@ class _MembersViewState extends State<_MembersView> {
     final auth = context.watch<AuthBloc>().state;
     final canSetCoord =
         auth is Authenticated && sl<Permissions>().canSetCoordinator(auth.user);
-    final now = sl.isRegistered<Clock>()
-        ? sl<Clock>().now()
-        : DateTime.now().toUtc();
+    final now = nowUtc();
     final time = context.read<CommunityTime?>();
 
     return BlocConsumer<MembersBloc, MembersState>(
@@ -178,7 +175,8 @@ class _MembersViewState extends State<_MembersView> {
                 final unavailable = isUnavailable(item);
                 final unassigned = isUnassigned(item);
 
-                final subtitle = unavailable && item.user.unavailableUntil != null
+                final subtitle =
+                    unavailable && item.user.unavailableUntil != null
                     ? 'Unavailable until ${time != null ? time.day(item.user.unavailableUntil!) : TimeFormatter.day(item.user.unavailableUntil!)}'
                     : !item.user.isActive
                     ? 'Inactive'
@@ -267,7 +265,7 @@ class _MembersViewState extends State<_MembersView> {
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: ctx.colors.danger,
-              foregroundColor: Colors.white,
+              foregroundColor: ctx.scheme.onError,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Remove from place'),
@@ -366,9 +364,7 @@ class _MemberDetailPageState extends State<_MemberDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final now = sl.isRegistered<Clock>()
-        ? sl<Clock>().now()
-        : DateTime.now().toUtc();
+    final now = nowUtc();
     final time = context.read<CommunityTime?>();
 
     return BlocBuilder<MembersBloc, MembersState>(
@@ -409,8 +405,7 @@ class _MemberDetailPageState extends State<_MemberDetailPage> {
                           MemberAvailabilityChanged(
                             userId: item.user.id,
                             until: _pendingUnavailable!
-                                ? (_pendingUntil ??
-                                      DateTime.utc(2099, 1, 1))
+                                ? (_pendingUntil ?? DateTime.utc(2099, 1, 1))
                                 : null,
                             reason: _pendingUnavailable!
                                 ? _pendingReason

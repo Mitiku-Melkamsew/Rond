@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/clock/clock.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
@@ -38,9 +37,7 @@ class _ReturnDatePickerPageState extends State<ReturnDatePickerPage> {
   void initState() {
     super.initState();
     final time = context.read<CommunityTime>();
-    final now = sl.isRegistered<Clock>()
-        ? sl<Clock>().now()
-        : DateTime.now().toUtc();
+    final now = nowUtc();
     final local = time.toLocal(now);
     _todayUtc = DateTime.utc(local.year, local.month, local.day);
     final init = widget.initialDate ?? _todayUtc.add(const Duration(days: 3));

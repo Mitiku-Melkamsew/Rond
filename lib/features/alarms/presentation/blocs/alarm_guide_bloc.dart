@@ -1,8 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../data/datasources/native_alarm_datasource.dart';
 import '../../domain/entities/alarm_settings_data.dart';
 import '../../domain/repositories/alarm_permissions.dart';
+import '../../domain/repositories/native_alarm_api.dart';
 import '../../domain/usecases/save_alarm_settings.dart';
 import '../../domain/usecases/schedule_test_alarm.dart';
 import '../../domain/usecases/watch_alarm_settings.dart';

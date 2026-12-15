@@ -23,6 +23,7 @@ abstract final class AppSizes {
   static const double callChip = 52; // tap-to-call guard chip
   static const double avatar = 40;
   static const double icon = 20;
+  static const double iconSmall = 18;
   static const double iconMedium = 24;
   static const double iconLarge = 40;
   static const double pagePadding = 20;

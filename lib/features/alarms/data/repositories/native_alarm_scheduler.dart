@@ -1,7 +1,7 @@
 import '../../../../core/clock/clock.dart';
 import '../../domain/entities/planned_alarm.dart';
 import '../../domain/repositories/alarm_scheduler.dart';
-import '../datasources/native_alarm_datasource.dart';
+import '../../domain/repositories/native_alarm_api.dart';
 
 /// Local alarm scheduler backed by native Android AlarmClock + ForegroundService (ALM-1..ALM-5).
 class NativeAlarmScheduler implements AlarmScheduler {

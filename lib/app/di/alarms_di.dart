@@ -9,6 +9,7 @@ import '../../features/alarms/domain/entities/alarm_planner.dart';
 import '../../features/alarms/domain/repositories/alarm_permissions.dart';
 import '../../features/alarms/domain/repositories/alarm_scheduler.dart';
 import '../../features/alarms/domain/repositories/alarm_settings_repository.dart';
+import '../../features/alarms/domain/repositories/native_alarm_api.dart';
 import '../../features/alarms/domain/usecases/reschedule_alarms.dart';
 import '../../features/alarms/domain/usecases/save_alarm_settings.dart';
 import '../../features/alarms/domain/usecases/schedule_test_alarm.dart';

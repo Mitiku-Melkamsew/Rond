@@ -2,7 +2,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../domain/entities/alarm_permission_status.dart';
 import '../../domain/repositories/alarm_permissions.dart';
-import 'native_alarm_datasource.dart';
+import '../../domain/repositories/native_alarm_api.dart';
 
 /// Thin injectable bridge over `permission_handler` static helpers for 100% testability.
 abstract interface class PermissionGateway {

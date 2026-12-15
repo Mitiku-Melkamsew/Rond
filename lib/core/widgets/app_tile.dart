@@ -46,10 +46,10 @@ class AppTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final titleColor = inverse
-        ? Colors.white
+        ? context.scheme.onPrimary
         : (dormant ? c.muted : context.scheme.onSurface);
     final subColor = inverse
-        ? Colors.white.withAlpha(220)
+        ? context.scheme.onPrimary.withAlpha(220)
         : (subtitleTone != null ? c.tone(subtitleTone!) : c.muted);
 
     final row = Padding(
@@ -99,7 +99,9 @@ class AppTile extends StatelessWidget {
             Gap.sm,
             Icon(
               Icons.chevron_right,
-              color: inverse ? Colors.white.withAlpha(200) : c.muted,
+              color: inverse
+                  ? context.scheme.onPrimary.withAlpha(200)
+                  : c.muted,
             ),
           ],
         ],

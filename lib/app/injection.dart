@@ -8,8 +8,8 @@ import '../core/clock/clock.dart';
 import '../core/connectivity/connectivity_monitor.dart';
 import '../core/data/app_database.dart';
 import '../core/time/community_time.dart';
-import '../features/alarms/data/datasources/native_alarm_datasource.dart';
 import '../features/alarms/domain/repositories/alarm_permissions.dart';
+import '../features/alarms/domain/repositories/native_alarm_api.dart';
 import '../features/settings/domain/repositories/settings_repository.dart';
 import 'di/alarms_di.dart';
 import 'di/announcements_di.dart';
@@ -22,6 +22,11 @@ import 'di/settings_di.dart';
 import 'di/sync_di.dart';
 
 final sl = GetIt.instance;
+
+/// UTC now from the injected [Clock]. Falls back to the system clock when
+/// dependencies are not configured (for example in a focused widget test).
+DateTime nowUtc() =>
+    sl.isRegistered<Clock>() ? sl<Clock>().now() : const SystemClock().now();
 
 StreamSubscription<String>? _timeZoneSub;
 

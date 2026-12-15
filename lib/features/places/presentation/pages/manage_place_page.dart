@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
 import '../../../../app/router.dart';
-import '../../../../core/clock/clock.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/time/community_time.dart';
 import '../../../../core/time/time_formatter.dart';
@@ -86,9 +85,7 @@ class _ManagePlaceView extends StatelessWidget {
         final guardCount = summary.guardCount;
         final coordinators = summary.coordinators;
 
-        final now = sl.isRegistered<Clock>()
-            ? sl<Clock>().now()
-            : DateTime.now().toUtc();
+        final now = nowUtc();
         final time = context.read<CommunityTime?>();
         final todayLocal = time != null
             ? time.toLocal(now.subtract(const Duration(hours: 12)))

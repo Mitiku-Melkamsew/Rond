@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
-import '../../../../core/clock/clock.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
@@ -73,9 +72,7 @@ class _View extends StatelessWidget {
     required bool canManage,
   }) async {
     final online = context.read<SyncStatusBloc>().state.isOnline;
-    final now = sl.isRegistered<Clock>()
-        ? sl<Clock>().now()
-        : DateTime.now().toUtc();
+    final now = nowUtc();
     final ended = !s.end.isAfter(now);
     if (!canManage || !online || ended || !sl.isRegistered<EditShiftBloc>()) {
       if (guard != null) {
@@ -208,9 +205,7 @@ class _View extends StatelessWidget {
             if (u.night != s.night) u,
         ];
         final timeline = _buildEntries(view);
-        final now = sl.isRegistered<Clock>()
-            ? sl<Clock>().now()
-            : DateTime.now().toUtc();
+        final now = nowUtc();
         final nowLocal = time.toLocal(now.subtract(const Duration(hours: 12)));
         final todayNight = DateTime.utc(
           nowLocal.year,

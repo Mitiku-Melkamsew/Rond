@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
-import '../../../../core/clock/clock.dart';
 import '../../../../core/result/result.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
@@ -117,9 +116,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
     final auth = context.watch<AuthBloc>().state;
     final me = auth is Authenticated ? auth.user : null;
     final time = context.read<CommunityTime>();
-    final now = sl.isRegistered<Clock>()
-        ? sl<Clock>().now()
-        : DateTime.now().toUtc();
+    final now = nowUtc();
     final isCurrentlyUnavailable = me != null && me.isUnavailableAt(now);
 
     if (!_initialized && me != null) {

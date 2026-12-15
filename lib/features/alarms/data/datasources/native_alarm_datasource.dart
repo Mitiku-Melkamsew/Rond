@@ -1,32 +1,6 @@
 import 'package:flutter/services.dart';
 
-/// Platform boundary for the native Android AlarmClock engine (`com.rond.rond/alarms`).
-abstract interface class NativeAlarmApi {
-  Future<void> cancelAll();
-  Future<void> scheduleAll(List<Map<String, Object>> alarms);
-  Future<bool?> canScheduleExactAlarms();
-  Future<bool?> areNotificationsEnabled();
-  Future<bool?> canUseFullScreenIntent() async => true;
-  Future<bool?> isIgnoringBatteryOptimizations();
-  Future<void> openBatteryOptimizationSettings();
-  Future<void> openExactAlarmSettings();
-  Future<void> openNotificationSettings();
-  Future<void> openFullScreenIntentSettings() async {}
-  Future<Map<String, Object?>?> getAlarmSetupInfo();
-  Future<void> setAutostartConfirmed(bool confirmed);
-  Future<void> setAlarmPreferences({
-    required int snoozeMinutes,
-    required String ringtoneKey,
-    String? ringtoneUri,
-  }) async {}
-  Future<void> previewRingtone({
-    required String ringtoneKey,
-    String? ringtoneUri,
-  }) async {}
-  Future<void> stopRingtonePreview() async {}
-  Future<Map<String, String>?> pickRingtone({String? existingUri}) async =>
-      null;
-}
+import '../../domain/repositories/native_alarm_api.dart';
 
 class MethodChannelNativeAlarmApi implements NativeAlarmApi {
   MethodChannelNativeAlarmApi([MethodChannel? channel])
@@ -115,6 +89,9 @@ class MethodChannelNativeAlarmApi implements NativeAlarmApi {
     final uri = map['uri'] as String?;
     final name = map['name'] as String?;
     if (uri == null || uri.isEmpty) return null;
-    return {'uri': uri, 'name': (name == null || name.isEmpty) ? 'Phone ringtone' : name};
+    return {
+      'uri': uri,
+      'name': (name == null || name.isEmpty) ? 'Phone ringtone' : name,
+    };
   }
 }

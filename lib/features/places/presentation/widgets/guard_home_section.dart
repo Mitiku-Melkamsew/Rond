@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/injection.dart';
-import '../../../../core/clock/clock.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
@@ -67,9 +66,7 @@ class GuardHomeSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final time = context.read<CommunityTime>();
-    final now = sl.isRegistered<Clock>()
-        ? sl<Clock>().now()
-        : DateTime.now().toUtc();
+    final now = nowUtc();
     final today = home.todayShift;
     final upcoming = home.upcomingShifts;
     if (today == null && upcoming.isEmpty) return const SizedBox.shrink();
@@ -124,12 +121,16 @@ class GuardHomeSection extends StatelessWidget {
     final showNextShift = nextShift != null && nextGuards.isNotEmpty;
 
     final heroColor = isDark ? c.primarySoft : context.scheme.primary;
-    final heroFg = isDark ? context.scheme.onSurface : Colors.white;
-    final heroMuted = isDark ? c.muted : Colors.white.withAlpha(220);
+    final heroFg = isDark ? context.scheme.onSurface : context.scheme.onPrimary;
+    final heroMuted = isDark
+        ? c.muted
+        : context.scheme.onPrimary.withAlpha(220);
     final heroPillBg = isDark
         ? c.primary.withAlpha(36)
-        : Colors.white.withAlpha(42);
-    final heroSubtleBg = isDark ? c.surface : Colors.white.withAlpha(32);
+        : context.scheme.onPrimary.withAlpha(42);
+    final heroSubtleBg = isDark
+        ? c.surface
+        : context.scheme.onPrimary.withAlpha(32);
 
     final heroCard = AppCard(
       color: heroColor,
@@ -143,7 +144,7 @@ class GuardHomeSection extends StatelessWidget {
             Text(
               'On duty now',
               style: context.text.labelMedium?.copyWith(
-                color: isDark ? c.success : Colors.white,
+                color: isDark ? c.success : context.scheme.onPrimary,
               ),
             ),
             Gap.xs,
@@ -298,7 +299,7 @@ class GuardHomeSection extends StatelessWidget {
                         ),
                         backgroundColor: isDark
                             ? c.surfaceSubtle
-                            : Colors.white.withAlpha(46),
+                            : context.scheme.onPrimary.withAlpha(46),
                         foregroundColor: heroFg,
                       ),
                       icon: const Icon(
@@ -328,11 +329,11 @@ class GuardHomeSection extends StatelessWidget {
                     user: g,
                     surfaceColor: isDark
                         ? c.surface
-                        : Colors.white.withAlpha(36),
+                        : context.scheme.onPrimary.withAlpha(36),
                     foregroundColor: heroFg,
                     borderColor: isDark
                         ? c.primaryBorder
-                        : Colors.white.withAlpha(60),
+                        : context.scheme.onPrimary.withAlpha(60),
                   ),
               ],
             ),

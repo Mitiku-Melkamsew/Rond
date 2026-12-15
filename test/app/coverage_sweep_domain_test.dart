@@ -9,6 +9,7 @@ import 'package:rond/core/data/app_database.dart';
 import 'package:rond/core/result/failure.dart';
 import 'package:rond/core/result/result.dart';
 import 'package:rond/core/time/community_time.dart';
+import 'package:rond/core/time/time_formatter.dart';
 import 'package:rond/core/util/stream_listenable.dart';
 import 'package:rond/features/alarms/data/datasources/native_alarm_datasource.dart';
 import 'package:rond/features/alarms/domain/entities/alarm_settings_data.dart';
@@ -342,9 +343,9 @@ void main() {
       '1',
       'D',
     ]);
-    expect(durationLabel(45), '45 min');
-    expect(durationLabel(120), '2 h');
-    expect(durationLabel(90), '1 h 30 min');
+    expect(TimeFormatter.duration(45), '45 min');
+    expect(TimeFormatter.duration(120), '2 h');
+    expect(TimeFormatter.duration(90), '1 h 30 min');
 
     // slotLabel / nextSlot formatting check
     const sl = Slot(

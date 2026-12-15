@@ -120,6 +120,10 @@ abstract final class AppPalette {
   static const Color textMuted = Slate.s500;
   static const Color textFaint = Slate.s400;
 
+  /// Neutral shadows for light-theme cards. Dark theme uses borders instead.
+  static const Color shadow = Color(0x0D0F172A);
+  static const Color shadowStrong = Color(0x140F172A);
+
   // ---- Dark
   static const Color darkPrimary = Cobalt.s400;
   static const Color darkPrimarySoft = Cobalt.s900;

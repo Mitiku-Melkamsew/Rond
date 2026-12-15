@@ -5,7 +5,6 @@ import '../../../../app/injection.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/time/community_time.dart';
 import '../../../../core/time/community_time_format.dart';
-import '../../../../core/time/time_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/empty_state.dart';
@@ -143,9 +142,6 @@ class _UpdateCard extends StatelessWidget {
     String prefix = '',
   }) {
     if (start == null || end == null) return '$prefix—';
-    final localStart = time.toLocal(start);
-    final localEnd = time.toLocal(end);
-    return '$prefix${time.day(start)} · '
-        '${TimeFormatter.range(localStart, localEnd)}';
+    return '$prefix${time.day(start)} · ${time.range(start, end)}';
   }
 }

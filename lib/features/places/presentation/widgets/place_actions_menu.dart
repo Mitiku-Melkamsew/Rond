@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/gap.dart';
@@ -32,8 +33,8 @@ class PlaceActionsMenu extends StatelessWidget {
           value: 'rename',
           child: Row(
             children: [
-              Icon(Icons.edit_outlined, size: 18),
-              SizedBox(width: 12),
+              Icon(Icons.edit_outlined, size: AppSizes.iconSmall),
+              Gap.sm,
               Text('Rename place'),
             ],
           ),
@@ -42,9 +43,16 @@ class PlaceActionsMenu extends StatelessWidget {
           value: 'delete',
           child: Row(
             children: [
-              Icon(Icons.delete_outline, size: 18, color: c.danger),
-              const SizedBox(width: 12),
-              Text('Delete place', style: TextStyle(color: c.danger)),
+              Icon(
+                Icons.delete_outline,
+                size: AppSizes.iconSmall,
+                color: c.danger,
+              ),
+              Gap.sm,
+              Text(
+                'Delete place',
+                style: context.text.bodyMedium?.copyWith(color: c.danger),
+              ),
             ],
           ),
         ),
@@ -79,7 +87,7 @@ class PlaceActionsMenu extends StatelessWidget {
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: ctx.colors.danger,
-              foregroundColor: Colors.white,
+              foregroundColor: ctx.scheme.onError,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete place'),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/injection.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
@@ -64,7 +65,7 @@ class _SplashPageState extends State<SplashPage> {
             final lastText = hasSaved
                 ? SyncPresentation.from(
                     sync,
-                    now: DateTime.now().toUtc(),
+                    now: nowUtc(),
                     time: context.read<CommunityTime>(),
                   ).detail
                 : null;

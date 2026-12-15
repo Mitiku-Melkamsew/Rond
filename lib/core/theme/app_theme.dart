@@ -103,7 +103,7 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.light}) {
     cardTheme: CardThemeData(
       color: c.surface,
       elevation: 0,
-      shadowColor: isDark ? Colors.transparent : const Color(0x140F172A),
+      shadowColor: isDark ? Colors.transparent : c.shadowStrong,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),

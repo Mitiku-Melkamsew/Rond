@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:rond/features/alarms/data/datasources/native_alarm_datasource.dart';
 import 'package:rond/features/alarms/data/repositories/native_alarm_scheduler.dart';
 import 'package:rond/features/alarms/domain/entities/planned_alarm.dart';
+import 'package:rond/features/alarms/domain/repositories/native_alarm_api.dart';
 
 import '../../../../helpers/fake_clock.dart';
 

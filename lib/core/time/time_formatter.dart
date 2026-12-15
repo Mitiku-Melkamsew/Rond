@@ -70,6 +70,14 @@ abstract final class TimeFormatter {
   static String range(DateTime start, DateTime end, {bool showPeriod = true}) =>
       '${time(start, showPeriod: showPeriod)} – ${time(end, showPeriod: showPeriod)}';
 
+  /// Human duration for shift/slot labels: `45 min`, `1 h`, `1 h 30 min`.
+  static String duration(int minutes) {
+    final h = minutes ~/ 60;
+    final m = minutes % 60;
+    if (h == 0) return '$m min';
+    return m == 0 ? '$h h' : '$h h $m min';
+  }
+
   static String day(DateTime local) {
     if (useEthiopianCalendar) {
       return EthiopianDate.fromGregorian(local).formatShort(gregorian: local);

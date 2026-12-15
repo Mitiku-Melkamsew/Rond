@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../text/name_casing.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_palette.dart';
 import '../theme/app_tokens.dart';
 
 /// Soft pastel circular avatar showing a guard's initials (e.g. "SW", "DK").
@@ -34,7 +33,7 @@ class GuardAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = inverse
-        ? (AppPalette.primaryOnDark, Colors.white)
+        ? (context.scheme.primary, context.scheme.onPrimary)
         : context.colors.avatarTone(name);
     return Container(
       width: size,

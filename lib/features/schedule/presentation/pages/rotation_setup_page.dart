@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
-import '../../../../core/clock/clock.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
@@ -153,9 +152,7 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
     RotationSetupState s,
   ) async {
     final bloc = context.read<RotationSetupBloc>();
-    final now = sl.isRegistered<Clock>()
-        ? sl<Clock>().now()
-        : DateTime.now().toUtc();
+    final now = nowUtc();
     final time = context.read<CommunityTime?>();
     var query = '';
     var filter = _AssignFilter.unassigned;

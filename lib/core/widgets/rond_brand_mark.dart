@@ -39,7 +39,7 @@ class RondBrandMark extends StatelessWidget {
               height: size * 0.08,
               decoration: BoxDecoration(
                 color: Theme.of(context).brightness == Brightness.dark
-                    ? Colors.white
+                    ? context.scheme.onSurface
                     : c.primary,
                 shape: BoxShape.circle,
               ),

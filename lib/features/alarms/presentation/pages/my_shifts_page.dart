@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/injection.dart';
-import '../../../../core/clock/clock.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
@@ -89,9 +88,7 @@ class _MyShiftsViewState extends State<_MyShiftsView> {
       BlocBuilder<MyShiftsBloc, MyShiftsState>(
         builder: (context, state) {
           final time = context.read<CommunityTime>();
-          final now = sl.isRegistered<Clock>()
-              ? sl<Clock>().now()
-              : DateTime.now().toUtc();
+          final now = nowUtc();
           final syncPill = SyncPill(expanded: true, controller: _syncBanner);
           const trailing = AppAccountButton();
 
