@@ -190,7 +190,7 @@ class GuardHomeSection extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.md,
-                  vertical: 6,
+                  vertical: AppSpacing.sm,
                 ),
                 decoration: BoxDecoration(
                   color: heroPillBg,
@@ -226,7 +226,7 @@ class GuardHomeSection extends StatelessWidget {
                             color: c.warning,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: AppSpacing.xxs),
                         Text(
                           'You may miss this shift.',
                           style: context.text.bodySmall?.copyWith(

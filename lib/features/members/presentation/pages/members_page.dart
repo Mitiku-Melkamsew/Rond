@@ -150,14 +150,14 @@ class _MembersViewState extends State<_MembersView> {
                     selected: _filter == _MembersFilter.all,
                     onTap: () => setState(() => _filter = _MembersFilter.all),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.sm),
                   _FilterChipButton(
                     label: 'Unassigned\n$unassignedCount',
                     selected: _filter == _MembersFilter.unassigned,
                     onTap: () =>
                         setState(() => _filter = _MembersFilter.unassigned),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.sm),
                   _FilterChipButton(
                     label: 'Unavailable\n$unavailableCount',
                     selected: _filter == _MembersFilter.unavailable,
@@ -201,7 +201,7 @@ class _MembersViewState extends State<_MembersView> {
                   child: Row(
                     children: [
                       GuardAvatar(name: item.user.displayName),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -228,10 +228,10 @@ class _MembersViewState extends State<_MembersView> {
                       ),
                       if (unavailable) ...[
                         const StatusChip('Unavailable', tone: Tone.warning),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpacing.sm),
                       ] else if (unassigned) ...[
                         const StatusChip('Unassigned', tone: Tone.warning),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpacing.sm),
                       ],
                       CallButton(
                         name: item.user.displayName,
@@ -321,7 +321,7 @@ class _FilterChipButton extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.pill),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
         decoration: BoxDecoration(
           color: selected ? context.scheme.primary : c.surface,
           borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -463,7 +463,7 @@ class _MemberDetailPageState extends State<_MemberDetailPage> {
                     }),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: _AvailabilityChoice(
                     label: 'Unavailable',
@@ -730,7 +730,7 @@ class _AvailabilityChoice extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
         decoration: BoxDecoration(
           color: selected ? context.scheme.primary : c.surface,
           borderRadius: BorderRadius.circular(AppRadius.md),

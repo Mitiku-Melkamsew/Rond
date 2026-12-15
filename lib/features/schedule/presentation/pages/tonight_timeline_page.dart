@@ -121,7 +121,7 @@ class _TimelineRow extends StatelessWidget {
                               entry.place.displayName,
                               style: context.text.titleMedium,
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: AppSpacing.xxs),
                             Text(
                               'Nobody · ${time.range(entry.start, entry.end)}',
                               style: context.text.bodySmall?.copyWith(
@@ -177,7 +177,7 @@ class _TimelineRow extends StatelessWidget {
                           name: g.displayName,
                           phone: g.phone,
                           dormant: !g.isActive,
-                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                         ),
                     ],
                   ),

@@ -222,7 +222,7 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
                           () => filter = _AssignFilter.unassigned,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.sm),
                       _FilterPill(
                         label: 'Other shifts\n${otherShifts.length}',
                         selected: filter == _AssignFilter.otherShifts,
@@ -230,7 +230,7 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
                           () => filter = _AssignFilter.otherShifts,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.sm),
                       _FilterPill(
                         label: 'Unavailable\n${unavailable.length}',
                         selected: filter == _AssignFilter.unavailable,
@@ -276,13 +276,13 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
                             };
 
                             return Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                               child: AppCard(
                                 onTap: () => Navigator.pop(ctx, g.user.id),
                                 child: Row(
                                   children: [
                                     GuardAvatar(name: g.user.displayName),
-                                    const SizedBox(width: 12),
+                                    const SizedBox(width: AppSpacing.md),
                                     Expanded(
                                       child: Column(
                                         crossAxisAlignment:
@@ -522,11 +522,11 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
                           Gap.sm,
                           for (final u in assigned)
                             Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                               child: Row(
                                 children: [
                                   GuardAvatar(name: u.displayName, size: 28),
-                                  const SizedBox(width: 10),
+                                  const SizedBox(width: AppSpacing.md),
                                   Expanded(
                                     child: Text(
                                       u.displayName,
@@ -553,7 +553,7 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
                             onTap: () =>
                                 _pickGuardForSlot(context, i, slot, s),
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                               child: Row(
                                 children: [
                                   Icon(
@@ -561,7 +561,7 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
                                     size: 20,
                                     color: context.scheme.primary,
                                   ),
-                                  const SizedBox(width: 10),
+                                  const SizedBox(width: AppSpacing.md),
                                   Text(
                                     'Add guard',
                                     style: context.text.bodyMedium?.copyWith(
@@ -594,7 +594,7 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
                                         }
                                       },
                               ),
-                              const SizedBox(width: 10),
+                              const SizedBox(width: AppSpacing.md),
                               Expanded(
                                 child: Text(
                                   'Same shift every night',
@@ -636,7 +636,7 @@ class _FilterPill extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.pill),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
         decoration: BoxDecoration(
           color: selected ? context.scheme.primary : c.surface,
           borderRadius: BorderRadius.circular(AppRadius.pill),

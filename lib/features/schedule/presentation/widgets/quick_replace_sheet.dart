@@ -226,7 +226,7 @@ class _QuickReplaceSheetState extends State<QuickReplaceSheet> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.xs),
                 Text(
                   subtitle,
                   style: context.text.bodyMedium?.copyWith(color: c.muted),

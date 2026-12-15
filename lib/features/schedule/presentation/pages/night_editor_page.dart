@@ -157,7 +157,7 @@ class _NightEditorView extends StatelessWidget {
                                 () => filter = _NightGuardFilter.unassigned,
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: AppSpacing.sm),
                             _NightGuardFilterChip(
                               label: 'Other shifts ${otherShifts.length}',
                               selected: filter == _NightGuardFilter.otherShifts,
@@ -165,7 +165,7 @@ class _NightEditorView extends StatelessWidget {
                                 () => filter = _NightGuardFilter.otherShifts,
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: AppSpacing.sm),
                             _NightGuardFilterChip(
                               label: 'Unavailable ${unavailable.length}',
                               selected: filter == _NightGuardFilter.unavailable,
@@ -173,7 +173,7 @@ class _NightEditorView extends StatelessWidget {
                                 () => filter = _NightGuardFilter.unavailable,
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: AppSpacing.sm),
                             _NightGuardFilterChip(
                               label: 'This shift ${thisShift.length}',
                               selected: filter == _NightGuardFilter.thisShift,

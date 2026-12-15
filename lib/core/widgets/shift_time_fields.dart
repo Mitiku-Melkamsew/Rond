@@ -110,7 +110,7 @@ class _ShiftTimeFieldsState extends State<ShiftTimeFields> {
             'Quick presets',
             style: context.text.bodySmall?.copyWith(color: context.colors.muted),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.sm),
           Wrap(
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.xs,
@@ -338,7 +338,7 @@ class _TimeInputRowState extends State<_TimeInputRow> {
             ),
             decoration: const InputDecoration(
               counterText: '',
-              contentPadding: EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+              contentPadding: EdgeInsets.symmetric(vertical: AppSpacing.md, horizontal: AppSpacing.sm),
               hintText: 'HH',
             ),
             onTap: () => _hourCtrl.selection = TextSelection(
@@ -349,7 +349,7 @@ class _TimeInputRowState extends State<_TimeInputRow> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
           child: Text(':', style: context.text.titleMedium),
         ),
         SizedBox(
@@ -366,7 +366,7 @@ class _TimeInputRowState extends State<_TimeInputRow> {
             ),
             decoration: const InputDecoration(
               counterText: '',
-              contentPadding: EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+              contentPadding: EdgeInsets.symmetric(vertical: AppSpacing.md, horizontal: AppSpacing.sm),
               hintText: 'MM',
             ),
             onTap: () => _minCtrl.selection = TextSelection(
@@ -382,7 +382,7 @@ class _TimeInputRowState extends State<_TimeInputRow> {
             showSelectedIcon: false,
             style: SegmentedButton.styleFrom(
               visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
             ),
             segments: [
               ButtonSegment(value: false, label: Text(firstLabel)),

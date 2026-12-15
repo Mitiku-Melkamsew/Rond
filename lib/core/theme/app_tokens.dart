@@ -3,8 +3,10 @@ import 'package:flutter/painting.dart';
 /// Design scales. Pick a step from the scale; never type a raw number in a widget.
 /// Change a value here and every screen follows.
 
-/// Spacing: 4, 8, 12, 16, 24, 32, 48.
+/// Spacing: 1, 2, 4, 8, 12, 16, 24, 32, 48.
 abstract final class AppSpacing {
+  static const double hairline = 1; // divider thickness
+  static const double xxs = 2; // tight gap between stacked labels
   static const double xs = 4, sm = 8, md = 12, lg = 16, xl = 24, xxl = 32;
   static const double xxxl = 48;
 }
@@ -27,6 +29,7 @@ abstract final class AppSizes {
   static const double iconMedium = 24;
   static const double iconLarge = 40;
   static const double pagePadding = 20;
+  static const double timelineGutter = 92; // time labels column in the timeline
   static const double border = 1.0;
   static const double maxContentWidth = 560;
 }

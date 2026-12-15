@@ -67,7 +67,7 @@ class AppPage extends StatelessWidget {
                           style: Theme.of(context).textTheme.headlineMedium,
                         ),
                         if (headingSubtitle != null) ...[
-                          const SizedBox(height: 2),
+                          const SizedBox(height: AppSpacing.xxs),
                           Text(
                             headingSubtitle!,
                             maxLines: 1,
@@ -97,7 +97,7 @@ class AppPage extends StatelessWidget {
                   : Theme.of(context).textTheme.headlineMedium,
             ),
             if (headingSubtitle != null) ...[
-              const SizedBox(height: 2),
+              const SizedBox(height: AppSpacing.xxs),
               Text(
                 headingSubtitle!,
                 maxLines: 1,

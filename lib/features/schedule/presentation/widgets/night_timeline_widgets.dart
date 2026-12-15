@@ -43,7 +43,7 @@ class _NightBoundaryHandleState extends State<NightBoundaryHandle> {
           height: 28,
           child: Row(
             children: [
-              const SizedBox(width: 92),
+              const SizedBox(width: AppSizes.timelineGutter),
               Expanded(
                 child: Row(
                   children: [

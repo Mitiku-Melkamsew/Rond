@@ -80,10 +80,10 @@ class AppTile extends StatelessWidget {
                   ],
                 ),
                 if (subtitleWidget != null) ...[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.xxs),
                   subtitleWidget!,
                 ] else if (subtitle != null) ...[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.xxs),
                   Text(
                     subtitle!,
                     style: context.text.bodyMedium?.copyWith(color: subColor),

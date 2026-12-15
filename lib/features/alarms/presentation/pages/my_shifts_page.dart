@@ -364,7 +364,7 @@ class _ShiftItemCard extends StatelessWidget {
             for (var i = 0; i < shift.companions.length; i++)
               Padding(
                 padding: EdgeInsets.only(
-                  bottom: i == shift.companions.length - 1 ? 0 : AppSpacing.xs,
+                  bottom: i == shift.companions.length - AppSpacing.hairline ? 0 : AppSpacing.xs,
                 ),
                 child: Container(
                   decoration: BoxDecoration(

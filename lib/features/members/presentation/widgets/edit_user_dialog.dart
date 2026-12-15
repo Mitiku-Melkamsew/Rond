@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/injection.dart';
 import '../../../../core/text/name_casing.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../domain/entities/app_user.dart';
@@ -68,12 +69,12 @@ class _EditUserDialogViewState extends State<_EditUserDialogView> {
               children: [
                 if (s.error != null) ...[
                   InfoBanner(s.error!, tone: Tone.danger),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                 ],
                 AppTextField(label: 'First name', controller: _first),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 AppTextField(label: 'Last name', controller: _last),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 AppTextField(
                   label: 'Phone number',
                   controller: _phone,

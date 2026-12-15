@@ -141,7 +141,7 @@ class _PlacesViewState extends State<_PlacesView> {
                             'Your schedule changed',
                             style: context.text.titleMedium,
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: AppSpacing.xxs),
                           Text(
                             '$unseenCount ${unseenCount == 1 ? 'shift' : 'shifts'} updated. See what’s new.',
                             style: context.text.bodyMedium?.copyWith(

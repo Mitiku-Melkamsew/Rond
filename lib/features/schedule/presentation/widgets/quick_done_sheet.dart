@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/injection.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/gap.dart';
 import '../../../../core/widgets/guard_tile.dart';
@@ -75,7 +76,7 @@ class _QuickDoneSheetState extends State<QuickDoneSheet> {
               name: r.name,
               phone: r.phone,
               subtitle: r.description,
-              padding: const EdgeInsets.symmetric(vertical: 6),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
             ),
           Gap.lg,
           FilledButton(

@@ -82,7 +82,7 @@ class ShiftCard extends StatelessWidget {
                     'Nobody',
                     style: context.text.titleMedium?.copyWith(color: c.danger),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.xxs),
                   Text(
                     time.range(view.shift.start, view.shift.end),
                     style: context.text.bodySmall?.copyWith(color: c.muted),
@@ -188,7 +188,7 @@ class GapTimelineCard extends StatelessWidget {
                   'Nobody',
                   style: context.text.titleMedium?.copyWith(color: c.danger),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpacing.xxs),
                 Text(
                   rangeText,
                   style: context.text.bodySmall?.copyWith(color: c.muted),

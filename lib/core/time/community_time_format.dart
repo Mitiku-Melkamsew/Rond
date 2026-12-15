@@ -1,6 +1,13 @@
 import 'community_time.dart';
 import 'time_formatter.dart';
 
+/// Evening hour after which a same-day shift reads as "Tonight" rather than
+/// "Today". This is a label choice, not the 18:00 night boundary in the SRS.
+const int _tonightStartsAtHour = 17;
+
+/// Early-morning hour before which a same-day shift still reads as "Tonight".
+const int _tonightEndsAtHour = 6;
+
 /// Formats UTC instants in the community time zone, 12-hour style (NFR-USE-2).
 extension CommunityTimeFormat on CommunityTime {
   String clock(DateTime utc, {bool showPeriod = true}) =>
@@ -30,7 +37,12 @@ extension CommunityTimeFormat on CommunityTime {
       startLocal.day,
     );
     final diffDays = startDay.difference(nowDay).inDays;
-    if (diffDays <= 0) return startLocal.hour >= 17 || startLocal.hour < 6 ? 'Tonight' : 'Today';
+    if (diffDays <= 0) {
+      final hour = startLocal.hour;
+      return hour >= _tonightStartsAtHour || hour < _tonightEndsAtHour
+          ? 'Tonight'
+          : 'Today';
+    }
     if (diffDays == 1) return 'Tomorrow';
     if (diffDays <= 6) return 'In $diffDays days';
     return null;

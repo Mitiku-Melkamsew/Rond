@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
 import '../../../../core/time/community_time_format.dart';
 import '../../../../core/time/time_formatter.dart';
@@ -87,7 +88,7 @@ class _View extends StatelessWidget {
                     child: const Text('Back'),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: FilledButton(
                     onPressed: s.applying || !online
@@ -128,10 +129,10 @@ class _View extends StatelessWidget {
                       TimeFormatter.day(n.date),
                       style: context.text.titleMedium,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpacing.xs),
                     for (final u in n.uncovered)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
+                        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
                         child: Text(
                           'No guard: ${time.range(u.start, u.end)}',
                           style: context.text.bodySmall?.copyWith(
@@ -141,7 +142,7 @@ class _View extends StatelessWidget {
                       ),
                     for (final l in n.lines)
                       Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                         child: Row(
                           children: [
                             SizedBox(

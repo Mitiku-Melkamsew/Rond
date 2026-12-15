@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/injection.dart';
 import '../../../../core/text/name_casing.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_text_field.dart';
@@ -87,12 +88,12 @@ class _FormState extends State<_Form> {
             Text(fullName, style: context.text.titleMedium),
             Text('Phone: $digits'),
             if (_smartphone && createdPw.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 'First-time password: $createdPw',
                 style: context.text.titleMedium,
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.xs),
               Text(
                 'Share this password with them so they can sign in.',
                 style: context.text.bodySmall?.copyWith(

@@ -237,7 +237,7 @@ class _View extends StatelessWidget {
                     child: Row(
                       children: [
                         Icon(Icons.drag_handle, size: 18),
-                        SizedBox(width: 12),
+                        SizedBox(width: AppSpacing.md),
                         Text('Edit default shifts'),
                       ],
                     ),
@@ -248,7 +248,7 @@ class _View extends StatelessWidget {
                       child: Row(
                         children: [
                           Icon(Icons.calendar_today_outlined, size: 18),
-                          SizedBox(width: 12),
+                          SizedBox(width: AppSpacing.md),
                           Text('Create next 30 nights'),
                         ],
                       ),
@@ -259,7 +259,7 @@ class _View extends StatelessWidget {
                       child: Row(
                         children: [
                           Icon(Icons.refresh, size: 18),
-                          SizedBox(width: 12),
+                          SizedBox(width: AppSpacing.md),
                           Text('Reset this night'),
                         ],
                       ),
@@ -305,7 +305,7 @@ class _View extends StatelessWidget {
                         }
                       },
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -477,7 +477,7 @@ class _View extends StatelessWidget {
                     ),
                     for (final u in otherGaps.take(5))
                       AppTile(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                         title:
                             '${TimeFormatter.day(u.night)} · ${time.range(u.range.start, u.range.end)}',
                         trailing: Text(
