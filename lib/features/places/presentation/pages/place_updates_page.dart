@@ -55,8 +55,6 @@ class PlaceUpdatesPage extends StatelessWidget {
                   color: context.colors.muted,
                 ),
               ),
-              for (final change in changes)
-                _UpdateCard(change: change, time: time),
               if (unseen > 0)
                 OutlinedButton.icon(
                   onPressed: () =>
@@ -64,6 +62,8 @@ class PlaceUpdatesPage extends StatelessWidget {
                   icon: const Icon(Icons.done_all),
                   label: const Text('Mark all as seen'),
                 ),
+              for (final change in changes)
+                _UpdateCard(change: change, time: time),
             ],
           ],
         );

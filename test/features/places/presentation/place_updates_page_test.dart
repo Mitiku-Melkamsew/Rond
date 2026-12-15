@@ -89,6 +89,10 @@ void main() {
     expect(find.text('Shift changed'), findsOneWidget);
     expect(find.text('Shift removed'), findsOneWidget);
     expect(find.text('Shift added'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Mark all as seen')).dy,
+      lessThan(tester.getTopLeft(find.text('Shift changed')).dy),
+    );
 
     await tester.tap(find.text('Mark all as seen'));
     await tester.pumpAndSettle();
