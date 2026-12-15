@@ -1,6 +1,6 @@
 # Software Requirements Specification: Rond, Community Night Watch App
 
-**Version:** 1.2 | **Date:** 2026-11-26 | **Audience:** developers and AI coding agents
+**Version:** 1.3 | **Date:** 2026-12-15 | **Audience:** developers and AI coding agents
 
 ## 1. Introduction
 
@@ -216,7 +216,7 @@ This matches the real practice: 'if Abebe and Kebede are together on 05:00 tonig
 
 ### 4.13 Updates (UPD)
 
-- UPD-1 (P1): Schedule changes made by other people are surfaced in-app (there are no push notifications, Section 1.2). After each sync the app compares the new snapshot with the previous one and records future shifts that were added, removed, or moved in time. Coordinators and GAs see the changes for their own place, reached from the place hub's Updates card and from the Manage tab dot. The Updates list shows the newest first, with a New chip on unseen items, the shift's was/now times, and a 'Mark all as seen' action.
+- UPD-1 (P1): Schedule and guard availability changes are surfaced in-app (there are no push notifications, Section 1.2). After each sync the app compares the new snapshot with the previous one and records future shifts that were added, removed, or moved in time, assignments newly made to the signed-in guard, and availability changes made by other members of managed places. Coordinators and GAs see place changes from the place hub's Updates card and the Manage tab dot; guards see their own shift changes in My Shifts and the schedule-change badge. Updates are available after the relevant device syncs. The place Updates list shows the newest first, with a New chip on unseen items and a 'Mark all as seen' action.
 - UPD-2 (P1): A guard's own affected shifts stay marked on My shifts (tab dot and New chip), independently of the coordinator's place updates. Seen state is stored locally per device; the change list is rebuilt from the next successful sync.
 
 ## 5. Data Requirements
@@ -262,7 +262,7 @@ The GA has every capability in every place. Only a GA can create users and reset
 
 ## 7. External Interfaces
 
-- **User interface:** Android Material design, portrait, usable one-handed, readable at night (dark theme SHOULD be supported). All strings are externalized for localization; English only at launch.
+- **User interface:** Android Material design, portrait, usable one-handed, readable at night (dark theme SHOULD be supported). English is the shipped language; full string externalization/localization is not yet implemented and remains future work.
 - **Phone dialer:** via `tel:` URI.
 - **OS alarm and notification APIs:** exact alarms and local notifications, rescheduled on boot.
 - **Supabase:** REST (PostgREST) and Auth through the official Dart client with the anonymous key only. The service-role key MUST NOT appear in the app. The `create-user` and password-reset Edge Functions hold the privileged key server-side.
@@ -318,7 +318,7 @@ lib/
 Rules:
 
 - Dependencies point inward only: presentation -> domain <- data.
-- `domain` MUST NOT import Flutter, Drift, Supabase or any plugin, and follows a strict one-class-per-file rule across `entities/`, `repositories/`, and `usecases/`.
+- `domain` MUST NOT import Flutter, Drift, Supabase or any plugin. New domain concepts SHOULD have one primary class per file; small, tightly coupled value objects may share a file where that improves discoverability.
 - Repository interfaces live in `domain/repositories/`; implementations live in `data/repositories/`. Data models (DTOs, DB rows) are mapped to entities at the `data` boundary.
 - Presentation interacts only with BLoCs/use cases, never directly with repositories or data sources (`get_it` resolves BLoCs at route/screen boundaries; widgets never call `sl<UseCase>()` directly).
 - Business logic is pure and injectable. At minimum these are standalone domain components: `RotationGenerator` (BR-1 to BR-3), `DutyResolver` (BR-4), `Permissions` (Section 6), `WatchGuardHome` (DUT-1), `AffectedGuardsCalculator` (AFF-3), `AlarmPlanner` (ALM-1), and `NameCasing` (USR-1).
@@ -328,10 +328,10 @@ Rules:
 ### 9.3 Test-Driven Development
 
 - Every requirement is implemented test-first: write a failing test (red), make it pass with the simplest code (green), then refactor.
-- Test pyramid: `test/` mirrors `lib/` feature-for-feature and layer-for-layer (unit tests for domain entities/use cases with mocked repositories, data/repository tests with mocked data sources and in-memory Drift, BLoC tests via `bloc_test`, widget tests for screens and routing guards), plus `integration_test/` and SQL security tests.
+- Test pyramid: `test/` is organized by layer and feature (unit tests for domain entities/use cases with mocked repositories, data/repository tests with mocked data sources and in-memory Drift, BLoC tests via `bloc_test`, widget tests for screens and routing guards), plus SQL security tests. A dedicated `integration_test/` suite is not currently present.
 - Test names or comments reference requirement IDs (e.g. `ROT-2`).
 - Database security is tested too: RLS policies are covered by SQL tests (e.g. pgTAP via the Supabase CLI), including a test that a coordinator cannot edit another place and a guard cannot edit anything.
-- Targets enforced in CI: at least 95% line coverage in `domain`, at least 80% overall (excluding generated `**/*.g.dart` files); `flutter analyze` clean; `dart format` enforced.
+- Engineering targets: keep `flutter analyze` clean, format changed Dart files, and add focused tests for behavior changes. Coverage goals (95% in `domain`, 80% overall excluding generated files) are not currently enforced by repository CI.
 - A change is Done only when: tests are written first and pass, analysis is clean, the requirement ID is traceable, and this SRS is updated if behavior or architecture constraints changed.
 
 ### 9.4 Rules for coding agents

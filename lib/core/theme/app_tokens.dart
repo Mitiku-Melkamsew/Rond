@@ -30,6 +30,7 @@ abstract final class AppSizes {
   static const double iconLarge = 40;
   static const double pagePadding = 20;
   static const double timelineGutter = 92; // time labels column in the timeline
+  static const double timelineRailWidth = 56;
   static const double border = 1.0;
   static const double maxContentWidth = 560;
 }

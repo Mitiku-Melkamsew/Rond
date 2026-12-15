@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/injection.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/time/community_time.dart';
-import '../../../../core/time/community_time_format.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/empty_state.dart';
@@ -12,6 +11,7 @@ import '../../../../core/widgets/gap.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../../sync/domain/entities/shift_change.dart';
 import '../../../sync/domain/repositories/sync_repository.dart';
+import '../../../sync/presentation/widgets/shift_change_details.dart';
 
 /// UPD-1: schedule changes for one place, shown to its coordinators and GAs.
 class PlaceUpdatesPage extends StatelessWidget {
@@ -42,7 +42,8 @@ class PlaceUpdatesPage extends StatelessWidget {
                 child: EmptyState(
                   icon: Icons.notifications_none_outlined,
                   title: 'No updates yet',
-                  message: 'Changes to this place’s schedule will appear here.',
+                  message:
+                      'Schedule and guard availability changes will appear here.',
                 ),
               )
             else ...[
@@ -83,23 +84,14 @@ class _UpdateCard extends StatelessWidget {
       ShiftChangeKind.added => (Icons.add_circle_outline, 'Shift added'),
       ShiftChangeKind.removed => (Icons.remove_circle_outline, 'Shift removed'),
       ShiftChangeKind.changed => (Icons.edit_outlined, 'Shift changed'),
-    };
-    final detail = switch (change.kind) {
-      ShiftChangeKind.removed => _range(
-        time,
-        change.oldStart,
-        change.oldEnd,
-        prefix: 'Was ',
+      ShiftChangeKind.assigned => (
+        Icons.assignment_ind_outlined,
+        'Shift assigned',
       ),
-      ShiftChangeKind.added => _range(
-        time,
-        change.newStart,
-        change.newEnd,
-        prefix: 'Now ',
+      ShiftChangeKind.availabilityChanged => (
+        Icons.event_busy_outlined,
+        'Guard availability changed',
       ),
-      ShiftChangeKind.changed =>
-        '${_range(time, change.oldStart, change.oldEnd, prefix: 'Was ')}\n'
-            '${_range(time, change.newStart, change.newEnd, prefix: 'Now ')}',
     };
     return AppCard(
       child: Row(
@@ -121,27 +113,12 @@ class _UpdateCard extends StatelessWidget {
                   ],
                 ),
                 Gap.xs,
-                Text(
-                  detail,
-                  style: context.text.bodyMedium?.copyWith(
-                    color: context.colors.muted,
-                  ),
-                ),
+                ShiftChangeDetails(change: change, time: time),
               ],
             ),
           ),
         ],
       ),
     );
-  }
-
-  String _range(
-    CommunityTime time,
-    DateTime? start,
-    DateTime? end, {
-    String prefix = '',
-  }) {
-    if (start == null || end == null) return '$prefix—';
-    return '$prefix${time.day(start)} · ${time.range(start, end)}';
   }
 }

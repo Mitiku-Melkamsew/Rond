@@ -23,6 +23,7 @@ import '../../../../core/widgets/status_chip.dart';
 import '../../../auth/presentation/blocs/auth_bloc.dart';
 import '../../../auth/presentation/blocs/auth_state.dart';
 import '../../../sync/domain/entities/shift_change.dart';
+import '../../../sync/presentation/widgets/shift_change_details.dart';
 import '../../../sync/presentation/blocs/sync_status_bloc.dart';
 import '../../../sync/presentation/blocs/sync_status_event.dart';
 import '../../../sync/presentation/widgets/sync_details_banner.dart';
@@ -84,176 +85,174 @@ class _MyShiftsViewState extends State<_MyShiftsView> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      BlocBuilder<MyShiftsBloc, MyShiftsState>(
-        builder: (context, state) {
-          final time = context.read<CommunityTime>();
-          final now = nowUtc();
-          final syncPill = SyncPill(expanded: true, controller: _syncBanner);
-          const trailing = AppAccountButton();
+  Widget build(
+    BuildContext context,
+  ) => BlocBuilder<MyShiftsBloc, MyShiftsState>(
+    builder: (context, state) {
+      final time = context.read<CommunityTime>();
+      final now = nowUtc();
+      final syncPill = SyncPill(expanded: true, controller: _syncBanner);
+      const trailing = AppAccountButton();
 
-          if (state.loading) {
-            return AppPage(
-              heading: AppStrings.myShifts,
-              headingSubtitle: 'Upcoming',
-              headingMiddle: syncPill,
-              headingTrailing: trailing,
-              children: const [SkeletonList(count: 4)],
-            );
+      if (state.loading) {
+        return AppPage(
+          heading: AppStrings.myShifts,
+          headingSubtitle: 'Upcoming',
+          headingMiddle: syncPill,
+          headingTrailing: trailing,
+          children: const [SkeletonList(count: 4)],
+        );
+      }
+
+      if (state.shiftChanges.any((c) => !c.seen)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            context.read<MyShiftsBloc>().add(const MyShiftsChangesSeen());
           }
+        });
+      }
 
-          if (state.shiftChanges.any((c) => !c.seen)) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) {
-                context.read<MyShiftsBloc>().add(const MyShiftsChangesSeen());
-              }
-            });
-          }
+      final auth = context.watch<AuthBloc>().state;
+      final me = auth is Authenticated ? auth.user : null;
+      final isUnavailable = me != null && me.isUnavailableAt(now);
+      final c = context.colors;
 
-          final auth = context.watch<AuthBloc>().state;
-          final me = auth is Authenticated ? auth.user : null;
-          final isUnavailable = me != null && me.isUnavailableAt(now);
-          final c = context.colors;
+      final shifts = state.shifts;
+      final changesByShiftId = {
+        for (final ch in state.shiftChanges) ch.shiftId: ch,
+      };
+      final removedChanges = [
+        for (final ch in state.shiftChanges)
+          if (ch.kind == ShiftChangeKind.removed) ch,
+      ];
 
-          final shifts = state.shifts;
-          final changesByShiftId = {
-            for (final ch in state.shiftChanges) ch.shiftId: ch,
-          };
-          final removedChanges = [
-            for (final ch in state.shiftChanges)
-              if (ch.kind == ShiftChangeKind.removed) ch,
-          ];
+      final entries = <_ShiftEntry>[
+        for (final s in shifts)
+          _ShiftEntry(
+            sortAt: s.shift.start,
+            shift: s,
+            change: changesByShiftId[s.shift.id],
+          ),
+        for (final r in removedChanges)
+          if (r.oldStart != null && !shifts.any((s) => s.shift.id == r.shiftId))
+            _ShiftEntry(sortAt: r.oldStart!, removed: r),
+      ]..sort((a, b) => a.sortAt.compareTo(b.sortAt));
 
-          final entries = <_ShiftEntry>[
-            for (final s in shifts)
-              _ShiftEntry(
-                sortAt: s.shift.start,
-                shift: s,
-                change: changesByShiftId[s.shift.id],
-              ),
-            for (final r in removedChanges)
-              if (r.oldStart != null &&
-                  !shifts.any((s) => s.shift.id == r.shiftId))
-                _ShiftEntry(sortAt: r.oldStart!, removed: r),
-          ]..sort((a, b) => a.sortAt.compareTo(b.sortAt));
-
-          final children = <Widget>[
-            SyncDetailsBanner(controller: _syncBanner),
-            if (isUnavailable)
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                decoration: BoxDecoration(
-                  color: c.warningSoft,
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  border: Border.all(color: c.warning.withAlpha(70)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'You’re unavailable until ${time.day(me.unavailableUntil!)}',
-                      style: context.text.titleMedium?.copyWith(
-                        color: c.warning,
-                      ),
-                    ),
-                    Gap.xs,
-                    Text(
-                      'You won’t get shifts before then.',
-                      style: context.text.bodyMedium?.copyWith(
-                        color: c.warning,
-                      ),
-                    ),
-                    Gap.md,
-                    FilledButton(
-                      onPressed: () => context.push('/availability'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, AppSizes.pill),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg,
-                        ),
-                      ),
-                      child: const Text('Change'),
-                    ),
-                  ],
-                ),
-              ),
-          ];
-
-          if (entries.isEmpty) {
-            children.add(
-              SizedBox(
-                height: 300,
-                child: EmptyState(
-                  icon: Icons.calendar_today_outlined,
-                  title: 'No shifts yet',
-                  message:
-                      'Your coordinator hasn’t given you a shift. They’ll appear here.',
-                  action: state.coordinator == null
-                      ? null
-                      : FilledButton.tonalIcon(
-                          onPressed: () => launchUrl(
-                            Uri(scheme: 'tel', path: state.coordinator!.phone),
-                          ),
-                          icon: const Icon(
-                            Icons.phone_outlined,
-                            size: AppSizes.icon,
-                          ),
-                          label: const Text('Call coordinator'),
-                        ),
-                ),
-              ),
-            );
-          } else {
-            String? lastMonth;
-            for (final entry in entries) {
-              final month = _monthHeader(entry.sortAt, time);
-              if (month != lastMonth) {
-                lastMonth = month;
-                children.add(SectionLabel(month));
-              }
-              if (entry.removed != null) {
-                children.add(
-                  _RemovedShiftCard(change: entry.removed!, time: time),
-                );
-              } else if (entry.shift != null) {
-                final s = entry.shift!;
-                final expanded = _expanded.contains(s.shift.id);
-                children.add(
-                  _ShiftItemCard(
-                    shift: s,
-                    change: entry.change,
-                    now: now,
-                    time: time,
-                    expanded: expanded,
-                    onToggleExpand: () => setState(() {
-                      if (expanded) {
-                        _expanded.remove(s.shift.id);
-                      } else {
-                        _expanded.add(s.shift.id);
-                      }
-                    }),
-                  ),
-                );
-              }
-            }
-          }
-
-          return AppPage(
-            heading: AppStrings.myShifts,
-            headingSubtitle: 'Upcoming',
-            headingMiddle: syncPill,
-            headingTrailing: trailing,
-            onRefresh: () async => context.read<SyncStatusBloc?>()?.add(
-              const SyncRefreshRequested(),
+      final children = <Widget>[
+        SyncDetailsBanner(controller: _syncBanner),
+        if (isUnavailable)
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            decoration: BoxDecoration(
+              color: c.warningSoft,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: c.warning.withAlpha(70)),
             ),
-            children: children,
-          );
-        },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'You’re unavailable until ${time.day(me.unavailableUntil!)}',
+                  style: context.text.titleMedium?.copyWith(color: c.warning),
+                ),
+                Gap.xs,
+                Text(
+                  'You won’t get shifts before then.',
+                  style: context.text.bodyMedium?.copyWith(color: c.warning),
+                ),
+                Gap.md,
+                FilledButton(
+                  onPressed: () => context.push('/availability'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, AppSizes.pill),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
+                  ),
+                  child: const Text('Change'),
+                ),
+              ],
+            ),
+          ),
+      ];
+
+      if (entries.isEmpty) {
+        children.add(
+          SizedBox(
+            height: 300,
+            child: EmptyState(
+              icon: Icons.calendar_today_outlined,
+              title: 'No shifts yet',
+              message:
+                  'Your coordinator hasn’t given you a shift. They’ll appear here.',
+              action: state.coordinator == null
+                  ? null
+                  : FilledButton.tonalIcon(
+                      onPressed: () => launchUrl(
+                        Uri(scheme: 'tel', path: state.coordinator!.phone),
+                      ),
+                      icon: const Icon(
+                        Icons.phone_outlined,
+                        size: AppSizes.icon,
+                      ),
+                      label: const Text('Call coordinator'),
+                    ),
+            ),
+          ),
+        );
+      } else {
+        String? lastMonth;
+        for (final entry in entries) {
+          final month = _monthHeader(entry.sortAt, time);
+          if (month != lastMonth) {
+            lastMonth = month;
+            children.add(SectionLabel(month));
+          }
+          if (entry.removed != null) {
+            children.add(_RemovedShiftCard(change: entry.removed!, time: time));
+          } else if (entry.shift != null) {
+            final s = entry.shift!;
+            final expanded = _expanded.contains(s.shift.id);
+            children.add(
+              _ShiftItemCard(
+                shift: s,
+                change: entry.change,
+                now: now,
+                time: time,
+                expanded: expanded,
+                onToggleExpand: () => setState(() {
+                  if (expanded) {
+                    _expanded.remove(s.shift.id);
+                  } else {
+                    _expanded.add(s.shift.id);
+                  }
+                }),
+              ),
+            );
+          }
+        }
+      }
+
+      return AppPage(
+        heading: AppStrings.myShifts,
+        headingSubtitle: 'Upcoming',
+        headingMiddle: syncPill,
+        headingTrailing: trailing,
+        onRefresh: () async =>
+            context.read<SyncStatusBloc?>()?.add(const SyncRefreshRequested()),
+        children: children,
       );
+    },
+  );
 }
 
 class _ShiftEntry {
-  const _ShiftEntry({required this.sortAt, this.shift, this.change, this.removed});
+  const _ShiftEntry({
+    required this.sortAt,
+    this.shift,
+    this.change,
+    this.removed,
+  });
   final DateTime sortAt;
   final MyShift? shift;
   final ShiftChange? change;
@@ -280,9 +279,17 @@ class _ShiftItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final rel = time.relativeShiftLabel(now, shift.shift.start, shift.shift.end);
+    final rel = time.relativeShiftLabel(
+      now,
+      shift.shift.start,
+      shift.shift.end,
+    );
     final isToday = rel == 'Today' || !shift.shift.start.isAfter(now);
     final isChanged = change?.kind == ShiftChangeKind.changed;
+    final isAssigned =
+        change?.kind == ShiftChangeKind.assigned ||
+        change?.kind == ShiftChangeKind.added;
+    final hasUpdate = isChanged || isAssigned;
     final dayText = isToday
         ? 'Tonight · ${time.day(shift.shift.start)}'
         : (rel == 'Tomorrow'
@@ -292,18 +299,17 @@ class _ShiftItemCard extends StatelessWidget {
     final compNames = shift.companions
         .map((u) => u.displayName.split(' ').first)
         .join(' & ');
-    final subLine = isChanged &&
-            change?.oldStart != null &&
-            change?.oldEnd != null
-        ? 'Was ${time.range(change!.oldStart!, change!.oldEnd!, showPeriod: false)}. Now ${time.range(shift.shift.start, shift.shift.end, showPeriod: false)}.'
+    final subLine =
+        isChanged && change?.oldStart != null && change?.oldEnd != null
+        ? formatShiftChangeDetails(change!, time, showPeriod: false)
         : (compNames.isEmpty ? 'Watching solo' : 'With $compNames');
 
     final canExpand = shift.companions.isNotEmpty;
 
     return AppCard(
-      color: isToday && !isChanged ? c.primarySoft : c.surface,
-      borderColor: isChanged
-          ? c.warning.withAlpha(150)
+      color: isToday && !hasUpdate ? c.primarySoft : c.surface,
+      borderColor: hasUpdate
+          ? (isChanged ? c.warning.withAlpha(150) : c.primaryBorder)
           : (isToday ? c.primaryBorder : null),
       padding: const EdgeInsets.all(AppSpacing.lg),
       onTap: canExpand ? onToggleExpand : null,
@@ -320,6 +326,8 @@ class _ShiftItemCard extends StatelessWidget {
               ),
               if (isChanged) ...[
                 const StatusChip('Updated', tone: Tone.primary),
+              ] else if (isAssigned) ...[
+                const StatusChip('New shift', tone: Tone.success),
               ] else if (rel != null) ...[
                 StatusChip(
                   rel,
@@ -335,7 +343,11 @@ class _ShiftItemCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  time.range(shift.shift.start, shift.shift.end, showPeriod: false),
+                  time.range(
+                    shift.shift.start,
+                    shift.shift.end,
+                    showPeriod: false,
+                  ),
                   style: context.text.headlineMedium?.copyWith(
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
@@ -356,7 +368,7 @@ class _ShiftItemCard extends StatelessWidget {
           ),
           Gap.xs,
           Text(
-            '${shift.placeName} · $subLine',
+            '${shift.placeName} · ${isAssigned ? 'Newly assigned to you' : subLine}',
             style: context.text.bodyMedium?.copyWith(color: c.muted),
           ),
           if (expanded && canExpand) ...[
@@ -364,7 +376,9 @@ class _ShiftItemCard extends StatelessWidget {
             for (var i = 0; i < shift.companions.length; i++)
               Padding(
                 padding: EdgeInsets.only(
-                  bottom: i == shift.companions.length - AppSpacing.hairline ? 0 : AppSpacing.xs,
+                  bottom: i == shift.companions.length - AppSpacing.hairline
+                      ? 0
+                      : AppSpacing.xs,
                 ),
                 child: Container(
                   decoration: BoxDecoration(

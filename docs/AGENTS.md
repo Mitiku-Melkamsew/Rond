@@ -1,6 +1,7 @@
 # Instructions for coding agents
 
 Read `docs/SRS.md`, `docs/ARCHITECTURE.md` and `docs/THEMING.md` before changing anything. The SRS wins if they disagree.
+Use the screen and route index in `docs/ARCHITECTURE.md` to find the owning page before tracing a UI change.
 
 ## Rules
 - Clean Architecture per feature: `presentation -> domain <- data`. `domain` is pure Dart: no Flutter,

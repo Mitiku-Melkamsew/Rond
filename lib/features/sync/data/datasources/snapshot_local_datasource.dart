@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../../../../core/data/app_database.dart';
 import '../../../../core/text/name_casing.dart';
+import '../../../../core/util/combine_latest.dart';
 import '../../domain/entities/shift_change.dart';
 import '../models/snapshot_payload.dart';
 
@@ -32,6 +33,8 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
   static ShiftChangeKind _parseKind(String raw) => switch (raw) {
     'removed' => ShiftChangeKind.removed,
     'added' => ShiftChangeKind.added,
+    'assigned' => ShiftChangeKind.assigned,
+    'availability' => ShiftChangeKind.availabilityChanged,
     _ => ShiftChangeKind.changed,
   };
 
@@ -87,6 +90,8 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
         final manager = isGa || managedPlaceIds.isNotEmpty;
 
         final oldGuardRows = await _db.select(_db.shiftGuards).get();
+        final oldUsers = await _db.select(_db.users).get();
+        final oldUsersById = {for (final user in oldUsers) user.id: user};
         final oldGuardsByShift = <String, Set<String>>{};
         for (final g in oldGuardRows) {
           (oldGuardsByShift[g.shiftId] ??= <String>{}).add(g.userId);
@@ -202,7 +207,31 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
         // Shifts that did not exist on the previous sync.
         for (final n in newShifts) {
           if (matchedNewIds.contains(n.id.value)) continue;
-          if (oldShiftIds.contains(n.id.value)) continue;
+          if (oldShiftIds.contains(n.id.value)) {
+            final wasAssigned =
+                (oldGuardsByShift[n.id.value] ?? const <String>{}).contains(me);
+            final isAssigned =
+                (newGuardsByShift[n.id.value] ?? const <String>{}).contains(me);
+            if (!manager && !wasAssigned && isAssigned) {
+              diffRows.add(
+                ShiftChangesCompanion.insert(
+                  id: 'asg_${n.id.value}',
+                  shiftId: n.id.value,
+                  placeId: n.placeId.value,
+                  placeName: newPlaceNames[n.placeId.value] ?? '',
+                  kind: 'assigned',
+                  oldStartAt: const Value.absent(),
+                  oldEndAt: const Value.absent(),
+                  newStartAt: Value(n.startAt.value.toUtc()),
+                  newEndAt: Value(n.endAt.value.toUtc()),
+                  detectedAt: now,
+                  seen: const Value(false),
+                  forMe: const Value(true),
+                ),
+              );
+            }
+            continue;
+          }
           diffRows.add(
             ShiftChangesCompanion.insert(
               id: 'add_${n.id.value}',
@@ -221,6 +250,46 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
               ),
             ),
           );
+        }
+
+        if (manager) {
+          for (final user in payload.users) {
+            final userId = user.id.value;
+            if (userId == me) continue;
+            final oldUser = oldUsersById[userId];
+            if (oldUser == null) continue;
+
+            final oldUntil = oldUser.unavailableUntil?.toUtc();
+            final newUntil = user.unavailableUntil.value?.toUtc();
+            final reasonChanged =
+                oldUser.unavailableReason != user.unavailableReason.value;
+            if (oldUntil == newUntil && !reasonChanged) continue;
+
+            final placeIds = {
+              for (final membership in payload.memberships)
+                if (membership.userId.value == userId &&
+                    managedPlaceIds.contains(membership.placeId.value))
+                  membership.placeId.value,
+            };
+            for (final placeId in placeIds) {
+              diffRows.add(
+                ShiftChangesCompanion.insert(
+                  id: 'avl_${userId}_$placeId',
+                  shiftId: userId,
+                  placeId: placeId,
+                  placeName: newPlaceNames[placeId] ?? '',
+                  kind: 'availability',
+                  oldStartAt: Value(oldUntil),
+                  oldEndAt: const Value.absent(),
+                  newStartAt: Value(newUntil),
+                  newEndAt: const Value.absent(),
+                  detectedAt: now,
+                  seen: const Value(false),
+                  forMe: const Value(false),
+                ),
+              );
+            }
+          }
         }
       }
 
@@ -294,26 +363,40 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
 
   @override
   Stream<List<ShiftChange>> watchShiftChanges() =>
-      (_db.select(
-        _db.shiftChanges,
-      )..orderBy([(t) => OrderingTerm.desc(t.detectedAt)])).watch().map(
-        (rows) => [
-          for (final r in rows)
-            ShiftChange(
-              id: r.id,
-              shiftId: r.shiftId,
-              placeId: r.placeId,
-              placeName: r.placeName,
-              kind: _parseKind(r.kind),
-              oldStart: r.oldStartAt?.toUtc(),
-              oldEnd: r.oldEndAt?.toUtc(),
-              newStart: r.newStartAt?.toUtc(),
-              newEnd: r.newEndAt?.toUtc(),
-              detectedAt: r.detectedAt.toUtc(),
-              seen: r.seen,
-              forMe: r.forMe,
-            ),
+      combineLatest<List<ShiftChange>>(
+        [
+          (_db.select(
+            _db.shiftChanges,
+          )..orderBy([(t) => OrderingTerm.desc(t.detectedAt)])).watch(),
+          _db.select(_db.users).watch(),
         ],
+        (values) {
+          final rows = values[0] as List<ShiftChangeRow>;
+          final users = values[1] as List<UserRow>;
+          final names = {
+            for (final user in users) user.id: NameCasing.titleCase(user.name),
+          };
+          return [
+            for (final row in rows)
+              ShiftChange(
+                id: row.id,
+                shiftId: row.shiftId,
+                placeId: row.placeId,
+                placeName: row.placeName,
+                kind: _parseKind(row.kind),
+                oldStart: row.oldStartAt?.toUtc(),
+                oldEnd: row.oldEndAt?.toUtc(),
+                newStart: row.newStartAt?.toUtc(),
+                newEnd: row.newEndAt?.toUtc(),
+                detectedAt: row.detectedAt.toUtc(),
+                seen: row.seen,
+                forMe: row.forMe,
+                subjectName: row.kind == 'availability'
+                    ? names[row.shiftId]
+                    : null,
+              ),
+          ];
+        },
       );
 
   @override

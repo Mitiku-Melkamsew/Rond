@@ -19,6 +19,7 @@ import '../../../places/domain/usecases/watch_guard_home.dart';
 import '../../domain/usecases/set_my_availability.dart';
 import '../blocs/auth_bloc.dart';
 import '../blocs/auth_state.dart';
+import '../widgets/availability_widgets.dart';
 import 'availability_saved_page.dart';
 
 enum _ReturnPreset { tomorrow, in3Days, in1Week, custom, notSure }
@@ -169,7 +170,9 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
               : time.day(conflicts.first.shift.start);
 
           final showExistingUnavailableSummary =
-              isCurrentlyUnavailable && _selectedUnavailable && !_editingExisting;
+              isCurrentlyUnavailable &&
+              _selectedUnavailable &&
+              !_editingExisting;
 
           Widget? bottomCta;
           if (_selectedUnavailable) {
@@ -273,7 +276,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                     ],
                   ),
                 ),
-              _AvailabilitySegmented(
+              AvailabilitySegmented(
                 unavailableSelected: _selectedUnavailable,
                 onChanged: (unavail) => setState(() {
                   _selectedUnavailable = unavail;
@@ -329,7 +332,8 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                       ],
                       Gap.md,
                       FilledButton.tonal(
-                        onPressed: () => setState(() => _editingExisting = true),
+                        onPressed: () =>
+                            setState(() => _editingExisting = true),
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(0, AppSizes.pill),
                           padding: const EdgeInsets.symmetric(
@@ -352,25 +356,25 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                   spacing: AppSpacing.sm,
                   runSpacing: AppSpacing.sm,
                   children: [
-                    _OptionPill(
+                    OptionPill(
                       label: 'Tomorrow',
                       selected: _preset == _ReturnPreset.tomorrow,
                       onTap: () =>
                           setState(() => _preset = _ReturnPreset.tomorrow),
                     ),
-                    _OptionPill(
+                    OptionPill(
                       label: 'In 3 days',
                       selected: _preset == _ReturnPreset.in3Days,
                       onTap: () =>
                           setState(() => _preset = _ReturnPreset.in3Days),
                     ),
-                    _OptionPill(
+                    OptionPill(
                       label: 'In 1 week',
                       selected: _preset == _ReturnPreset.in1Week,
                       onTap: () =>
                           setState(() => _preset = _ReturnPreset.in1Week),
                     ),
-                    _OptionPill(
+                    OptionPill(
                       label: 'Pick a date',
                       selected: _preset == _ReturnPreset.custom,
                       onTap: () async {
@@ -386,7 +390,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                         }
                       },
                     ),
-                    _OptionPill(
+                    OptionPill(
                       label: 'Not sure',
                       selected: _preset == _ReturnPreset.notSure,
                       onTap: () =>
@@ -408,12 +412,11 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                   runSpacing: AppSpacing.sm,
                   children: [
                     for (final r in _reasons)
-                      _OptionPill(
+                      OptionPill(
                         label: r,
                         selected: _reason == r,
-                        onTap: () => setState(
-                          () => _reason = _reason == r ? null : r,
-                        ),
+                        onTap: () =>
+                            setState(() => _reason = _reason == r ? null : r),
                       ),
                   ],
                 ),
@@ -449,147 +452,6 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _AvailabilitySegmented extends StatelessWidget {
-  const _AvailabilitySegmented({
-    required this.unavailableSelected,
-    required this.onChanged,
-  });
-
-  final bool unavailableSelected;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.xs),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: c.outline),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _SegmentTile(
-              label: 'Available',
-              icon: Icons.check_rounded,
-              selected: !unavailableSelected,
-              bg: c.successSoft,
-              fg: c.success,
-              onTap: () => onChanged(false),
-            ),
-          ),
-          Gap.xs,
-          Expanded(
-            child: _SegmentTile(
-              label: 'Unavailable',
-              selected: unavailableSelected,
-              bg: c.warningSoft,
-              fg: c.warning,
-              onTap: () => onChanged(true),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SegmentTile extends StatelessWidget {
-  const _SegmentTile({
-    required this.label,
-    this.icon,
-    required this.selected,
-    required this.bg,
-    required this.fg,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData? icon;
-  final bool selected;
-  final Color bg;
-  final Color fg;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final radius = BorderRadius.circular(AppRadius.md);
-    return Material(
-      color: selected ? bg : Colors.transparent,
-      borderRadius: radius,
-      child: InkWell(
-        borderRadius: radius,
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: AppSizes.minTap),
-          alignment: Alignment.center,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: AppSizes.icon, color: selected ? fg : c.muted),
-                Gap.xs,
-              ],
-              Text(
-                label,
-                style: context.text.titleMedium?.copyWith(
-                  color: selected ? fg : c.muted,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _OptionPill extends StatelessWidget {
-  const _OptionPill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Material(
-      color: selected ? c.primary : c.surface,
-      borderRadius: BorderRadius.circular(AppRadius.pill),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: AppSizes.pill),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.sm,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: Border.all(color: selected ? c.primary : c.outline),
-          ),
-          child: Text(
-            label,
-            style: context.text.labelLarge?.copyWith(
-              fontSize: AppFont.body,
-              color: selected ? onColor(c.primary) : context.scheme.onSurface,
-            ),
-          ),
-        ),
       ),
     );
   }

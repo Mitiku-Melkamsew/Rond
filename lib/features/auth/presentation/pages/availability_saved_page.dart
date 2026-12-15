@@ -43,35 +43,37 @@ class AvailabilitySavedPage extends StatelessWidget {
     final String title;
     final String body;
 
-    if (args.becameAvailable) {
-      icon = Icons.check_rounded;
-      iconBg = c.successSoft;
-      iconFg = c.success;
-      title = 'You’re available again';
-      body =
-          'Let $coordFirst know so they can plan shifts for you.';
-    } else if (!args.syncedOnline) {
+    if (!args.syncedOnline) {
       icon = Icons.cloud_off_outlined;
       iconBg = c.warningSoft;
       iconFg = c.warning;
       title = 'Saved on your phone';
       body =
           'It hasn’t reached $coordFirst yet. Call now. We’ll send it when you’re online.';
+    } else if (args.becameAvailable) {
+      icon = Icons.check_rounded;
+      iconBg = c.successSoft;
+      iconFg = c.success;
+      title = 'You’re available again';
+      body =
+          '$coordFirst will see your availability update the next time they sync. Call if you need to discuss shift cover.';
     } else {
       icon = Icons.check_rounded;
       iconBg = c.successSoft;
       iconFg = c.success;
-      title = 'Saved. Now call $coordFirst';
+      title = 'Saved';
       body = args.affectedSummary != null
-          ? 'A quick call helps your coordinator plan cover for ${args.affectedSummary}.'
-          : 'A quick call helps your coordinator plan shifts.';
+          ? '$coordFirst will see this in Updates the next time they sync. Call if you need to discuss cover for ${args.affectedSummary}.'
+          : '$coordFirst will see this in Updates the next time they sync. Call if you need to discuss shift cover.';
     }
 
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+            constraints: const BoxConstraints(
+              maxWidth: AppSizes.maxContentWidth,
+            ),
             child: Padding(
               padding: const EdgeInsets.all(AppSizes.pagePadding),
               child: Column(

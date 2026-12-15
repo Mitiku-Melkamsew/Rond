@@ -14,6 +14,7 @@ import 'package:rond/features/members/domain/usecases/move_member.dart';
 import 'package:rond/features/members/domain/usecases/remove_member.dart';
 import 'package:rond/features/members/domain/usecases/reset_password.dart';
 import 'package:rond/features/members/domain/usecases/set_user_active.dart';
+import 'package:rond/features/members/domain/usecases/set_user_availability.dart';
 import 'package:rond/features/members/domain/usecases/update_membership.dart';
 import 'package:rond/features/members/domain/usecases/update_user.dart';
 import 'package:rond/features/members/domain/usecases/watch_addable_users.dart';
@@ -49,6 +50,8 @@ class _MockWatchUserAdminItems extends Mock implements WatchUserAdminItems {}
 class _MockResetPassword extends Mock implements ResetPassword {}
 
 class _MockSetUserActive extends Mock implements SetUserActive {}
+
+class _MockSetUserAvailability extends Mock implements SetUserAvailability {}
 
 class _MockCreateUser extends Mock implements CreateUser {}
 
@@ -252,6 +255,7 @@ void main() {
         final watch = _MockWatchUserAdminItems();
         final reset = _MockResetPassword();
         final setActive = _MockSetUserActive();
+        final setAvailability = _MockSetUserAvailability();
         const adminItem = UserAdminItem(u1, 2);
 
         when(() => watch()).thenAnswer((_) => Stream.value(const [adminItem]));
@@ -263,6 +267,13 @@ void main() {
         ).thenAnswer((_) async => const Ok<void>(null));
         when(
           () => setActive(userId: 'u1', active: false),
+        ).thenAnswer((_) async => const Ok<void>(null));
+        when(
+          () => setAvailability(
+            userId: 'u1',
+            until: any(named: 'until'),
+            reason: any(named: 'reason'),
+          ),
         ).thenAnswer((_) async => const Ok<void>(null));
 
         expect(const AdminUsersQueryChanged('x').props, ['x']);
@@ -277,8 +288,16 @@ void main() {
           const AdminUserActiveUpdated(item: adminItem, active: true).props,
           [adminItem, true],
         );
+        expect(
+          const AdminUserAvailabilityUpdated(
+            userId: 'u1',
+            until: null,
+            reason: null,
+          ).props,
+          ['u1', null, null],
+        );
 
-        final bloc = AdminUsersBloc(watch, reset, setActive)
+        final bloc = AdminUsersBloc(watch, reset, setActive, setAvailability)
           ..add(const AdminUsersStarted());
         await Future<void>.delayed(Duration.zero);
 
@@ -296,11 +315,25 @@ void main() {
 
         bloc.add(const AdminUserActiveUpdated(item: adminItem, active: true));
         await Future<void>.delayed(Duration.zero);
-        expect(bloc.state.feedback, 'Adane Kebede is available again');
+        expect(bloc.state.feedback, 'Adane Kebede account reactivated');
 
         bloc.add(const AdminUserActiveUpdated(item: adminItem, active: false));
         await Future<void>.delayed(Duration.zero);
         expect(bloc.state.affectedRows, hasLength(1));
+
+        final unavailableUntil = DateTime.utc(2026, 12, 18);
+        bloc.add(
+          AdminUserAvailabilityUpdated(userId: 'u1', until: unavailableUntil),
+        );
+        await Future<void>.delayed(Duration.zero);
+        verify(
+          () => setAvailability(
+            userId: 'u1',
+            until: unavailableUntil,
+            reason: null,
+          ),
+        ).called(1);
+        expect(bloc.state.feedback, 'Adane Kebede marked unavailable');
 
         when(
           () => reset(userId: 'u1', password: 'bad'),

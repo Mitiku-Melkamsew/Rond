@@ -6,24 +6,31 @@ import '../../../schedule/domain/entities/affected_guard.dart';
 import '../../domain/entities/user_admin_item.dart';
 import '../../domain/usecases/reset_password.dart';
 import '../../domain/usecases/set_user_active.dart';
+import '../../domain/usecases/set_user_availability.dart';
 import '../../domain/usecases/watch_user_admin_items.dart';
 import 'admin_users_event.dart';
 import 'admin_users_state.dart';
 
 class AdminUsersBloc extends Bloc<AdminUsersEvent, AdminUsersState> {
-  AdminUsersBloc(this._watchUsers, this._resetPassword, this._setUserActive)
-    : super(const AdminUsersState()) {
+  AdminUsersBloc(
+    this._watchUsers,
+    this._resetPassword,
+    this._setUserActive,
+    this._setUserAvailability,
+  ) : super(const AdminUsersState()) {
     on<AdminUsersStarted>(_onStarted);
     on<AdminUsersQueryChanged>(_onQueryChanged);
     on<AdminUsersFilterChanged>(_onFilterChanged);
     on<AdminUserPasswordReset>(_onPasswordReset);
     on<AdminUserActiveUpdated>(_onActiveUpdated);
+    on<AdminUserAvailabilityUpdated>(_onAvailabilityUpdated);
     on<AdminUsersFeedbackCleared>(_onFeedbackCleared);
   }
 
   final WatchUserAdminItems _watchUsers;
   final ResetPassword _resetPassword;
   final SetUserActive _setUserActive;
+  final SetUserAvailability _setUserAvailability;
 
   Future<void> _onStarted(
     AdminUsersStarted event,
@@ -75,7 +82,7 @@ class AdminUsersBloc extends Bloc<AdminUsersEvent, AdminUsersState> {
     if (event.active) {
       emit(
         state.copyWith(
-          feedback: '${item.user.displayName} is available again',
+          feedback: '${item.user.displayName} account reactivated',
           isError: false,
         ),
       );
@@ -89,12 +96,39 @@ class AdminUsersBloc extends Bloc<AdminUsersEvent, AdminUsersState> {
               name: item.user.displayName,
               phone: item.user.phone,
               description:
-                  'Marked unavailable, ${item.upcomingShifts} upcoming shifts still assigned',
+                  'Account deactivated, ${item.upcomingShifts} upcoming shifts still assigned',
             ),
           ],
         ),
       );
     }
+  }
+
+  Future<void> _onAvailabilityUpdated(
+    AdminUserAvailabilityUpdated event,
+    Emitter<AdminUsersState> emit,
+  ) async {
+    final res = await _setUserAvailability(
+      userId: event.userId,
+      until: event.until,
+      reason: event.reason,
+    );
+    if (res is Err<void>) {
+      emit(state.copyWith(feedback: failureText(res.failure), isError: true));
+      return;
+    }
+    final user = state.items
+        .where((item) => item.user.id == event.userId)
+        .firstOrNull
+        ?.user;
+    emit(
+      state.copyWith(
+        feedback: user == null
+            ? 'Availability updated'
+            : '${user.displayName} marked ${event.until == null ? 'available' : 'unavailable'}',
+        isError: false,
+      ),
+    );
   }
 
   void _onFeedbackCleared(

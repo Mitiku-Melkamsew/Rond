@@ -569,13 +569,14 @@ void main() {
       final aub = _MockAdminUsersBloc();
       final tzb = _MockTimeZoneBloc();
 
-      const u2 = AppUser(
+      final u2 = AppUser(
         id: 'u2',
         name: 'Kebede Inactive',
         phone: '0922000002',
         isGeneralAdmin: true,
         hasSmartphone: false,
         isActive: false,
+        unavailableUntil: DateTime.utc(2099),
       );
       final night = DateTime.utc(2030, 11, 25);
       final sh = Shift(
@@ -643,7 +644,7 @@ void main() {
       final esInit = EditShiftState(
         shiftId: 'sh1',
         loading: false,
-        data: EditShiftData(sh, [sh], const [u1, u2], const {
+        data: EditShiftData(sh, [sh], [u1, u2], const {
           'p1': 'Market',
         }, const []),
         start: sh.start,
@@ -675,7 +676,7 @@ void main() {
         ),
       );
       when(() => aub.state).thenReturn(
-        AdminUsersState(loading: false, items: const [UserAdminItem(u2, 0)]),
+        AdminUsersState(loading: false, items: [UserAdminItem(u2, 0)]),
       );
       when(
         () => tzb.state,
@@ -737,21 +738,18 @@ void main() {
       ).called(1);
       r4.dispose();
 
-      // 5. AdminUsersPage: search, filter, Add user, Edit details, Mark available on inactive
+      // 5. AdminUsersPage: search, filter, Add user, and make a user available
       final r5 = await pushPage(tester, const AdminUsersPage());
       await tester.enterText(find.byType(TextField), '0922');
       verify(() => aub.add(const AdminUsersQueryChanged('0922'))).called(1);
-      await tester.tap(find.text('Active (0)'));
+      await tester.tap(find.text('Active accounts (0)'));
       verify(
         () => aub.add(const AdminUsersFilterChanged(UserFilter.active)),
       ).called(1);
       await tester.tap(find.byType(Switch));
       verify(
         () => aub.add(
-          const AdminUserActiveUpdated(
-            item: UserAdminItem(u2, 0),
-            active: true,
-          ),
+          const AdminUserAvailabilityUpdated(userId: 'u2', until: null),
         ),
       ).called(1);
       await tester.tap(find.text('Add user'));

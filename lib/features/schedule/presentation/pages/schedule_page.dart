@@ -24,16 +24,14 @@ import '../../../auth/presentation/blocs/auth_state.dart';
 import '../../../members/domain/entities/app_user.dart';
 import '../../../sync/presentation/blocs/sync_status_bloc.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
-import '../../domain/entities/night_view.dart';
 import '../../domain/entities/shift.dart';
-import '../../domain/entities/time_range.dart';
 import '../blocs/edit_shift_bloc.dart';
 import '../blocs/schedule_bloc.dart';
 import '../blocs/schedule_event.dart';
 import '../blocs/schedule_state.dart';
 import '../widgets/quick_done_sheet.dart';
 import '../widgets/quick_replace_sheet.dart';
-import '../widgets/shift_card.dart';
+import '../widgets/schedule_timeline.dart';
 
 /// SHF-1..7: place schedule timeline with quick guard replacement and Done/Undo sheets.
 class SchedulePage extends StatelessWidget {
@@ -152,26 +150,6 @@ class _View extends StatelessWidget {
     }
   }
 
-  List<_TimelineEntry> _buildEntries(NightView view) {
-    final entries = <_TimelineEntry>[
-      for (final sv in view.shifts)
-        _TimelineEntry(start: sv.shift.start, shiftView: sv),
-    ];
-    for (final gap in view.uncovered) {
-      final hasMatchingEmptyShift = view.shifts.any(
-        (sv) =>
-            sv.guards.isEmpty &&
-            !sv.shift.start.isAfter(gap.start) &&
-            !sv.shift.end.isBefore(gap.end),
-      );
-      if (!hasMatchingEmptyShift) {
-        entries.add(_TimelineEntry(start: gap.start, gap: gap));
-      }
-    }
-    entries.sort((a, b) => a.start.compareTo(b.start));
-    return entries;
-  }
-
   @override
   Widget build(BuildContext context) {
     final time = context.read<CommunityTime>();
@@ -204,7 +182,6 @@ class _View extends StatelessWidget {
           for (final u in s.upcomingUncovered)
             if (u.night != s.night) u,
         ];
-        final timeline = _buildEntries(view);
         final now = nowUtc();
         final nowLocal = time.toLocal(now.subtract(const Duration(hours: 12)));
         final todayNight = DateTime.utc(
@@ -305,7 +282,9 @@ class _View extends StatelessWidget {
                         }
                       },
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.sm,
+                        ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -393,77 +372,29 @@ class _View extends StatelessWidget {
                   ],
                 ),
               )
-            else ...[
-              for (final item in timeline)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 56,
-                      child: TimeRailStamp(utc: item.start, time: time),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: item.shiftView != null
-                          ? ShiftCard(
-                              item.shiftView!,
-                              time,
-                              () {
-                                if (canManage) {
-                                  _openQuickSheet(
-                                    context,
-                                    item.shiftView!.shift,
-                                    canManage: canManage,
-                                  );
-                                }
-                              },
-                              showAddGuard: canManage,
-                              onGuardTap: canManage
-                                  ? (_) {}
-                                  : (g) => _openQuickSheet(
-                                      context,
-                                      item.shiftView!.shift,
-                                      guard: g,
-                                      canManage: false,
-                                    ),
-                              onAddGuard: canManage
-                                  ? () => _openQuickSheet(
-                                      context,
-                                      item.shiftView!.shift,
-                                      canManage: canManage,
-                                    )
-                                  : null,
-                            )
-                          : GapTimelineCard(
-                              rangeText: time.range(
-                                item.gap!.start,
-                                item.gap!.end,
-                              ),
-                              onAddGuard: !canManage || view.shifts.isEmpty
-                                  ? null
-                                  : () {
-                                      final before =
-                                          view.shifts
-                                              .where(
-                                                (v) => !v.shift.start.isAfter(
-                                                  item.gap!.start,
-                                                ),
-                                              )
-                                              .lastOrNull ??
-                                          view.shifts.firstOrNull;
-                                      if (before != null) {
-                                        _openQuickSheet(
-                                          context,
-                                          before.shift,
-                                          canManage: canManage,
-                                        );
-                                      }
-                                    },
-                            ),
-                    ),
-                  ],
+            else
+              ScheduleTimeline(
+                view: view,
+                time: time,
+                canManage: canManage,
+                onShiftAction: (shift, guard) => _openQuickSheet(
+                  context,
+                  shift,
+                  guard: guard,
+                  canManage: canManage && guard == null,
                 ),
-            ],
+                onAddGuardToShift: (shift) =>
+                    _openQuickSheet(context, shift, canManage: canManage),
+                onAddGuardToGap: (gap, previousShift) {
+                  if (previousShift != null) {
+                    _openQuickSheet(
+                      context,
+                      previousShift,
+                      canManage: canManage,
+                    );
+                  }
+                },
+              ),
             if (canManage && otherGaps.isNotEmpty)
               AppCard(
                 child: Column(
@@ -477,7 +408,9 @@ class _View extends StatelessWidget {
                     ),
                     for (final u in otherGaps.take(5))
                       AppTile(
-                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.xs,
+                        ),
                         title:
                             '${TimeFormatter.day(u.night)} · ${time.range(u.range.start, u.range.end)}',
                         trailing: Text(
@@ -538,13 +471,6 @@ class _NavCircleButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class _TimelineEntry {
-  const _TimelineEntry({required this.start, this.shiftView, this.gap});
-  final DateTime start;
-  final ShiftView? shiftView;
-  final TimeRange? gap;
 }
 
 enum _ScheduleAction { rotation, create, reset }

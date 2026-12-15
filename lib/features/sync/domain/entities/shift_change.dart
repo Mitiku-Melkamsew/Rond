@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-enum ShiftChangeKind { changed, removed, added }
+enum ShiftChangeKind { changed, removed, added, assigned, availabilityChanged }
 
 class ShiftChange extends Equatable {
   const ShiftChange({
@@ -16,6 +16,7 @@ class ShiftChange extends Equatable {
     required this.detectedAt,
     this.seen = false,
     this.forMe = false,
+    this.subjectName,
   });
 
   final String id;
@@ -32,6 +33,7 @@ class ShiftChange extends Equatable {
 
   /// True when the signed-in guard is on the affected shift.
   final bool forMe;
+  final String? subjectName;
 
   @override
   List<Object?> get props => [
@@ -47,5 +49,6 @@ class ShiftChange extends Equatable {
     detectedAt,
     seen,
     forMe,
+    subjectName,
   ];
 }

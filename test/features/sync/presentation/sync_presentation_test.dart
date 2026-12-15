@@ -4,6 +4,8 @@ import 'package:rond/core/theme/app_colors.dart';
 import 'package:rond/core/time/community_time.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_state.dart';
 import 'package:rond/features/sync/presentation/sync_presentation.dart';
+import 'package:rond/features/sync/domain/entities/shift_change.dart';
+import 'package:rond/features/sync/presentation/widgets/shift_change_details.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 void main() {
@@ -28,9 +30,7 @@ void main() {
   });
 
   test('SYN-4 syncing wins over everything else', () {
-    final p = of(
-      const SyncStatus(isSyncing: true, failure: OfflineFailure()),
-    );
+    final p = of(const SyncStatus(isSyncing: true, failure: OfflineFailure()));
     expect(p.kind, SyncKind.syncing);
   });
 
@@ -85,5 +85,49 @@ void main() {
       ),
     );
     expect(p.detail, 'Tue 8 Dec');
+  });
+
+  test('UPD-1 formats changed shift times consistently for update views', () {
+    final change = ShiftChange(
+      id: 'change-1',
+      shiftId: 'shift-1',
+      placeId: 'place-1',
+      placeName: 'North Gate',
+      kind: ShiftChangeKind.changed,
+      oldStart: DateTime.utc(2026, 12, 9, 15),
+      oldEnd: DateTime.utc(2026, 12, 9, 17),
+      newStart: DateTime.utc(2026, 12, 9, 16),
+      newEnd: DateTime.utc(2026, 12, 9, 18),
+      detectedAt: now,
+    );
+
+    expect(
+      formatShiftChangeDetails(change, time),
+      'Was Wed 9 Dec · 6:00 PM – 8:00 PM\n'
+      'Now Wed 9 Dec · 7:00 PM – 9:00 PM',
+    );
+    expect(
+      formatShiftChangeDetails(change, time, showPeriod: false),
+      'Was Wed 9 Dec · 6:00 PM – 8:00 PM\n'
+      'Now Wed 9 Dec · 7:00 PM – 9:00 PM',
+    );
+  });
+
+  test('UPD-2 formats guard availability updates for coordinators', () {
+    final change = ShiftChange(
+      id: 'availability-1',
+      shiftId: 'guard-1',
+      placeId: 'place-1',
+      placeName: 'North Gate',
+      kind: ShiftChangeKind.availabilityChanged,
+      newStart: DateTime.utc(2099, 1, 1),
+      detectedAt: now,
+      subjectName: 'Adane Kebede',
+    );
+
+    expect(
+      formatShiftChangeDetails(change, time),
+      'Adane Kebede is unavailable until further notice',
+    );
   });
 }

@@ -30,6 +30,7 @@ import 'package:rond/features/members/domain/usecases/move_member.dart';
 import 'package:rond/features/members/domain/usecases/remove_member.dart';
 import 'package:rond/features/members/domain/usecases/reset_password.dart';
 import 'package:rond/features/members/domain/usecases/set_user_active.dart';
+import 'package:rond/features/members/domain/usecases/set_user_availability.dart';
 import 'package:rond/features/members/domain/usecases/update_membership.dart';
 import 'package:rond/features/members/domain/usecases/update_user.dart';
 import 'package:rond/features/members/domain/usecases/watch_addable_users.dart';
@@ -154,6 +155,8 @@ class _MockCreateUser extends Mock implements CreateUser {}
 class _MockUpdateUser extends Mock implements UpdateUser {}
 
 class _MockSetUserActive extends Mock implements SetUserActive {}
+
+class _MockSetUserAvailability extends Mock implements SetUserAvailability {}
 
 class _MockResetPassword extends Mock implements ResetPassword {}
 
@@ -314,259 +317,278 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('PLC-1 ManagePage & General Admin screens render all menus and forms', (
-    tester,
-  ) async {
-    final watchPlaceAdmin = _MockWatchPlaceAdminItems();
-    final watchUserAdmin = _MockWatchUserAdminItems();
-    final watchSummary = _MockWatchManagePlaceSummary();
-    final watchTz = _MockWatchTimeZone();
-    final watchPlace = _MockWatchPlace();
-    final createPlace = _MockCreatePlace();
-    final updatePlace = _MockUpdatePlace();
-    final deletePlace = _MockDeletePlace();
-    final createUser = _MockCreateUser();
-    final updateUser = _MockUpdateUser();
-    final setUserActive = _MockSetUserActive();
-    final setTz = _MockSetTimeZone();
-    final postNews = _MockPostAnnouncement();
-    final updateNews = _MockUpdateAnnouncement();
-    final resetPw = _MockResetPassword();
-    final syncRepository = _MockSyncRepository();
-    when(() => syncRepository.watchShiftChanges()).thenAnswer(
-      (_) => Stream.value([
-        ShiftChange(
-          id: 'change-1',
-          shiftId: 'shift-1',
-          placeId: 'p1',
-          placeName: 'Market',
-          kind: ShiftChangeKind.changed,
-          detectedAt: DateTime.utc(2025),
-        ),
-      ]),
-    );
-
-    when(() => watchPlaceAdmin()).thenAnswer(
-      (_) => Stream.value([
-        PlaceAdminItem(place, 1, const [user]),
-      ]),
-    );
-    when(() => watchSummary('p1')).thenAnswer(
-      (_) => Stream.value(
-        ManagePlaceSummary(
-          place: place,
-          slots: const [slot],
-          guardCount: 1,
-          coordinators: const ['Daniel Tesfaye'],
-          generatedAny: false,
-          uncoveredCount: 0,
-        ),
-      ),
-    );
-    when(() => watchUserAdmin()).thenAnswer(
-      (_) => Stream.value(const [
-        UserAdminItem(user, 2),
-        UserAdminItem(inactiveUser, 1),
-      ]),
-    );
-    when(() => watchTz()).thenAnswer((_) => Stream.value('Africa/Nairobi'));
-    when(() => watchPlace('p1')).thenAnswer((_) => Stream.value(place));
-    when(
-      () => createPlace(
-        name: any(named: 'name'),
-        firstSlotStart: any(named: 'firstSlotStart'),
-        firstSlotDayOffset: any(named: 'firstSlotDayOffset'),
-        firstSlotMinutes: any(named: 'firstSlotMinutes'),
-      ),
-    ).thenAnswer((_) async => const Ok<String>('p1'));
-    when(
-      () => updatePlace(
-        id: any(named: 'id'),
-        name: any(named: 'name'),
-      ),
-    ).thenAnswer((_) async => const Ok<void>(null));
-    when(
-      () => createUser(
-        firstName: any(named: 'firstName'),
-        lastName: any(named: 'lastName'),
-        phone: any(named: 'phone'),
-        hasSmartphone: any(named: 'hasSmartphone'),
-        password: any(named: 'password'),
-        isGeneralAdmin: any(named: 'isGeneralAdmin'),
-      ),
-    ).thenAnswer((_) async => const Ok<String>('hana3344'));
-    when(
-      () => setUserActive(
-        userId: any(named: 'userId'),
-        active: any(named: 'active'),
-      ),
-    ).thenAnswer((_) async => const Ok<void>(null));
-    when(
-      () => updateUser(
-        userId: any(named: 'userId'),
-        firstName: any(named: 'firstName'),
-        lastName: any(named: 'lastName'),
-        phone: any(named: 'phone'),
-        hasSmartphone: any(named: 'hasSmartphone'),
-        isGeneralAdmin: any(named: 'isGeneralAdmin'),
-        isActive: any(named: 'isActive'),
-      ),
-    ).thenAnswer((_) async => const Ok<void>(null));
-    when(() => setTz(any())).thenAnswer((_) async => const Ok<void>(null));
-    when(
-      () => postNews(
-        placeId: any(named: 'placeId'),
-        title: any(named: 'title'),
-        body: any(named: 'body'),
-      ),
-    ).thenAnswer((_) async => const Ok<void>(null));
-    when(
-      () => resetPw(
-        userId: any(named: 'userId'),
-        password: any(named: 'password'),
-      ),
-    ).thenAnswer((_) async => const Ok<void>(null));
-
-    sl
-      ..registerSingleton<SyncRepository>(syncRepository)
-      ..registerFactory<ManageDashboardBloc>(
-        () => ManageDashboardBloc(watchPlaceAdmin),
-      )
-      ..registerFactory<ManagePlaceBloc>(
-        () => ManagePlaceBloc(watchSummary, updatePlace, deletePlace),
-      )
-      ..registerFactory<PlaceFormBloc>(() => PlaceFormBloc(createPlace))
-      ..registerFactory<AdminUsersBloc>(
-        () => AdminUsersBloc(watchUserAdmin, resetPw, setUserActive),
-      )
-      ..registerFactory<UserFormBloc>(
-        () => UserFormBloc(createUser, updateUser),
-      )
-      ..registerFactory<TimeZoneBloc>(() => TimeZoneBloc(watchTz, setTz))
-      ..registerFactory<AnnouncementFormBloc>(
-        () => AnnouncementFormBloc(watchPlace, postNews, updateNews),
+  testWidgets(
+    'PLC-1 ManagePage & General Admin screens render all menus and forms',
+    (tester) async {
+      final watchPlaceAdmin = _MockWatchPlaceAdminItems();
+      final watchUserAdmin = _MockWatchUserAdminItems();
+      final watchSummary = _MockWatchManagePlaceSummary();
+      final watchTz = _MockWatchTimeZone();
+      final watchPlace = _MockWatchPlace();
+      final createPlace = _MockCreatePlace();
+      final updatePlace = _MockUpdatePlace();
+      final deletePlace = _MockDeletePlace();
+      final createUser = _MockCreateUser();
+      final updateUser = _MockUpdateUser();
+      final setUserActive = _MockSetUserActive();
+      final setUserAvailability = _MockSetUserAvailability();
+      final setTz = _MockSetTimeZone();
+      final postNews = _MockPostAnnouncement();
+      final updateNews = _MockUpdateAnnouncement();
+      final resetPw = _MockResetPassword();
+      final syncRepository = _MockSyncRepository();
+      when(() => syncRepository.watchShiftChanges()).thenAnswer(
+        (_) => Stream.value([
+          ShiftChange(
+            id: 'change-1',
+            shiftId: 'shift-1',
+            placeId: 'p1',
+            placeName: 'Market',
+            kind: ShiftChangeKind.changed,
+            detectedAt: DateTime.utc(2025),
+          ),
+        ]),
       );
 
-    await tester.pumpWidget(wrap(const ManagePage()));
-    await tester.pumpAndSettle();
-    final manageAccount = tester.getRect(find.byTooltip('Account'));
-    final manageSync = tester.getRect(find.byType(SyncPill));
-    final manageList = tester.getRect(find.byType(ListView).first);
-    expect(manageAccount.right, closeTo(manageList.right - 20, 0.01));
-    expect(
-      manageSync.left,
-      greaterThan(tester.getRect(find.text('Manage')).right),
-    );
-    expect(find.text('Market'), findsOneWidget);
-    expect(find.byKey(const ValueKey('new-place-update')), findsOneWidget);
-    expect(find.text('Rotation setup'), findsNothing);
-    expect(find.text('Admin'), findsOneWidget);
-    expect(find.text('Add place'), findsOneWidget);
-    expect(find.byType(FloatingActionButton), findsNothing);
+      when(() => watchPlaceAdmin()).thenAnswer(
+        (_) => Stream.value([
+          PlaceAdminItem(place, 1, const [user]),
+        ]),
+      );
+      when(() => watchSummary('p1')).thenAnswer(
+        (_) => Stream.value(
+          ManagePlaceSummary(
+            place: place,
+            slots: const [slot],
+            guardCount: 1,
+            coordinators: const ['Daniel Tesfaye'],
+            generatedAny: false,
+            uncoveredCount: 0,
+          ),
+        ),
+      );
+      when(() => watchUserAdmin()).thenAnswer(
+        (_) => Stream.value(const [
+          UserAdminItem(user, 2),
+          UserAdminItem(inactiveUser, 1),
+        ]),
+      );
+      when(() => watchTz()).thenAnswer((_) => Stream.value('Africa/Nairobi'));
+      when(() => watchPlace('p1')).thenAnswer((_) => Stream.value(place));
+      when(
+        () => createPlace(
+          name: any(named: 'name'),
+          firstSlotStart: any(named: 'firstSlotStart'),
+          firstSlotDayOffset: any(named: 'firstSlotDayOffset'),
+          firstSlotMinutes: any(named: 'firstSlotMinutes'),
+        ),
+      ).thenAnswer((_) async => const Ok<String>('p1'));
+      when(
+        () => updatePlace(
+          id: any(named: 'id'),
+          name: any(named: 'name'),
+        ),
+      ).thenAnswer((_) async => const Ok<void>(null));
+      when(
+        () => createUser(
+          firstName: any(named: 'firstName'),
+          lastName: any(named: 'lastName'),
+          phone: any(named: 'phone'),
+          hasSmartphone: any(named: 'hasSmartphone'),
+          password: any(named: 'password'),
+          isGeneralAdmin: any(named: 'isGeneralAdmin'),
+        ),
+      ).thenAnswer((_) async => const Ok<String>('hana3344'));
+      when(
+        () => setUserActive(
+          userId: any(named: 'userId'),
+          active: any(named: 'active'),
+        ),
+      ).thenAnswer((_) async => const Ok<void>(null));
+      when(
+        () => setUserAvailability(
+          userId: any(named: 'userId'),
+          until: any(named: 'until'),
+          reason: any(named: 'reason'),
+        ),
+      ).thenAnswer((_) async => const Ok<void>(null));
+      when(
+        () => updateUser(
+          userId: any(named: 'userId'),
+          firstName: any(named: 'firstName'),
+          lastName: any(named: 'lastName'),
+          phone: any(named: 'phone'),
+          hasSmartphone: any(named: 'hasSmartphone'),
+          isGeneralAdmin: any(named: 'isGeneralAdmin'),
+          isActive: any(named: 'isActive'),
+        ),
+      ).thenAnswer((_) async => const Ok<void>(null));
+      when(() => setTz(any())).thenAnswer((_) async => const Ok<void>(null));
+      when(
+        () => postNews(
+          placeId: any(named: 'placeId'),
+          title: any(named: 'title'),
+          body: any(named: 'body'),
+        ),
+      ).thenAnswer((_) async => const Ok<void>(null));
+      when(
+        () => resetPw(
+          userId: any(named: 'userId'),
+          password: any(named: 'password'),
+        ),
+      ).thenAnswer((_) async => const Ok<void>(null));
 
-    await tester.pumpWidget(wrap(const ManagePlacePage(placeId: 'p1')));
-    await tester.pumpAndSettle();
-    expect(find.text('Market'), findsOneWidget);
-    expect(find.text('Schedule'), findsOneWidget);
-    expect(find.text('Members'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Create next 30 nights'), 200);
-    expect(find.text('Create next 30 nights'), findsOneWidget);
+      sl
+        ..registerSingleton<SyncRepository>(syncRepository)
+        ..registerFactory<ManageDashboardBloc>(
+          () => ManageDashboardBloc(watchPlaceAdmin),
+        )
+        ..registerFactory<ManagePlaceBloc>(
+          () => ManagePlaceBloc(watchSummary, updatePlace, deletePlace),
+        )
+        ..registerFactory<PlaceFormBloc>(() => PlaceFormBloc(createPlace))
+        ..registerFactory<AdminUsersBloc>(
+          () => AdminUsersBloc(
+            watchUserAdmin,
+            resetPw,
+            setUserActive,
+            setUserAvailability,
+          ),
+        )
+        ..registerFactory<UserFormBloc>(
+          () => UserFormBloc(createUser, updateUser),
+        )
+        ..registerFactory<TimeZoneBloc>(() => TimeZoneBloc(watchTz, setTz))
+        ..registerFactory<AnnouncementFormBloc>(
+          () => AnnouncementFormBloc(watchPlace, postNews, updateNews),
+        );
 
-    await pumpPushed(tester, const AdminUsersPage());
-    expect(find.text('Daniel Tesfaye'), findsOneWidget);
-    expect(find.text('Mulugeta Abebe'), findsOneWidget);
-    expect(find.text('Unavailable'), findsOneWidget);
-    await tester.tap(find.byType(PopupMenuButton<String>).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Reset password'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, 'newpw123');
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
-    verify(() => resetPw(userId: 'u1', password: 'newpw123')).called(1);
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(wrap(const ManagePage()));
+      await tester.pumpAndSettle();
+      final manageAccount = tester.getRect(find.byTooltip('Account'));
+      final manageSync = tester.getRect(find.byType(SyncPill));
+      final manageList = tester.getRect(find.byType(ListView).first);
+      expect(manageAccount.right, closeTo(manageList.right - 20, 0.01));
+      expect(
+        manageSync.left,
+        greaterThan(tester.getRect(find.text('Manage')).right),
+      );
+      expect(find.text('Market'), findsOneWidget);
+      expect(find.byKey(const ValueKey('new-place-update')), findsOneWidget);
+      expect(find.text('Rotation setup'), findsNothing);
+      expect(find.text('Admin'), findsOneWidget);
+      expect(find.text('Add place'), findsOneWidget);
+      expect(find.byType(FloatingActionButton), findsNothing);
 
-    await tester.tap(find.byType(Switch).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Mark unavailable'));
-    await tester.pumpAndSettle();
-    verify(() => setUserActive(userId: 'u1', active: false)).called(1);
-    await tester.tap(find.text('Back to schedule'));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(wrap(const ManagePlacePage(placeId: 'p1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Market'), findsOneWidget);
+      expect(find.text('Schedule'), findsOneWidget);
+      expect(find.text('Members'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Create next 30 nights'), 200);
+      expect(find.text('Create next 30 nights'), findsOneWidget);
 
-    await tester.tap(find.text('Unavailable (1)'));
-    await tester.pumpAndSettle();
-    expect(find.text('Daniel Tesfaye'), findsNothing);
-    expect(find.text('Mulugeta Abebe'), findsOneWidget);
-    await tester.tap(find.text('All (2)'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Daniel Tesfaye'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
-    verify(
-      () => updateUser(
-        userId: 'u1',
-        firstName: 'Daniel',
-        lastName: 'Tesfaye',
-        phone: '0911',
-        hasSmartphone: true,
-        isGeneralAdmin: false,
-        isActive: true,
-      ),
-    ).called(1);
+      await pumpPushed(tester, const AdminUsersPage());
+      expect(find.text('Daniel Tesfaye'), findsOneWidget);
+      expect(find.text('Mulugeta Abebe'), findsOneWidget);
+      expect(find.text('Account disabled'), findsOneWidget);
+      await tester.tap(find.byType(PopupMenuButton<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reset password'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'newpw123');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      verify(() => resetPw(userId: 'u1', password: 'newpw123')).called(1);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
 
-    await pumpPushed(tester, const AddPlacePage());
-    expect(find.text('Guards per slot'), findsNothing);
-    await tester.enterText(find.byType(TextField).at(0), 'South Gate');
-    await tester.tap(find.text('Save place'));
-    await tester.pumpAndSettle();
-    verify(
-      () => createPlace(
-        name: 'South Gate',
-        firstSlotStart: const Duration(hours: 18),
-        firstSlotDayOffset: 0,
-        firstSlotMinutes: 180,
-      ),
-    ).called(1);
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('In 3 days'));
+      await tester.pumpAndSettle();
+      verify(
+        () => setUserAvailability(
+          userId: 'u1',
+          until: any(named: 'until'),
+          reason: null,
+        ),
+      ).called(1);
+      await tester.tap(find.text('Disabled accounts (1)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Daniel Tesfaye'), findsNothing);
+      expect(find.text('Mulugeta Abebe'), findsOneWidget);
+      await tester.tap(find.text('All (2)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Daniel Tesfaye'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      verify(
+        () => updateUser(
+          userId: 'u1',
+          firstName: 'Daniel',
+          lastName: 'Tesfaye',
+          phone: '0911',
+          hasSmartphone: true,
+          isGeneralAdmin: false,
+          isActive: true,
+        ),
+      ).called(1);
 
-    await pumpPushed(tester, const AddUserPage());
-    await tester.enterText(find.byType(TextField).at(0), 'Hana');
-    await tester.enterText(find.byType(TextField).at(1), 'Tesfaye');
-    await tester.enterText(find.byType(TextField).at(2), '0911223344');
-    await tester.pumpAndSettle();
-    expect(find.textContaining('hana3344'), findsAtLeastNWidgets(1));
-    await tester.tap(find.text('Create user'));
-    await tester.pumpAndSettle();
-    verify(
-      () => createUser(
-        firstName: 'Hana',
-        lastName: 'Tesfaye',
-        phone: '0911223344',
-        hasSmartphone: true,
-        password: 'hana3344',
-        isGeneralAdmin: false,
-      ),
-    ).called(1);
-    expect(find.textContaining('hana3344'), findsAtLeastNWidgets(1));
-    await tester.tap(find.text('Done'));
-    await tester.pumpAndSettle();
+      await pumpPushed(tester, const AddPlacePage());
+      expect(find.text('Guards per slot'), findsNothing);
+      await tester.enterText(find.byType(TextField).at(0), 'South Gate');
+      await tester.tap(find.text('Save place'));
+      await tester.pumpAndSettle();
+      verify(
+        () => createPlace(
+          name: 'South Gate',
+          firstSlotStart: const Duration(hours: 18),
+          firstSlotDayOffset: 0,
+          firstSlotMinutes: 180,
+        ),
+      ).called(1);
 
-    await pumpPushed(tester, const TimeZonePage());
-    await tester.tap(find.text('Save time zone'));
-    await tester.pumpAndSettle();
-    verify(() => setTz('Africa/Nairobi')).called(1);
+      await pumpPushed(tester, const AddUserPage());
+      await tester.enterText(find.byType(TextField).at(0), 'Hana');
+      await tester.enterText(find.byType(TextField).at(1), 'Tesfaye');
+      await tester.enterText(find.byType(TextField).at(2), '0911223344');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('hana3344'), findsAtLeastNWidgets(1));
+      await tester.tap(find.text('Create user'));
+      await tester.pumpAndSettle();
+      verify(
+        () => createUser(
+          firstName: 'Hana',
+          lastName: 'Tesfaye',
+          phone: '0911223344',
+          hasSmartphone: true,
+          password: 'hana3344',
+          isGeneralAdmin: false,
+        ),
+      ).called(1);
+      expect(find.textContaining('hana3344'), findsAtLeastNWidgets(1));
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
 
-    await pumpPushed(tester, const NewAnnouncementPage(placeId: 'p1'));
-    await tester.enterText(find.byType(TextField).at(0), 'Alert');
-    await tester.enterText(find.byType(TextField).at(1), 'Check gate');
-    await tester.tap(find.text('Post'));
-    await tester.pumpAndSettle();
-    verify(
-      () => postNews(placeId: 'p1', title: 'Alert', body: 'Check gate'),
-    ).called(1);
-  });
+      await pumpPushed(tester, const TimeZonePage());
+      await tester.tap(find.text('Save time zone'));
+      await tester.pumpAndSettle();
+      verify(() => setTz('Africa/Nairobi')).called(1);
+
+      await pumpPushed(tester, const NewAnnouncementPage(placeId: 'p1'));
+      await tester.enterText(find.byType(TextField).at(0), 'Alert');
+      await tester.enterText(find.byType(TextField).at(1), 'Check gate');
+      await tester.tap(find.text('Post'));
+      await tester.pumpAndSettle();
+      verify(
+        () => postNews(placeId: 'p1', title: 'Alert', body: 'Check gate'),
+      ).called(1);
+    },
+  );
 
   testWidgets(
     'ROT-1 Coordinator screens (Schedule, RotationSetup, Preview, Members, Affected) render cleanly',
@@ -874,7 +896,9 @@ void main() {
     },
   );
 
-  testWidgets('DUT-1 GA defaults to /places (Tonight) on startup', (tester) async {
+  testWidgets('DUT-1 GA defaults to /places (Tonight) on startup', (
+    tester,
+  ) async {
     final watchPlaceAdmin = _MockWatchPlaceAdminItems();
     final watchDuties = _MockWatchPlaceDuties();
     final watchGuardHome = _MockWatchGuardHome();

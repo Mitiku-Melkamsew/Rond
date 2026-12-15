@@ -57,18 +57,14 @@ void registerMembersDependencies(GetIt sl) {
       () => SetUserAvailability(sl(), sl()),
     )
     ..registerFactory<MembersBloc>(
-      () => MembersBloc(
-        sl(),
-        sl(),
-        sl(),
-        sl(),
-        sl(),
-        setUserAvailability: sl(),
-      ),
+      () =>
+          MembersBloc(sl(), sl(), sl(), sl(), sl(), setUserAvailability: sl()),
     )
     ..registerFactory<AddMemberBloc>(
       () => AddMemberBloc(sl(), sl(), sl<WatchPlacedUserIds>()),
     )
-    ..registerFactory<AdminUsersBloc>(() => AdminUsersBloc(sl(), sl(), sl()))
+    ..registerFactory<AdminUsersBloc>(
+      () => AdminUsersBloc(sl(), sl(), sl(), sl()),
+    )
     ..registerFactory<UserFormBloc>(() => UserFormBloc(sl(), sl()));
 }

@@ -24,6 +24,7 @@ import 'package:rond/features/members/domain/usecases/move_member.dart';
 import 'package:rond/features/members/domain/usecases/remove_member.dart';
 import 'package:rond/features/members/domain/usecases/reset_password.dart';
 import 'package:rond/features/members/domain/usecases/set_user_active.dart';
+import 'package:rond/features/members/domain/usecases/set_user_availability.dart';
 import 'package:rond/features/members/domain/usecases/update_membership.dart';
 import 'package:rond/features/members/domain/usecases/update_user.dart';
 import 'package:rond/features/members/domain/usecases/watch_addable_users.dart';
@@ -69,6 +70,8 @@ class _MockWatchUserAdmin extends Mock implements WatchUserAdminItems {}
 class _MockResetPw extends Mock implements ResetPassword {}
 
 class _MockSetActive extends Mock implements SetUserActive {}
+
+class _MockSetAvailability extends Mock implements SetUserAvailability {}
 
 class _MockCreateUser extends Mock implements CreateUser {}
 
@@ -329,11 +332,53 @@ void main() {
   );
 
   testWidgets(
+    'AVL-3 AdminUsersPage switch changes guard availability, not account status',
+    (tester) async {
+      final watchUsers = _MockWatchUserAdmin();
+      final reset = _MockResetPw();
+      final setActive = _MockSetActive();
+      final setAvailability = _MockSetAvailability();
+      when(
+        () => watchUsers(),
+      ).thenAnswer((_) => Stream.value(const [UserAdminItem(uActive, 2)]));
+      when(
+        () => setAvailability(
+          userId: 'u1',
+          until: any(named: 'until'),
+          reason: any(named: 'reason'),
+        ),
+      ).thenAnswer((_) async => const Ok<void>(null));
+      sl.registerFactory<AdminUsersBloc>(
+        () => AdminUsersBloc(watchUsers, reset, setActive, setAvailability),
+      );
+
+      final router = await pumpRouted(tester, const AdminUsersPage());
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('In 3 days'));
+      await tester.pumpAndSettle();
+
+      verify(
+        () => setAvailability(
+          userId: 'u1',
+          until: any(named: 'until'),
+          reason: null,
+        ),
+      ).called(1);
+      verifyNever(() => setActive(userId: any(named: 'userId'), active: false));
+      router.dispose();
+    },
+  );
+
+  testWidgets(
     'USR-1 AdminUsersPage EditUserDialog toggles and AddUserPage custom password + validation',
     (tester) async {
       final watchUsers = _MockWatchUserAdmin();
       final reset = _MockResetPw();
       final setActive = _MockSetActive();
+      final setAvailability = _MockSetAvailability();
       final create = _MockCreateUser();
       final update = _MockUpdateUser();
 
@@ -368,7 +413,7 @@ void main() {
 
       sl
         ..registerFactory<AdminUsersBloc>(
-          () => AdminUsersBloc(watchUsers, reset, setActive),
+          () => AdminUsersBloc(watchUsers, reset, setActive, setAvailability),
         )
         ..registerFactory<UserFormBloc>(() => UserFormBloc(create, update));
 

@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/user_admin_item.dart';
 
-enum UserFilter { all, active, unavailable }
+enum UserFilter { all, active, inactive }
 
 sealed class AdminUsersEvent extends Equatable {
   const AdminUsersEvent();
@@ -42,6 +42,21 @@ class AdminUserActiveUpdated extends AdminUsersEvent {
   final bool active;
   @override
   List<Object?> get props => [item, active];
+}
+
+class AdminUserAvailabilityUpdated extends AdminUsersEvent {
+  const AdminUserAvailabilityUpdated({
+    required this.userId,
+    required this.until,
+    this.reason,
+  });
+
+  final String userId;
+  final DateTime? until;
+  final String? reason;
+
+  @override
+  List<Object?> get props => [userId, until, reason];
 }
 
 class AdminUsersFeedbackCleared extends AdminUsersEvent {

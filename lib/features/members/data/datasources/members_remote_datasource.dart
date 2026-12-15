@@ -56,7 +56,7 @@ abstract interface class MembersRemoteDataSource {
     required String userId,
     DateTime? until,
     String? reason,
-  }) async {}
+  });
 }
 
 class SupabaseMembersRemoteDataSource implements MembersRemoteDataSource {

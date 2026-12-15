@@ -39,6 +39,7 @@ ShiftChange _change({
   required ShiftChangeKind kind,
   required bool seen,
   bool forMe = false,
+  String? subjectName,
 }) => ShiftChange(
   id: id,
   shiftId: 'sh$id',
@@ -56,6 +57,7 @@ ShiftChange _change({
   detectedAt: DateTime.utc(2026, 12, 2, 11),
   seen: seen,
   forMe: forMe,
+  subjectName: subjectName,
 );
 
 void main() {
@@ -70,6 +72,12 @@ void main() {
       _change(id: '1', kind: ShiftChangeKind.changed, seen: false),
       _change(id: '2', kind: ShiftChangeKind.removed, seen: true),
       _change(id: '3', kind: ShiftChangeKind.added, seen: false, forMe: true),
+      _change(
+        id: '4',
+        kind: ShiftChangeKind.availabilityChanged,
+        seen: true,
+        subjectName: 'Guard Four',
+      ),
     ]);
     sl.registerSingleton<SyncRepository>(repo);
 
@@ -88,6 +96,11 @@ void main() {
     expect(find.text('1 new change since you last checked.'), findsOneWidget);
     expect(find.text('Shift changed'), findsOneWidget);
     expect(find.text('Shift removed'), findsOneWidget);
+    expect(find.text('Guard availability changed'), findsOneWidget);
+    expect(
+      find.text('Guard Four is unavailable until Wed 2 Dec'),
+      findsOneWidget,
+    );
     expect(find.text('Shift added'), findsNothing);
     expect(
       tester.getTopLeft(find.text('Mark all as seen')).dy,

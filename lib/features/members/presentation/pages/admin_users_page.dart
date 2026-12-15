@@ -8,6 +8,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
+import '../../../../core/widgets/app_sheet.dart';
+import '../../../../core/widgets/app_tile.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/guard_avatar.dart';
@@ -62,6 +64,7 @@ class _AdminUsersView extends StatelessWidget {
       if (s.loading) {
         return const AppPage(title: 'Users', children: [SkeletonList()]);
       }
+      final now = nowUtc();
       return AppPage(
         title: 'Users',
         bottom: FilledButton.icon(
@@ -90,7 +93,7 @@ class _AdminUsersView extends StatelessWidget {
               ),
               ChoiceChip(
                 label: Text(
-                  'Active (${s.items.where((i) => i.user.isActive).length})',
+                  'Active accounts (${s.items.where((i) => i.user.isActive).length})',
                 ),
                 selected: s.filter == UserFilter.active,
                 onSelected: (_) => context.read<AdminUsersBloc>().add(
@@ -99,25 +102,29 @@ class _AdminUsersView extends StatelessWidget {
               ),
               ChoiceChip(
                 label: Text(
-                  'Unavailable (${s.items.where((i) => !i.user.isActive).length})',
+                  'Disabled accounts (${s.items.where((i) => !i.user.isActive).length})',
                 ),
-                selected: s.filter == UserFilter.unavailable,
+                selected: s.filter == UserFilter.inactive,
                 onSelected: (_) => context.read<AdminUsersBloc>().add(
-                  const AdminUsersFilterChanged(UserFilter.unavailable),
+                  const AdminUsersFilterChanged(UserFilter.inactive),
                 ),
               ),
             ],
           ),
           for (final g in s.groups) ...[
             SectionLabel('${g.title} (${g.items.length})'),
-            for (final i in g.items) _userCard(context, i),
+            for (final i in g.items) _userCard(context, i, now),
           ],
         ],
       );
     },
   );
 
-  Widget _userCard(BuildContext context, UserAdminItem i) => AppCard(
+  Widget _userCard(
+    BuildContext context,
+    UserAdminItem i,
+    DateTime now,
+  ) => AppCard(
     onTap: () => _editUser(context, i.user),
     child: Row(
       children: [
@@ -156,15 +163,18 @@ class _AdminUsersView extends StatelessWidget {
                   if (i.user.isGeneralAdmin)
                     const StatusChip('Admin', tone: Tone.primary),
                   if (!i.user.isActive)
-                    const StatusChip('Unavailable', tone: Tone.neutral),
+                    const StatusChip('Account disabled', tone: Tone.neutral),
+                  if (i.user.isUnavailableAt(now))
+                    const StatusChip('Unavailable', tone: Tone.warning),
                 ],
               ),
             ],
           ),
         ),
         Switch(
-          value: i.user.isActive,
-          onChanged: (_) => _toggleActive(context, i),
+          value: !i.user.isUnavailableAt(now),
+          onChanged: (available) =>
+              _toggleAvailability(context, i, available, now),
         ),
         PopupMenuButton<String>(
           onSelected: (v) => _act(context, v, i),
@@ -178,7 +188,7 @@ class _AdminUsersView extends StatelessWidget {
             PopupMenuItem(
               value: 'active',
               child: Text(
-                i.user.isActive ? 'Mark unavailable' : 'Mark available',
+                i.user.isActive ? 'Deactivate account' : 'Reactivate account',
               ),
             ),
           ],
@@ -230,16 +240,69 @@ class _AdminUsersView extends StatelessWidget {
     }
     final ok = await confirmDialog(
       context,
-      title: 'Mark ${i.user.displayName} unavailable?',
+      title: 'Deactivate ${i.user.displayName} account?',
       message: i.upcomingShifts > 0
-          ? 'They have ${i.upcomingShifts} upcoming shifts. Their existing shifts stay visible as Unavailable until replaced, and future rotations skip them.'
-          : 'They will stay visible in past shifts as Unavailable and be skipped by future rotations and pickers.',
-      confirmLabel: 'Mark unavailable',
+          ? 'They have ${i.upcomingShifts} upcoming shifts. Their existing shifts stay visible until replaced, and future rotations skip them.'
+          : 'They will be unable to sign in and will be skipped by future rotations and pickers.',
+      confirmLabel: 'Deactivate account',
       danger: true,
     );
     if (!ok || !context.mounted) return;
     context.read<AdminUsersBloc>().add(
       AdminUserActiveUpdated(item: i, active: false),
+    );
+  }
+
+  Future<void> _toggleAvailability(
+    BuildContext context,
+    UserAdminItem item,
+    bool available,
+    DateTime now,
+  ) async {
+    if (!ensureOnline(context)) return;
+
+    DateTime? until;
+    if (!available) {
+      final ok = await confirmDialog(
+        context,
+        title: 'Mark ${item.user.displayName} unavailable?',
+        message: item.upcomingShifts > 0
+            ? 'They have ${item.upcomingShifts} upcoming shifts. Their existing shifts stay visible as Unavailable until replaced, and future rotations skip them.'
+            : 'They will be skipped by future rotations and guard pickers until they are available again.',
+        confirmLabel: 'Continue',
+        danger: true,
+      );
+      if (!ok || !context.mounted) return;
+
+      until = await showModalBottomSheet<DateTime>(
+        context: context,
+        builder: (ctx) => AppSheet(
+          title: 'Unavailable until',
+          children: [
+            AppTile(
+              title: 'Tomorrow',
+              onTap: () => Navigator.pop(ctx, now.add(const Duration(days: 1))),
+            ),
+            AppTile(
+              title: 'In 3 days',
+              onTap: () => Navigator.pop(ctx, now.add(const Duration(days: 3))),
+            ),
+            AppTile(
+              title: 'In 1 week',
+              onTap: () => Navigator.pop(ctx, now.add(const Duration(days: 7))),
+            ),
+            AppTile(
+              title: 'Until further notice',
+              onTap: () => Navigator.pop(ctx, DateTime.utc(2099, 1, 1)),
+            ),
+          ],
+        ),
+      );
+      if (until == null || !context.mounted) return;
+    }
+
+    context.read<AdminUsersBloc>().add(
+      AdminUserAvailabilityUpdated(userId: item.user.id, until: until),
     );
   }
 

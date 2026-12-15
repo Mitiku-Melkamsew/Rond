@@ -46,6 +46,7 @@ import 'package:rond/features/members/domain/usecases/move_member.dart';
 import 'package:rond/features/members/domain/usecases/remove_member.dart';
 import 'package:rond/features/members/domain/usecases/reset_password.dart';
 import 'package:rond/features/members/domain/usecases/set_user_active.dart';
+import 'package:rond/features/members/domain/usecases/set_user_availability.dart';
 import 'package:rond/features/members/domain/usecases/update_membership.dart';
 import 'package:rond/features/members/domain/usecases/update_user.dart';
 import 'package:rond/features/members/domain/usecases/watch_addable_users.dart';
@@ -192,6 +193,8 @@ class _MockUpdateUser extends Mock implements UpdateUser {}
 class _MockResetPw extends Mock implements ResetPassword {}
 
 class _MockSetActive extends Mock implements SetUserActive {}
+
+class _MockSetAvailability extends Mock implements SetUserAvailability {}
 
 class _MockAddMembers extends Mock implements AddMembers {}
 
@@ -354,8 +357,12 @@ void main() {
           () => PlaceFormBloc(_MockCreatePlace()),
         )
         ..registerFactory<AdminUsersBloc>(
-          () =>
-              AdminUsersBloc(watchUserAdmin, _MockResetPw(), _MockSetActive()),
+          () => AdminUsersBloc(
+            watchUserAdmin,
+            _MockResetPw(),
+            _MockSetActive(),
+            _MockSetAvailability(),
+          ),
         )
         ..registerFactory<UserFormBloc>(
           () => UserFormBloc(_MockCreateUser(), _MockUpdateUser()),
@@ -486,15 +493,18 @@ void main() {
     },
   );
 
-  test('SHF-2 parseNightRouteDate preserves calendar date across timezones', () {
-    expect(parseNightRouteDate('2026-12-02'), DateTime.utc(2026, 12, 2));
-    expect(
-      parseNightRouteDate('2026-12-02T00:00:00Z'),
-      DateTime.utc(2026, 12, 2),
-    );
-    expect(
-      parseNightRouteDate(null, DateTime(2026, 12, 2, 1, 30)),
-      DateTime.utc(2026, 12, 2),
-    );
-  });
+  test(
+    'SHF-2 parseNightRouteDate preserves calendar date across timezones',
+    () {
+      expect(parseNightRouteDate('2026-12-02'), DateTime.utc(2026, 12, 2));
+      expect(
+        parseNightRouteDate('2026-12-02T00:00:00Z'),
+        DateTime.utc(2026, 12, 2),
+      );
+      expect(
+        parseNightRouteDate(null, DateTime(2026, 12, 2, 1, 30)),
+        DateTime.utc(2026, 12, 2),
+      );
+    },
+  );
 }

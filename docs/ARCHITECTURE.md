@@ -1,6 +1,6 @@
 # Rond: Flutter Architecture
 
-**Version:** 1.0 (Draft) | **Companion to:** Rond SRS | **Audience:** developers and AI coding agents
+**Version:** 1.1 | **Companion to:** Rond SRS | **Audience:** developers and AI coding agents
 
 This document says HOW the Flutter app is built. The SRS says WHAT it must do; if they disagree, the SRS wins and this document is fixed. Backend details (tables, security rules, functions) are in the `rond-backend` package.
 
@@ -17,15 +17,14 @@ This document says HOW the Flutter app is built. The SRS says WHAT it must do; i
 | Concern | Choice | Notes |
 | --- | --- | --- |
 | Language, UI | Flutter (stable), Dart | Android only, minimum Android 8.0 (API 26) |
-| State and DI | flutter\_bloc + get\_it | One Bloc or Cubit per screen; get\_it registers repositories and use cases |
+| State and DI | flutter\_bloc + get\_it | Blocs/Cubits are registered in the composition root or created by a page |
 | Navigation | go\_router | Role checks only hide routes; the server enforces |
 | Local database | drift on SQLite | Read-only mirror of the snapshot, plus local settings |
 | Backend client | supabase\_flutter | Anon key only; session stored by the SDK |
-| Secure storage | flutter\_secure\_storage | Anything the SDK does not store itself |
 | Connectivity | connectivity\_plus | Drives the offline indicator and sync triggers |
 | Calling | url\_launcher | Opens the dialer with a `tel:` link |
 | Time zones | timezone | Converts slot times using the community time zone |
-| Testing | flutter\_test, bloc\_test, mocktail, drift in-memory, integration\_test | See section 9 |
+| Testing | flutter\_test, bloc\_test, mocktail, drift in-memory, pgTAP | See section 9 |
 | Lints | flutter\_lints (or stricter) | `flutter analyze` must be clean |
 
 Pin exact package versions when the project is created, and prefer versions at least two weeks old.
@@ -38,37 +37,44 @@ Pin exact package versions when the project is created, and prefer versions at l
 
 ```
 lib/
-  main.dart                  # bootstraps Supabase, Drift, ProviderScope
-  app.dart                   # MaterialApp.router, theme (dark theme supported)
+  main.dart                  # starts the app
+  app/
+    app.dart                 # MaterialApp.router and app-level providers
+    router.dart              # central route table and route guards
+    injection.dart           # get_it composition root
+    di/                      # feature dependency registration
   core/
-    clock/                   # Clock interface, SystemClock
-    time/                    # CommunityTime: slot + night -> UTC instants; TimeFormatter: the only place times become text (12-hour, 5:00 AM)
-    result/                  # Result<T>, Failure types
-    di/                      # shared providers (clock, db, supabase client)
+    clock/                   # injected Clock
+    config/ connectivity/ data/
+    l10n/ result/ text/ theme/ time/ util/ widgets/
   features/
-    auth/        places/     schedule/    members/
-    announcements/    alarms/    sync/    admin/
-      domain/        # entities, repository interfaces, use cases, pure services
-      data/          # data sources (remote, local), DTOs, mappers, repository impls
-      presentation/  # screens, widgets, blocs (bloc or cubit, states, events)
-test/                        # mirrors lib/ one to one
-integration_test/            # a few critical flows
+    auth/ alarms/ announcements/ members/
+    places/ schedule/ settings/ sync/
+      domain/                 # entities, repository interfaces, use cases
+      data/                   # data sources, models, repository implementations
+      presentation/           # blocs, pages, feature-specific widgets
+test/                         # unit, widget, and application tests
+supabase/
+  migrations/                 # database changes
+  tests/                      # pgTAP security and integrity tests
 ```
 
-A feature never imports another feature's `data` or `presentation`. Shared concepts (for example `Shift`) live in the feature that owns them and are imported through their `domain` folder only.
+Dependencies point inward: presentation uses domain, data implements domain interfaces, and domain remains independent of Flutter, Drift, Supabase, and plugins. A feature must not import another feature's `data` or `presentation`; use that feature's domain API or a shared core abstraction instead. The `sync/presentation/widgets` directory is an intentional cross-feature UI exception for shared sync and change-summary components. The current app also has cross-feature domain contracts (for example alarms consumes places `WatchGuardHome`, and members exposes schedule `AffectedRow` in state); keep these dependencies explicit rather than copying models or reaching across layers.
 
 ## 4. Features and responsibilities
 
 | Feature | Responsibility | SRS |
 | --- | --- | --- |
 | auth | Login with phone and password, session, logout, current user and roles | AUTH |
-| places | Places list with on-duty guards, place detail, next shift, Call buttons | DUT, CAL |
-| schedule | Rotation generation, shift editing, coverage warning, affected guards | ROT, SHF, AFF |
+| places | Places list, place management, duty lookup, place updates | DUT, CAL, PLC, UPD |
+| schedule | Rotation generation, night editing, coverage, affected guards | ROT, SHF, AFF |
 | members | Users and memberships, guard order, fixed slots | USR, MEM |
 | announcements | Read, post, edit, delete | ANN |
-| alarms | Plan and schedule local alarms, alarm settings, My schedule | ALM, MYS |
+| alarms | Alarm planning/settings and My Shifts | ALM, MYS |
 | sync | Snapshot download and atomic local replace, last-synced state, triggers | SYN |
-| admin | General admin screens: places, users, passwords, time zone | PLC, USR |
+| settings | Manage dashboard and community time zone | PLC, USR |
+
+General-admin workflows are composed from `settings`, `places`, and `members`; there is no separate `admin` feature.
 
 ## 5. Domain core (pure Dart, no Flutter, no Drift, no Supabase)
 
@@ -121,7 +127,7 @@ class Permissions {                                         // hides controls; R
 }
 ```
 
-`CommunityTime` converts a slot (start time, day offset, duration) on a night date into UTC instants using the community time zone from `app_settings`. It is an interface in `domain` and implemented with the `timezone` package in `data`.
+`CommunityTime` converts between community wall-clock time and UTC. It lives in `core/time` and uses the `timezone` package; time reads should use the injected `Clock`.
 
 ## 6. Data flow
 
@@ -164,10 +170,44 @@ If any step fails, the old snapshot stays. Triggers: app start, connectivity reg
 ## 8. Presentation rules
 
 - Widgets contain layout only. Logic lives in use cases and domain services.
-- Blocs and Cubits emit immutable `states (loading, loaded, offline, error)` from use cases; widgets never touch Drift, Supabase or repositories.
+- Blocs and Cubits expose immutable state; widgets do not access Drift or Supabase directly. Repositories are injected through use cases or, for simple stream-driven views, through the presentation composition root.
 - The 'on duty now' view recomputes at shift boundaries with a timer driven by the injected Clock.
-- Screens: Login, Places (home), Place detail, My schedule, Announcements, Place schedule, Edit shift, Affected guards, Members, Rotation setup, New announcement, Admin places, Admin users. Use Material 3, large tap targets, dark theme. Every screen has loading, empty, offline and error states, as drawn on the design canvas. Generate always shows a preview first (ROT-1).
-- Strings go through localization files (English only for now).
+- Use Material 3, large tap targets, and the shared theme. Pages should compose core widgets and feature widgets rather than recreate shared patterns.
+- Most copy is currently inline English; `core/l10n/app_strings.dart` contains only commonly reused strings and is not a complete localization system. Keep strings consistent and do not claim new text is localized.
+
+### Screen and route index
+
+Routes are declared in [lib/app/router.dart](../lib/app/router.dart). For a route-level behavior, start at the page below, then follow its Bloc/use case into the same feature's `domain` and `data` folders.
+
+| Screen / workflow | Route | Main page or widget |
+| --- | --- | --- |
+| Splash | `/splash` | `lib/features/auth/presentation/pages/splash_page.dart` |
+| Login | `/login` | `lib/features/auth/presentation/pages/login_page.dart` |
+| Session ended | `/session-ended` | `lib/features/auth/presentation/pages/session_ended_page.dart` |
+| Places (home) | `/places` | `lib/features/places/presentation/pages/places_page.dart` |
+| My Shifts | `/my-shifts` | `lib/features/alarms/presentation/pages/my_shifts_page.dart` |
+| News | `/news` | `lib/features/announcements/presentation/pages/news_page.dart` |
+| Manage dashboard | `/manage` | `lib/features/settings/presentation/pages/manage_page.dart` |
+| Place overview | `/manage/place/:placeId` | `lib/features/places/presentation/pages/manage_place_page.dart` |
+| Place schedule | `/manage/place/:placeId/schedule` | `lib/features/schedule/presentation/pages/schedule_page.dart` |
+| Edit a night | `/manage/place/:placeId/night` | `lib/features/schedule/presentation/pages/night_editor_page.dart` |
+| Default rotation setup | `/manage/place/:placeId/rotation` | `lib/features/schedule/presentation/pages/rotation_setup_page.dart` |
+| Rotation preview | `/manage/place/:placeId/rotation/preview` | `lib/features/schedule/presentation/pages/rotation_preview_page.dart` |
+| Place members | `/manage/place/:placeId/members` | `lib/features/members/presentation/pages/members_page.dart` |
+| Member details | Pushed from Members | `lib/features/members/presentation/pages/member_detail_page.dart` |
+| Add a place member | `/manage/place/:placeId/members/add` | `lib/features/members/presentation/pages/add_member_page.dart` |
+| Place updates | `/manage/place/:placeId/updates` | `lib/features/places/presentation/pages/place_updates_page.dart` |
+| Post/edit announcement | `/announcement/new`, `/announcement/edit`, `/manage/place/:placeId/announcement` | `lib/features/announcements/presentation/pages/new_announcement_page.dart` |
+| Manage users | `/manage/users` | `lib/features/members/presentation/pages/admin_users_page.dart` |
+| Add a user | `/manage/users/add` | `lib/features/members/presentation/pages/add_user_page.dart` |
+| Add place | `/manage/places/add` | `lib/features/places/presentation/pages/add_place_page.dart` |
+| Community time zone | `/manage/time-zone` | `lib/features/settings/presentation/pages/time_zone_page.dart` |
+| Tonight across places | `/manage/tonight` | `lib/features/schedule/presentation/pages/tonight_timeline_page.dart` |
+| Availability | `/availability` | `lib/features/auth/presentation/pages/availability_page.dart` |
+| Availability date picker / saved result | `/availability/pick-date`, `/availability/saved` | `lib/features/auth/presentation/pages/return_date_picker_page.dart`, `availability_saved_page.dart` |
+| Account and profile | `/account`, `/account/profile`, `/account/display`, `/account/password` | `lib/features/auth/presentation/pages/account_page.dart`, `profile_page.dart`, `display_page.dart`, `change_password_page.dart` |
+| Alarm guide and ringtone | `/alarm-guide`, `/account/alarm`, `/account/alarm/ringtone` | `lib/features/alarms/presentation/pages/alarm_guide_page.dart`, `ringtone_page.dart` |
+| Affected guards | `/affected` | `lib/features/schedule/presentation/pages/affected_guards_page.dart` |
 
 ## 9. Testing strategy (TDD)
 
@@ -177,15 +217,15 @@ If any step fails, the old snapshot stays. Triggers: app start, connectivity reg
 | Use cases | Orchestration, offline failure, error mapping | mocktail fakes for repositories |
 | Data | Drift schema, atomic snapshot replace, DTO parsing, mappers | drift in-memory database, JSON fixtures |
 | Presentation | Key screens and states (loading, offline, empty, error) | bloc\_test for Blocs and Cubits; widget tests with mock Blocs |
-| Backend security | Roles, past-shift read-only, last admin | pgTAP tests in `rond-backend` |
-| Critical flows | Login, duty lookup offline, edit shift and sync | A few `integration_test` runs |
+| Backend security | Roles, past-shift read-only, integrity constraints | pgTAP tests in `supabase/tests/` |
+| Critical flows | Login, duty lookup offline, schedule edits | Widget/application tests in `test/`; no `integration_test/` suite is currently present |
 
 Rules:
 
 - Red, green, refactor. Commit the failing test first when practical.
 - Test names carry the requirement ID, for example `SHF-7 warns about uncovered time`.
-- CI gates: `dart format --set-exit-if-changed .`, `flutter analyze`, `flutter test --coverage`, with at least 95% line coverage in `domain` and 80% overall.
-- Add pgTAP tests for `save_shift` and `replace_generated_shifts` before changing them.
+- Before sharing changes, run `dart format`, `flutter analyze`, and the focused tests; run the full `flutter test` suite for broad refactors.
+- Add or update pgTAP tests for database RPC and policy changes.
 
 ## 10. Build order for agents
 

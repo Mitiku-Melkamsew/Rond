@@ -256,7 +256,7 @@ class _PlaceUpdatesCard extends StatelessWidget {
               ),
               Gap.xs,
               Text(
-                'A shift changed in $placeName. Review it before tonight.',
+                'A schedule or guard availability update was made in $placeName.',
                 style: context.text.bodyMedium?.copyWith(
                   color: context.colors.muted,
                 ),

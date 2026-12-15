@@ -6,17 +6,12 @@ import '../../../../app/injection.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
-import '../../../../core/time/community_time_format.dart';
-import '../../../../core/time/time_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
-import '../../../../core/widgets/app_sheet.dart';
-import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/gap.dart';
 import '../../../../core/widgets/guard_avatar.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/skeleton_card.dart';
-import '../../../../core/widgets/status_chip.dart';
 import '../../../../core/widgets/time_pickers.dart';
 import '../../../places/domain/entities/slot.dart';
 import '../../../places/presentation/widgets/slot_labels.dart';
@@ -25,6 +20,7 @@ import '../../domain/entities/night_rotation_planner.dart';
 import '../blocs/rotation_setup_bloc.dart';
 import '../blocs/rotation_setup_event.dart';
 import '../blocs/rotation_setup_state.dart';
+import '../widgets/assign_guard_sheet.dart';
 import '../widgets/night_timeline_widgets.dart';
 import '../widgets/shift_timeline.dart';
 
@@ -102,7 +98,8 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
   void _dragBoundary(int boundary, int deltaMinutes) {
     final cur = _drafts;
     if (cur == null || cur.isEmpty) return;
-    final target = (boundary >= cur.length
+    final target =
+        (boundary >= cur.length
             ? draftsEndMinutes(cur)
             : draftStartMinutes(cur[boundary])) +
         deltaMinutes;
@@ -152,180 +149,13 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
     RotationSetupState s,
   ) async {
     final bloc = context.read<RotationSetupBloc>();
-    final now = nowUtc();
-    final time = context.read<CommunityTime?>();
-    var query = '';
-    var filter = _AssignFilter.unassigned;
-
-    final chosen = await showModalBottomSheet<String?>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) {
-          final unassigned = [
-            for (final g in s.activeGuards)
-              if (!s.slotByUser.containsKey(g.user.id) &&
-                  !g.user.isUnavailableAt(now))
-                g,
-          ];
-          final otherShifts = [
-            for (final g in s.activeGuards)
-              if (s.slotByUser[g.user.id] != null &&
-                  s.slotByUser[g.user.id] != slot.id &&
-                  !g.user.isUnavailableAt(now))
-                g,
-          ];
-          final unavailable = [
-            for (final g in s.activeGuards)
-              if (g.user.isUnavailableAt(now)) g,
-          ];
-
-          final baseList = switch (filter) {
-            _AssignFilter.unassigned => unassigned,
-            _AssignFilter.otherShifts => otherShifts,
-            _AssignFilter.unavailable => unavailable,
-          };
-          final filtered = [
-            for (final g in baseList)
-              if (query.isEmpty ||
-                  g.user.displayName.toLowerCase().contains(query) ||
-                  g.user.phone.contains(query))
-                g,
-          ];
-
-          final slotIndexById = {
-            for (var i = 0; i < s.slots.length; i++) s.slots[i].id: i,
-          };
-
-          return ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(ctx).height * 0.78,
-            ),
-            child: AppSheet(
-              title: 'Assign to Shift ${slotIndex + 1}',
-              children: [
-                AppTextField(
-                  label: 'Search by name',
-                  asSearch: true,
-                  onChanged: (v) =>
-                      setSheetState(() => query = v.toLowerCase().trim()),
-                ),
-                Gap.sm,
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _FilterPill(
-                        label: 'Unassigned\n${unassigned.length}',
-                        selected: filter == _AssignFilter.unassigned,
-                        onTap: () => setSheetState(
-                          () => filter = _AssignFilter.unassigned,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      _FilterPill(
-                        label: 'Other shifts\n${otherShifts.length}',
-                        selected: filter == _AssignFilter.otherShifts,
-                        onTap: () => setSheetState(
-                          () => filter = _AssignFilter.otherShifts,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      _FilterPill(
-                        label: 'Unavailable\n${unavailable.length}',
-                        selected: filter == _AssignFilter.unavailable,
-                        onTap: () => setSheetState(
-                          () => filter = _AssignFilter.unavailable,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Gap.sm,
-                Flexible(
-                  child: filtered.isEmpty
-                      ? const Padding(
-                          padding: EdgeInsets.all(AppSpacing.lg),
-                          child: Text('No guards match this filter.'),
-                        )
-                      : ListView.builder(
-                          shrinkWrap: true,
-                          itemCount: filtered.length,
-                          itemBuilder: (_, i) {
-                            final g = filtered[i];
-                            final otherId = s.slotByUser[g.user.id];
-                            final otherIdx = otherId != null
-                                ? slotIndexById[otherId]
-                                : null;
-                            final subtitle = filter == _AssignFilter.unavailable
-                                ? (g.user.unavailableUntil != null
-                                      ? 'Back ${time != null ? time.day(g.user.unavailableUntil!) : TimeFormatter.day(g.user.unavailableUntil!)}'
-                                      : 'Unavailable')
-                                : otherIdx != null
-                                ? 'On Shift ${otherIdx + 1}'
-                                : 'Unassigned';
-                            final chipText = switch (filter) {
-                              _AssignFilter.unassigned => 'Unassigned',
-                              _AssignFilter.otherShifts => 'Move here',
-                              _AssignFilter.unavailable => 'Unavailable',
-                            };
-                            final chipTone = switch (filter) {
-                              _AssignFilter.unassigned => Tone.warning,
-                              _AssignFilter.otherShifts => Tone.success,
-                              _AssignFilter.unavailable => Tone.warning,
-                            };
-
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                              child: AppCard(
-                                onTap: () => Navigator.pop(ctx, g.user.id),
-                                child: Row(
-                                  children: [
-                                    GuardAvatar(name: g.user.displayName),
-                                    const SizedBox(width: AppSpacing.md),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            g.user.displayName,
-                                            style: ctx.text.titleMedium,
-                                          ),
-                                          Text(
-                                            subtitle,
-                                            style: ctx.text.bodySmall?.copyWith(
-                                              color: ctx.colors.muted,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    StatusChip(chipText, tone: chipTone),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-                Gap.xs,
-                Text(
-                  switch (filter) {
-                    _AssignFilter.unassigned =>
-                      'Tap a guard to assign. This closes.',
-                    _AssignFilter.otherShifts =>
-                      'Moves the guard to Shift ${slotIndex + 1}.',
-                    _AssignFilter.unavailable => 'You can still assign them.',
-                  },
-                  textAlign: TextAlign.center,
-                  style: ctx.text.bodySmall?.copyWith(color: ctx.colors.muted),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+    final chosen = await showAssignGuardSheet(
+      context,
+      slotIndex: slotIndex,
+      slot: slot,
+      state: s,
+      now: nowUtc(),
+      time: context.read<CommunityTime?>(),
     );
     if (chosen != null && context.mounted) {
       bloc.add(
@@ -339,320 +169,269 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      BlocConsumer<RotationSetupBloc, RotationSetupState>(
-        listenWhen: (a, b) =>
-            (a.previewLineup == null && b.previewLineup != null) ||
-            (!a.slotsApplied && b.slotsApplied) ||
-            (a.error != b.error && b.error != null),
-        listener: (context, s) {
-          if (s.error != null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(s.error!),
-                backgroundColor: context.colors.danger,
-              ),
-            );
-          }
-          if (s.slotsApplied) {
-            context.read<RotationSetupBloc>().add(
-              const RotationSetupNavigationCleared(),
-            );
-            setState(() => _step = 1);
-          }
-          if (s.previewLineup != null) {
-            final lineup = s.previewLineup!;
-            context.read<RotationSetupBloc>().add(
-              const RotationSetupNavigationCleared(),
-            );
-            context.push(
-              '/manage/place/$placeId/rotation/preview',
-              extra: lineup,
-            );
-          }
-        },
-        builder: (context, s) {
-          if (s.loading) {
-            return const AppPage(
-              title: 'Rotation',
-              children: [SkeletonList()],
-            );
-          }
-          final bloc = context.read<RotationSetupBloc>();
-          final slots = s.slots;
-          final activeGuards = s.activeGuards;
-          final guardById = {for (final g in activeGuards) g.user.id: g.user};
+  Widget build(
+    BuildContext context,
+  ) => BlocConsumer<RotationSetupBloc, RotationSetupState>(
+    listenWhen: (a, b) =>
+        (a.previewLineup == null && b.previewLineup != null) ||
+        (!a.slotsApplied && b.slotsApplied) ||
+        (a.error != b.error && b.error != null),
+    listener: (context, s) {
+      if (s.error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(s.error!),
+            backgroundColor: context.colors.danger,
+          ),
+        );
+      }
+      if (s.slotsApplied) {
+        context.read<RotationSetupBloc>().add(
+          const RotationSetupNavigationCleared(),
+        );
+        setState(() => _step = 1);
+      }
+      if (s.previewLineup != null) {
+        final lineup = s.previewLineup!;
+        context.read<RotationSetupBloc>().add(
+          const RotationSetupNavigationCleared(),
+        );
+        context.push('/manage/place/$placeId/rotation/preview', extra: lineup);
+      }
+    },
+    builder: (context, s) {
+      if (s.loading) {
+        return const AppPage(title: 'Rotation', children: [SkeletonList()]);
+      }
+      final bloc = context.read<RotationSetupBloc>();
+      final slots = s.slots;
+      final activeGuards = s.activeGuards;
+      final guardById = {for (final g in activeGuards) g.user.id: g.user};
 
-          if (_step == 0) {
-            _ensureDrafts(slots);
-            final drafts = _drafts!;
-            final canAddShift =
-                drafts.isNotEmpty && drafts.last.durationMinutes >= 60;
+      if (_step == 0) {
+        _ensureDrafts(slots);
+        final drafts = _drafts!;
+        final canAddShift =
+            drafts.isNotEmpty && drafts.last.durationMinutes >= 60;
 
-            return AppPage(
-              title: 'Rotation',
-              headingSubtitle: 'Step 1 of 2 · Default nightly shifts',
-              bottom: OnlineBuilder(
-                builder: (_, online) => Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: !canAddShift || s.saving ? null : _addShift,
-                        icon: const Icon(Icons.add),
-                        label: const Text('Add shift'),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: !online || s.saving
-                            ? null
-                            : () {
-                                ScaffoldMessenger.of(context).clearSnackBars();
-                                bloc.add(RotationSetupSlotsApplied(drafts));
-                              },
-                        child: s.saving
-                            ? const SizedBox.square(
-                                dimension: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Text('Save defaults & continue'),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+        return AppPage(
+          title: 'Rotation',
+          headingSubtitle: 'Step 1 of 2 · Default nightly shifts',
+          bottom: OnlineBuilder(
+            builder: (_, online) => Row(
               children: [
-                const OfflineBanner(),
-                ShiftTimeline(
-                  drafts: drafts,
-                  onNudge: _dragBoundary,
-                  onPickBoundary: _pickBoundary,
-                  cardBuilder: (context, i, minHeight) => ShiftTimelineCard(
-                    minHeight: minHeight,
-                    title: 'Shift ${i + 1}',
-                    subtitle: shiftRangeLabel(drafts[i]),
-                    onDelete: drafts.length > 1 ? () => _removeShift(i) : null,
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: !canAddShift || s.saving ? null : _addShift,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add shift'),
                   ),
                 ),
-                Text(
-                  'These are recurring defaults. Add shift splits only the '
-                  'last shift; drag boundaries to adjust. Individual nights '
-                  'can be edited separately.',
-                  textAlign: TextAlign.center,
-                  style: context.text.bodySmall?.copyWith(
-                    color: context.colors.muted,
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: !online || s.saving
+                        ? null
+                        : () {
+                            ScaffoldMessenger.of(context).clearSnackBars();
+                            bloc.add(RotationSetupSlotsApplied(drafts));
+                          },
+                    child: s.saving
+                        ? const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Save defaults & continue'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          children: [
+            const OfflineBanner(),
+            ShiftTimeline(
+              drafts: drafts,
+              onNudge: _dragBoundary,
+              onPickBoundary: _pickBoundary,
+              cardBuilder: (context, i, minHeight) => ShiftTimelineCard(
+                minHeight: minHeight,
+                title: 'Shift ${i + 1}',
+                subtitle: shiftRangeLabel(drafts[i]),
+                onDelete: drafts.length > 1 ? () => _removeShift(i) : null,
+              ),
+            ),
+            Text(
+              'These are recurring defaults. Add shift splits only the '
+              'last shift; drag boundaries to adjust. Individual nights '
+              'can be edited separately.',
+              textAlign: TextAlign.center,
+              style: context.text.bodySmall?.copyWith(
+                color: context.colors.muted,
+              ),
+            ),
+          ],
+        );
+      }
+
+      return AppPage(
+        title: 'Rotation',
+        headingSubtitle: 'Step 2 of 2 · Day 1 guards',
+        bottom: OnlineBuilder(
+          builder: (_, online) {
+            final disabledReason = _disabledReason(s, online);
+            return Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: s.saving
+                        ? null
+                        : () => setState(() => _step = 0),
+                    child: const Text('Back'),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: disabledReason != null || s.saving
+                        ? null
+                        : () =>
+                              bloc.add(const RotationSetupGenerateRequested()),
+                    child: const Text('Preview'),
                   ),
                 ),
               ],
             );
-          }
-
-          return AppPage(
-            title: 'Rotation',
-            headingSubtitle: 'Step 2 of 2 · Day 1 guards',
-            bottom: OnlineBuilder(
-              builder: (_, online) {
-                final disabledReason = _disabledReason(s, online);
-                return Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: s.saving
-                            ? null
-                            : () => setState(() => _step = 0),
-                        child: const Text('Back'),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: disabledReason != null || s.saving
-                            ? null
-                            : () => bloc.add(
-                                const RotationSetupGenerateRequested(),
-                              ),
-                        child: const Text('Preview'),
-                      ),
-                    ),
-                  ],
-                );
-              },
+          },
+        ),
+        children: [
+          const OfflineBanner(),
+          Text(
+            'Assign guards for the first night. The rotation continues from here.',
+            style: context.text.bodyMedium?.copyWith(
+              color: context.colors.muted,
             ),
-            children: [
-              const OfflineBanner(),
-              Text(
-                'Assign guards for the first night. The rotation continues from here.',
-                style: context.text.bodyMedium?.copyWith(
-                  color: context.colors.muted,
-                ),
+          ),
+          if (activeGuards.isEmpty)
+            InfoBanner(
+              'Add active guards in Members before assigning shifts.',
+              tone: Tone.primary,
+              trailing: TextButton(
+                onPressed: () => context.push('/manage/place/$placeId/members'),
+                child: const Text('Members'),
               ),
-              if (activeGuards.isEmpty)
-                InfoBanner(
-                  'Add active guards in Members before assigning shifts.',
-                  tone: Tone.primary,
-                  trailing: TextButton(
-                    onPressed: () =>
-                        context.push('/manage/place/$placeId/members'),
-                    child: const Text('Members'),
-                  ),
-                )
-              else ...[
-                for (var i = 0; i < slots.length; i++)
-                  () {
-                    final slot = slots[i];
-                    final assigned = [
-                      for (final e in s.slotByUser.entries)
-                        if (e.value == slot.id && guardById[e.key] != null)
-                          guardById[e.key]!,
-                    ];
-                    final allFixed =
-                        assigned.isNotEmpty &&
-                        assigned.every((u) => s.fixedUsers.contains(u.id));
-                    return AppCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Shift ${i + 1} · ${slotLabel(slot)}',
-                            style: context.text.titleMedium,
-                          ),
-                          Gap.sm,
-                          for (final u in assigned)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                              child: Row(
-                                children: [
-                                  GuardAvatar(name: u.displayName, size: 28),
-                                  const SizedBox(width: AppSpacing.md),
-                                  Expanded(
-                                    child: Text(
-                                      u.displayName,
-                                      style: context.text.bodyLarge,
-                                    ),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Remove ${u.displayName}',
-                                    visualDensity: VisualDensity.compact,
-                                    onPressed: () => bloc.add(
-                                      RotationSetupGuardUnassigned(u.id),
-                                    ),
-                                    icon: Icon(
-                                      Icons.close,
-                                      size: 18,
-                                      color: context.colors.muted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          InkWell(
-                            borderRadius: BorderRadius.circular(AppRadius.sm),
-                            onTap: () =>
-                                _pickGuardForSlot(context, i, slot, s),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.add_circle_outline,
-                                    size: 20,
-                                    color: context.scheme.primary,
-                                  ),
-                                  const SizedBox(width: AppSpacing.md),
-                                  Text(
-                                    'Add guard',
-                                    style: context.text.bodyMedium?.copyWith(
-                                      color: context.scheme.primary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          Gap.sm,
-                          Row(
+            )
+          else ...[
+            for (var i = 0; i < slots.length; i++)
+              () {
+                final slot = slots[i];
+                final assigned = [
+                  for (final e in s.slotByUser.entries)
+                    if (e.value == slot.id && guardById[e.key] != null)
+                      guardById[e.key]!,
+                ];
+                final allFixed =
+                    assigned.isNotEmpty &&
+                    assigned.every((u) => s.fixedUsers.contains(u.id));
+                return AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Shift ${i + 1} · ${slotLabel(slot)}',
+                        style: context.text.titleMedium,
+                      ),
+                      Gap.sm,
+                      for (final u in assigned)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                          child: Row(
                             children: [
-                              ChoiceChip(
-                                label: const Text('Fix here'),
-                                selected: allFixed,
-                                onSelected: assigned.isEmpty
-                                    ? null
-                                    : (_) {
-                                        for (final u in assigned) {
-                                          if (allFixed ||
-                                              !s.fixedUsers.contains(u.id)) {
-                                            bloc.add(
-                                              RotationSetupGuardFixedToggled(
-                                                u.id,
-                                              ),
-                                            );
-                                          }
-                                        }
-                                      },
-                              ),
+                              GuardAvatar(name: u.displayName, size: 28),
                               const SizedBox(width: AppSpacing.md),
                               Expanded(
                                 child: Text(
-                                  'Same shift every night',
-                                  style: context.text.bodySmall?.copyWith(
-                                    color: context.colors.muted,
-                                  ),
+                                  u.displayName,
+                                  style: context.text.bodyLarge,
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Remove ${u.displayName}',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => bloc.add(
+                                  RotationSetupGuardUnassigned(u.id),
+                                ),
+                                icon: Icon(
+                                  Icons.close,
+                                  size: 18,
+                                  color: context.colors.muted,
                                 ),
                               ),
                             ],
                           ),
+                        ),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                        onTap: () => _pickGuardForSlot(context, i, slot, s),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.sm,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.add_circle_outline,
+                                size: 20,
+                                color: context.scheme.primary,
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              Text(
+                                'Add guard',
+                                style: context.text.bodyMedium?.copyWith(
+                                  color: context.scheme.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Gap.sm,
+                      Row(
+                        children: [
+                          ChoiceChip(
+                            label: const Text('Fix here'),
+                            selected: allFixed,
+                            onSelected: assigned.isEmpty
+                                ? null
+                                : (_) {
+                                    for (final u in assigned) {
+                                      if (allFixed ||
+                                          !s.fixedUsers.contains(u.id)) {
+                                        bloc.add(
+                                          RotationSetupGuardFixedToggled(u.id),
+                                        );
+                                      }
+                                    }
+                                  },
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Text(
+                              'Same shift every night',
+                              style: context.text.bodySmall?.copyWith(
+                                color: context.colors.muted,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
-                    );
-                  }(),
-              ],
-            ],
-          );
-        },
+                    ],
+                  ),
+                );
+              }(),
+          ],
+        ],
       );
-}
-
-enum _AssignFilter { unassigned, otherShifts, unavailable }
-
-class _FilterPill extends StatelessWidget {
-  const _FilterPill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.pill),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
-        decoration: BoxDecoration(
-          color: selected ? context.scheme.primary : c.surface,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          border: Border.all(
-            color: selected ? context.scheme.primary : c.outline,
-          ),
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: context.text.bodySmall?.copyWith(
-            color: selected ? context.scheme.onPrimary : null,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-    );
-  }
+    },
+  );
 }

@@ -149,6 +149,153 @@ void main() {
     );
 
     test(
+      'UPD-2 coordinator gets a named place update when a guard changes availability',
+      () async {
+        final db = AppDatabase(NativeDatabase.memory());
+        final local = DriftSnapshotLocalDataSource(db);
+
+        Map<String, dynamic> doc({
+          required String syncedAt,
+          String? guardUntil,
+          String? guardReason,
+        }) => {
+          'synced_at': syncedAt,
+          'current_user_id': 'u0',
+          'app_settings': {'time_zone': 'Africa/Addis_Ababa'},
+          'users': [
+            {
+              'id': 'u0',
+              'name': 'coordinator zero',
+              'phone': '091100',
+              'is_general_admin': false,
+              'has_smartphone': true,
+              'is_active': true,
+            },
+            {
+              'id': 'u1',
+              'name': 'guard one',
+              'phone': '091101',
+              'is_general_admin': false,
+              'has_smartphone': true,
+              'is_active': true,
+              'unavailable_until': guardUntil,
+              'unavailable_reason': guardReason,
+            },
+          ],
+          'places': [
+            {'id': 'p1', 'name': 'north gate'},
+          ],
+          'place_slots': const [],
+          'memberships': [
+            {
+              'id': 'm0',
+              'place_id': 'p1',
+              'user_id': 'u0',
+              'is_coordinator': true,
+              'is_guard': false,
+              'rotation_order': null,
+              'fixed_slot_id': null,
+            },
+            {
+              'id': 'm1',
+              'place_id': 'p1',
+              'user_id': 'u1',
+              'is_coordinator': false,
+              'is_guard': true,
+              'rotation_order': 0,
+              'fixed_slot_id': null,
+            },
+          ],
+          'shifts': const [],
+          'shift_guards': const [],
+          'announcements': const [],
+        };
+
+        await local.replaceFromJson(doc(syncedAt: '2026-12-02T10:00:00Z'));
+        await local.replaceFromJson(
+          doc(
+            syncedAt: '2026-12-02T11:00:00Z',
+            guardUntil: '2026-12-05T00:00:00Z',
+            guardReason: 'Travel',
+          ),
+        );
+
+        final change = (await local.watchShiftChanges().first).single;
+        expect(change.kind, ShiftChangeKind.availabilityChanged);
+        expect(change.placeId, 'p1');
+        expect(change.placeName, 'North Gate');
+        expect(change.subjectName, 'Guard One');
+        expect(change.newStart, DateTime.utc(2026, 12, 5));
+        expect(change.forMe, isFalse);
+
+        await local.markShiftChangesSeen(placeId: 'p1', forMe: false);
+        expect((await local.watchShiftChanges().first).single.seen, isTrue);
+        await db.close();
+      },
+    );
+
+    test(
+      'UPD-1 guard gets notified when assigned to an existing shift',
+      () async {
+        final db = AppDatabase(NativeDatabase.memory());
+        final local = DriftSnapshotLocalDataSource(db);
+
+        Map<String, dynamic> doc({
+          required String syncedAt,
+          required String assignedGuard,
+        }) => {
+          'synced_at': syncedAt,
+          'current_user_id': 'u1',
+          'app_settings': {'time_zone': 'Africa/Addis_Ababa'},
+          'users': [
+            for (final id in ['u1', 'u2'])
+              {
+                'id': id,
+                'name': 'guard $id',
+                'phone': '0911$id',
+                'is_general_admin': false,
+                'has_smartphone': true,
+                'is_active': true,
+              },
+          ],
+          'places': [
+            {'id': 'p1', 'name': 'north gate'},
+          ],
+          'place_slots': const [],
+          'memberships': const [],
+          'shifts': [
+            {
+              'id': 'sh1',
+              'place_id': 'p1',
+              'slot_id': null,
+              'start_at': '2026-12-10T18:00:00Z',
+              'end_at': '2026-12-11T00:00:00Z',
+              'source': 'manual',
+            },
+          ],
+          'shift_guards': [
+            {'shift_id': 'sh1', 'user_id': assignedGuard},
+          ],
+          'announcements': const [],
+        };
+
+        await local.replaceFromJson(
+          doc(syncedAt: '2026-12-02T10:00:00Z', assignedGuard: 'u2'),
+        );
+        await local.replaceFromJson(
+          doc(syncedAt: '2026-12-02T11:00:00Z', assignedGuard: 'u1'),
+        );
+
+        final change = (await local.watchShiftChanges().first).single;
+        expect(change.kind, ShiftChangeKind.assigned);
+        expect(change.shiftId, 'sh1');
+        expect(change.forMe, isTrue);
+        expect(change.newStart, DateTime.utc(2026, 12, 10, 18));
+        await db.close();
+      },
+    );
+
+    test(
       'UPD-1 coordinator sees shifts for every guard and can mark them seen',
       () async {
         final db = AppDatabase(NativeDatabase.memory());
@@ -288,76 +435,79 @@ void main() {
   });
 
   group('SyncRepositoryImpl pending availability flush', () {
-    test('SYN-5 flushes queued availability before fetching snapshot', () async {
-      final db = AppDatabase(NativeDatabase.memory());
-      final local = DriftSnapshotLocalDataSource(db);
-      final authLocal = DriftAuthLocalDataSource(db);
-      final snapshotRemote = _MockSnapshotRemote();
-      final authRemote = _MockAuthRemote();
+    test(
+      'SYN-5 flushes queued availability before fetching snapshot',
+      () async {
+        final db = AppDatabase(NativeDatabase.memory());
+        final local = DriftSnapshotLocalDataSource(db);
+        final authLocal = DriftAuthLocalDataSource(db);
+        final snapshotRemote = _MockSnapshotRemote();
+        final authRemote = _MockAuthRemote();
 
-      final until = DateTime.utc(2026, 12, 10);
-      await authLocal.saveLocalAvailability(
-        userId: 'u1',
-        until: until,
-        reason: 'Travel',
-        queuePending: true,
-        now: DateTime.utc(2026, 12, 8),
-      );
-      expect(await authLocal.loadPendingAvailability(), isNotNull);
-
-      when(
-        () => authRemote.setMyAvailability(
-          until: any(named: 'until'),
+        final until = DateTime.utc(2026, 12, 10);
+        await authLocal.saveLocalAvailability(
+          userId: 'u1',
+          until: until,
           reason: 'Travel',
-        ),
-      ).thenAnswer((_) async {});
-      when(() => snapshotRemote.fetchSnapshot()).thenAnswer(
-        (_) async => {
-          'synced_at': '2026-12-08T12:00:00Z',
-          'current_user_id': 'u1',
-          'app_settings': {'time_zone': 'Africa/Addis_Ababa'},
-          'users': [
-            {
-              'id': 'u1',
-              'name': 'daniel tesfaye',
-              'phone': '0911',
-              'is_general_admin': false,
-              'has_smartphone': true,
-              'is_active': true,
-              'unavailable_until': '2026-12-10T00:00:00Z',
-              'unavailable_reason': 'Travel',
-            },
-          ],
-          'places': const [],
-          'place_slots': const [],
-          'memberships': const [],
-          'shifts': const [],
-          'shift_guards': const [],
-          'announcements': const [],
-        },
-      );
+          queuePending: true,
+          now: DateTime.utc(2026, 12, 8),
+        );
+        expect(await authLocal.loadPendingAvailability(), isNotNull);
 
-      final repo = SyncRepositoryImpl(
-        snapshotRemote,
-        local,
-        authRemote: authRemote,
-        authLocal: authLocal,
-      );
-      final res = await repo.sync();
-      expect(res, isA<Ok<DateTime>>());
-      final captured =
-          verify(
-                () => authRemote.setMyAvailability(
-                  until: captureAny(named: 'until'),
-                  reason: 'Travel',
-                ),
-              ).captured.single
-              as DateTime?;
-      expect(captured?.toUtc(), until);
-      expect(await authLocal.loadPendingAvailability(), isNull);
+        when(
+          () => authRemote.setMyAvailability(
+            until: any(named: 'until'),
+            reason: 'Travel',
+          ),
+        ).thenAnswer((_) async {});
+        when(() => snapshotRemote.fetchSnapshot()).thenAnswer(
+          (_) async => {
+            'synced_at': '2026-12-08T12:00:00Z',
+            'current_user_id': 'u1',
+            'app_settings': {'time_zone': 'Africa/Addis_Ababa'},
+            'users': [
+              {
+                'id': 'u1',
+                'name': 'daniel tesfaye',
+                'phone': '0911',
+                'is_general_admin': false,
+                'has_smartphone': true,
+                'is_active': true,
+                'unavailable_until': '2026-12-10T00:00:00Z',
+                'unavailable_reason': 'Travel',
+              },
+            ],
+            'places': const [],
+            'place_slots': const [],
+            'memberships': const [],
+            'shifts': const [],
+            'shift_guards': const [],
+            'announcements': const [],
+          },
+        );
 
-      await db.close();
-    });
+        final repo = SyncRepositoryImpl(
+          snapshotRemote,
+          local,
+          authRemote: authRemote,
+          authLocal: authLocal,
+        );
+        final res = await repo.sync();
+        expect(res, isA<Ok<DateTime>>());
+        final captured =
+            verify(
+                  () => authRemote.setMyAvailability(
+                    until: captureAny(named: 'until'),
+                    reason: 'Travel',
+                  ),
+                ).captured.single
+                as DateTime?;
+        expect(captured?.toUtc(), until);
+        expect(await authLocal.loadPendingAvailability(), isNull);
+
+        await db.close();
+      },
+    );
   });
 
   group('SyncStatusBloc retry scheduling', () {
@@ -406,25 +556,28 @@ void main() {
       },
     );
 
-    test('SYN-3 populates nextRetryAt on sync error and clears on offline', () async {
-      when(
-        () => sync(),
-      ).thenAnswer((_) async => const Err(ServerFailure('Down')));
-      final bloc = SyncStatusBloc(
-        sync,
-        watchLast,
-        connectivity,
-        clock: clock,
-        retryDelay: const Duration(minutes: 4),
-      );
-      bloc.add(const SyncRefreshRequested());
-      await Future<void>.delayed(const Duration(milliseconds: 30));
-      expect(bloc.state.nextRetryAt, DateTime.utc(2026, 12, 8, 12, 4));
-      bloc.add(const SyncConnectivityChanged(false));
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(bloc.state.isOnline, isFalse);
-      expect(bloc.state.nextRetryAt, isNull);
-      await bloc.close();
-    });
+    test(
+      'SYN-3 populates nextRetryAt on sync error and clears on offline',
+      () async {
+        when(
+          () => sync(),
+        ).thenAnswer((_) async => const Err(ServerFailure('Down')));
+        final bloc = SyncStatusBloc(
+          sync,
+          watchLast,
+          connectivity,
+          clock: clock,
+          retryDelay: const Duration(minutes: 4),
+        );
+        bloc.add(const SyncRefreshRequested());
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        expect(bloc.state.nextRetryAt, DateTime.utc(2026, 12, 8, 12, 4));
+        bloc.add(const SyncConnectivityChanged(false));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(bloc.state.isOnline, isFalse);
+        expect(bloc.state.nextRetryAt, isNull);
+        await bloc.close();
+      },
+    );
   });
 }
