@@ -110,6 +110,10 @@ class _PlacesViewState extends State<_PlacesView> {
           for (final p in s.places)
             if (p.place.id != onDutyNowPlaceId) p,
         ];
+        final newUpdatePlaceIds = {
+          for (final change in s.shiftChanges)
+            if (!change.seen && !change.forMe) change.placeId,
+        };
         final showSectionLabel = onDutyNowPlaceId != null;
         final isUnavailable = me != null && me.isUnavailableAt(now);
         final unseenCount = s.unseenChanges.length;
@@ -215,7 +219,13 @@ class _PlacesViewState extends State<_PlacesView> {
                 ),
               ),
             if (home != null && !isUnavailable)
-              GuardHomeSection(home, duties: s.places),
+              GuardHomeSection(
+                home,
+                duties: s.places,
+                hasNewUpdate:
+                    today != null &&
+                    newUpdatePlaceIds.contains(today.shift.placeId),
+              ),
             if (me != null && !isUnavailable)
               AppCard(
                 padding: EdgeInsets.zero,
@@ -276,6 +286,7 @@ class _PlacesViewState extends State<_PlacesView> {
                 PlaceDutyCard(
                   p,
                   canManage: me != null && me.canManagePlace(p.place.id),
+                  hasNewUpdate: newUpdatePlaceIds.contains(p.place.id),
                 ),
             ],
           ],

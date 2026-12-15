@@ -23,10 +23,16 @@ import '../blocs/places_bloc.dart';
 import '../blocs/places_event.dart';
 
 class GuardHomeSection extends StatelessWidget {
-  const GuardHomeSection(this.home, {super.key, this.duties = const []});
+  const GuardHomeSection(
+    this.home, {
+    super.key,
+    this.duties = const [],
+    this.hasNewUpdate = false,
+  });
 
   final GuardHomeData home;
   final List<PlaceDuty> duties;
+  final bool hasNewUpdate;
 
   static String _countdownLabel(DateTime now, DateTime start, DateTime end) {
     if (!start.isAfter(now) && end.isAfter(now)) {
@@ -153,9 +159,31 @@ class GuardHomeSection extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  today.placeName,
-                  style: context.text.titleLarge?.copyWith(color: heroFg),
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        today.placeName,
+                        style: context.text.titleLarge?.copyWith(color: heroFg),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (hasNewUpdate) ...[
+                      Gap.sm,
+                      Tooltip(
+                        message: 'New place update',
+                        child: Container(
+                          key: const ValueKey('new-place-update'),
+                          width: 9,
+                          height: 9,
+                          decoration: BoxDecoration(
+                            color: c.danger,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
               Container(

@@ -372,9 +372,8 @@ class _View extends StatelessWidget {
                       Gap.lg,
                       if (s.hasSlots)
                         OutlinedButton.icon(
-                          onPressed: () => context.push(
-                            '/manage/place/$placeId/rotation',
-                          ),
+                          onPressed: () =>
+                              context.push('/manage/place/$placeId/rotation'),
                           icon: const Icon(Icons.edit_outlined),
                           label: const Text('Edit default shifts'),
                         ),
@@ -424,12 +423,14 @@ class _View extends StatelessWidget {
                                 }
                               },
                               showAddGuard: canManage,
-                              onGuardTap: (g) => _openQuickSheet(
-                                context,
-                                item.shiftView!.shift,
-                                guard: g,
-                                canManage: canManage,
-                              ),
+                              onGuardTap: canManage
+                                  ? (_) {}
+                                  : (g) => _openQuickSheet(
+                                      context,
+                                      item.shiftView!.shift,
+                                      guard: g,
+                                      canManage: false,
+                                    ),
                               onAddGuard: canManage
                                   ? () => _openQuickSheet(
                                       context,

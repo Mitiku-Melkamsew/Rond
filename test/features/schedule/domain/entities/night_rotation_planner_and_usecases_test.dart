@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:rond/app/injection.dart';
+import 'package:rond/core/clock/clock.dart';
 import 'package:rond/core/result/failure.dart';
 import 'package:rond/core/result/result.dart';
 import 'package:rond/core/theme/app_theme.dart';
@@ -421,6 +422,7 @@ void main() {
           'p1',
         ).first;
         expect(data?.activeGuards.map((g) => g.id), ['u1']);
+        expect(data?.otherGuards, isEmpty);
         when(
           () => places.watchSlots('missing'),
         ).thenAnswer((_) => Stream.value(const []));
@@ -447,6 +449,7 @@ void main() {
         final sync = _MockSyncSnapshot();
         final syncBloc = _MockSyncBloc();
         final night = DateTime.utc(2026, 11, 25);
+        sl.registerSingleton<Clock>(FakeClock(night));
 
         when(() => syncBloc.state).thenReturn(const SyncStatus(isOnline: true));
         when(() => syncBloc.stream).thenAnswer((_) => const Stream.empty());
@@ -538,6 +541,10 @@ void main() {
           bloc.add(const NightEditorGuardToggled(0, 'u1'));
           await Future<void>.delayed(Duration.zero);
           expect(bloc.state.conflictWarnings, isNotEmpty);
+          bloc.add(const NightEditorGuardToggled(1, 'u1'));
+          await Future<void>.delayed(Duration.zero);
+          expect(bloc.state.drafts[0].guardIds, isEmpty);
+          expect(bloc.state.drafts[1].guardIds, ['u1']);
 
           // Moving a boundary keeps the night contiguous.
           bloc.add(const NightEditorBoundaryDragged(1, 30));
@@ -659,6 +666,21 @@ void main() {
         await tester.drag(find.byType(ListView), const Offset(0, 1000));
         await tester.pumpAndSettle();
         expect(find.text('Shifts (3)'), findsOneWidget);
+        final unassignedShift = find.text('No guard · tap to add').last;
+        await tester.ensureVisible(unassignedShift);
+        await tester.pumpAndSettle();
+        await tester.tap(unassignedShift);
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('Other shifts'));
+        await tester.pumpAndSettle();
+        expect(find.text('Move here'), findsOneWidget);
+        Navigator.of(
+          tester.element(find.text('Shift 3 · 0 of 3 guards')),
+        ).pop();
+        await tester.pumpAndSettle();
+
+        await tester.drag(find.byType(ListView), const Offset(0, 1000));
+        await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Delete shift').first);
         await tester.pumpAndSettle();
         expect(find.text('Shifts (2)'), findsOneWidget);

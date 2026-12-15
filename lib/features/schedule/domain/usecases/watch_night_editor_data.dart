@@ -62,6 +62,10 @@ class WatchNightEditorData {
             for (final m in memberships)
               if (m.placeId == placeId && m.isGuard) m.userId,
           };
+          final otherGuardIds = {
+            for (final m in memberships)
+              if (m.placeId != placeId && m.isGuard) m.userId,
+          }..removeAll(placeGuardIds);
           final activeGuards = [
             for (final id in placeGuardIds)
               if (userById[id]?.isActive ?? false) userById[id]!,
@@ -82,7 +86,7 @@ class WatchNightEditorData {
           }
           final otherGuards = [
             for (final u in users)
-              if (u.isActive && !placeGuardIds.contains(u.id)) u,
+              if (u.isActive && otherGuardIds.contains(u.id)) u,
           ]..sort((a, b) => a.displayName.compareTo(b.displayName));
 
           return NightEditorData(

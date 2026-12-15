@@ -175,6 +175,7 @@ class NightEditorBloc extends Bloc<NightEditorEvent, NightEditorState> {
     NightEditorGuardToggled event,
     Emitter<NightEditorState> emit,
   ) {
+    if (event.index < 0 || event.index >= state.drafts.length) return;
     final list = [...state.drafts];
     final cur = list[event.index];
     final ids = [...cur.guardIds];
@@ -183,6 +184,16 @@ class NightEditorBloc extends Bloc<NightEditorEvent, NightEditorState> {
     } else {
       if (ids.length >= 3) return;
       ids.add(event.guardId);
+      for (var i = 0; i < list.length; i++) {
+        if (i == event.index || !list[i].guardIds.contains(event.guardId)) {
+          continue;
+        }
+        list[i] = list[i].copyWith(
+          guardIds: list[i].guardIds
+              .where((id) => id != event.guardId)
+              .toList(),
+        );
+      }
     }
     list[event.index] = cur.copyWith(guardIds: ids);
     _emitDrafts(emit, list);

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
+import '../../../../core/clock/clock.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
@@ -17,6 +18,7 @@ import '../../../../core/widgets/guard_avatar.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/skeleton_card.dart';
+import '../../../../core/widgets/status_chip.dart';
 import '../../../../core/widgets/time_pickers.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
 import '../../domain/entities/night_rotation_planner.dart';
@@ -64,6 +66,8 @@ class _NightEditorView extends StatelessWidget {
     final bloc = context.read<NightEditorBloc>();
     var query = '';
     var showAllPlaces = false;
+    var filter = _NightGuardFilter.unassigned;
+    final now = sl<Clock>().now();
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -77,10 +81,48 @@ class _NightEditorView extends StatelessWidget {
                 final guards = [
                   ...d.activeGuards,
                   for (final user in d.otherGuards)
-                    if (showAllPlaces || assigned.contains(user.id)) user,
+                    if (showAllPlaces ||
+                        cur.drafts.any(
+                          (draft) => draft.guardIds.contains(user.id),
+                        ))
+                      user,
                 ];
+                final assignedElsewhere = {
+                  for (var i = 0; i < cur.drafts.length; i++)
+                    if (i != index) ...cur.drafts[i].guardIds,
+                };
+                final assignedAnywhere = {
+                  for (final draft in cur.drafts) ...draft.guardIds,
+                };
+                final unassigned = [
+                  for (final user in guards)
+                    if (!assignedAnywhere.contains(user.id) &&
+                        !user.isUnavailableAt(now))
+                      user,
+                ];
+                final otherShifts = [
+                  for (final user in guards)
+                    if (assignedElsewhere.contains(user.id) &&
+                        !assigned.contains(user.id) &&
+                        !user.isUnavailableAt(now))
+                      user,
+                ];
+                final unavailable = [
+                  for (final user in guards)
+                    if (user.isUnavailableAt(now)) user,
+                ];
+                final thisShift = [
+                  for (final user in guards)
+                    if (assigned.contains(user.id)) user,
+                ];
+                final candidates = switch (filter) {
+                  _NightGuardFilter.unassigned => unassigned,
+                  _NightGuardFilter.otherShifts => otherShifts,
+                  _NightGuardFilter.unavailable => unavailable,
+                  _NightGuardFilter.thisShift => thisShift,
+                };
                 final filtered = [
-                  for (final u in guards)
+                  for (final u in candidates)
                     if (query.isEmpty ||
                         u.displayName.toLowerCase().contains(query) ||
                         u.phone.contains(query))
@@ -102,6 +144,45 @@ class _NightEditorView extends StatelessWidget {
                         asSearch: true,
                         onChanged: (v) =>
                             setSheetState(() => query = v.toLowerCase().trim()),
+                      ),
+                      Gap.sm,
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            _NightGuardFilterChip(
+                              label: 'Unassigned ${unassigned.length}',
+                              selected: filter == _NightGuardFilter.unassigned,
+                              onTap: () => setSheetState(
+                                () => filter = _NightGuardFilter.unassigned,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            _NightGuardFilterChip(
+                              label: 'Other shifts ${otherShifts.length}',
+                              selected: filter == _NightGuardFilter.otherShifts,
+                              onTap: () => setSheetState(
+                                () => filter = _NightGuardFilter.otherShifts,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            _NightGuardFilterChip(
+                              label: 'Unavailable ${unavailable.length}',
+                              selected: filter == _NightGuardFilter.unavailable,
+                              onTap: () => setSheetState(
+                                () => filter = _NightGuardFilter.unavailable,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            _NightGuardFilterChip(
+                              label: 'This shift ${thisShift.length}',
+                              selected: filter == _NightGuardFilter.thisShift,
+                              onTap: () => setSheetState(
+                                () => filter = _NightGuardFilter.thisShift,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                       Gap.sm,
                       FilterChip(
@@ -128,6 +209,8 @@ class _NightEditorView extends StatelessWidget {
                                 itemBuilder: (_, i) {
                                   final u = filtered[i];
                                   final selected = assigned.contains(u.id);
+                                  final onOtherShift = assignedElsewhere
+                                      .contains(u.id);
                                   final full = assigned.length >= 3;
                                   final home = d.homePlaceByUser[u.id];
                                   return AppTile(
@@ -143,16 +226,22 @@ class _NightEditorView extends StatelessWidget {
                                               ? u.phone
                                               : '${u.phone} · From all places')
                                         : '${u.phone} · from $home',
-                                    trailing: Icon(
-                                      selected
-                                          ? Icons.check_circle
-                                          : full
-                                          ? Icons.block
-                                          : Icons.circle_outlined,
-                                      color: selected
-                                          ? ctx.scheme.primary
-                                          : ctx.colors.muted,
-                                    ),
+                                    trailing: selected
+                                        ? Icon(
+                                            Icons.check_circle,
+                                            color: ctx.scheme.primary,
+                                          )
+                                        : onOtherShift
+                                        ? const StatusChip(
+                                            'Move here',
+                                            tone: Tone.success,
+                                          )
+                                        : Icon(
+                                            full
+                                                ? Icons.block
+                                                : Icons.circle_outlined,
+                                            color: ctx.colors.muted,
+                                          ),
                                     onTap: selected || !full
                                         ? () => bloc.add(
                                             NightEditorGuardToggled(
@@ -347,7 +436,27 @@ class _NightEditorView extends StatelessWidget {
       },
     );
   }
+}
 
+enum _NightGuardFilter { unassigned, otherShifts, unavailable, thisShift }
+
+class _NightGuardFilterChip extends StatelessWidget {
+  const _NightGuardFilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => FilterChip(
+    label: Text(label),
+    selected: selected,
+    onSelected: (_) => onTap(),
+  );
 }
 
 class _GuardsBlock extends StatelessWidget {

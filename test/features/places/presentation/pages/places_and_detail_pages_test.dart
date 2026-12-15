@@ -27,6 +27,8 @@ import 'package:rond/core/result/failure.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_bloc.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_event.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_state.dart';
+import 'package:rond/features/sync/domain/entities/shift_change.dart';
+import 'package:rond/features/sync/domain/repositories/sync_repository.dart';
 import 'package:rond/features/sync/presentation/widgets/sync_details_banner.dart';
 import 'package:rond/features/sync/presentation/widgets/sync_pill.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -41,11 +43,14 @@ class _MockWatchPlaceDuties extends Mock implements WatchPlaceDuties {}
 
 class _MockWatchGuardHome extends Mock implements WatchGuardHome {}
 
+class _MockSyncRepository extends Mock implements SyncRepository {}
+
 void main() {
   setUpAll(tzdata.initializeTimeZones);
 
   late _MockWatchPlaceDuties watchDuties;
   late _MockWatchGuardHome watchGuardHome;
+  late _MockSyncRepository syncRepository;
   late _MockAuthBloc authBloc;
   late _MockSyncBloc syncBloc;
   late TimezoneCommunityTime time;
@@ -62,10 +67,14 @@ void main() {
     await sl.reset();
     watchDuties = _MockWatchPlaceDuties();
     watchGuardHome = _MockWatchGuardHome();
+    syncRepository = _MockSyncRepository();
     authBloc = _MockAuthBloc();
     syncBloc = _MockSyncBloc();
     when(() => authBloc.state).thenReturn(const Authenticated(plainGuard));
     when(() => syncBloc.state).thenReturn(const SyncStatus(isOnline: false));
+    when(
+      () => syncRepository.watchShiftChanges(),
+    ).thenAnswer((_) => Stream.value(const []));
     when(() => watchGuardHome()).thenAnswer(
       (_) => Stream.value(
         const GuardHomeData(
@@ -82,7 +91,7 @@ void main() {
     sl
       ..registerSingleton<Permissions>(const Permissions())
       ..registerFactory<PlacesBloc>(
-        () => PlacesBloc(watchDuties, watchGuardHome),
+        () => PlacesBloc(watchDuties, watchGuardHome, syncRepo: syncRepository),
       )
       ..registerSingleton<CommunityTime>(time);
   });
@@ -139,6 +148,18 @@ void main() {
       );
 
       when(() => watchDuties()).thenAnswer((_) => Stream.value([duty]));
+      when(() => syncRepository.watchShiftChanges()).thenAnswer(
+        (_) => Stream.value([
+          ShiftChange(
+            id: 'change-1',
+            shiftId: 'shift-1',
+            placeId: 'p1',
+            placeName: 'North Gate',
+            kind: ShiftChangeKind.changed,
+            detectedAt: DateTime.utc(2025),
+          ),
+        ]),
+      );
       await tester.pumpWidget(wrap(const PlacesPage()));
       await tester.pumpAndSettle();
 
@@ -146,6 +167,7 @@ void main() {
       expect(find.textContaining('On duty ·'), findsOneWidget);
       expect(find.text('Daniel T.'), findsOneWidget);
       expect(find.byTooltip('Call Daniel T.'), findsOneWidget);
+      expect(find.byTooltip('New place update'), findsOneWidget);
     },
   );
 

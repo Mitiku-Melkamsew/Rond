@@ -99,6 +99,8 @@ import 'package:rond/features/settings/presentation/pages/time_zone_page.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_bloc.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_event.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_state.dart';
+import 'package:rond/features/sync/domain/entities/shift_change.dart';
+import 'package:rond/features/sync/domain/repositories/sync_repository.dart';
 import 'package:rond/features/sync/presentation/widgets/sync_pill.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
@@ -107,6 +109,8 @@ class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
 
 class _MockSyncBloc extends MockBloc<SyncStatusEvent, SyncStatus>
     implements SyncStatusBloc {}
+
+class _MockSyncRepository extends Mock implements SyncRepository {}
 
 class _MockScheduleBloc extends MockBloc<ScheduleEvent, ScheduleState>
     implements ScheduleBloc {}
@@ -328,6 +332,19 @@ void main() {
     final postNews = _MockPostAnnouncement();
     final updateNews = _MockUpdateAnnouncement();
     final resetPw = _MockResetPassword();
+    final syncRepository = _MockSyncRepository();
+    when(() => syncRepository.watchShiftChanges()).thenAnswer(
+      (_) => Stream.value([
+        ShiftChange(
+          id: 'change-1',
+          shiftId: 'shift-1',
+          placeId: 'p1',
+          placeName: 'Market',
+          kind: ShiftChangeKind.changed,
+          detectedAt: DateTime.utc(2025),
+        ),
+      ]),
+    );
 
     when(() => watchPlaceAdmin()).thenAnswer(
       (_) => Stream.value([
@@ -411,6 +428,7 @@ void main() {
     ).thenAnswer((_) async => const Ok<void>(null));
 
     sl
+      ..registerSingleton<SyncRepository>(syncRepository)
       ..registerFactory<ManageDashboardBloc>(
         () => ManageDashboardBloc(watchPlaceAdmin),
       )
@@ -440,6 +458,7 @@ void main() {
       greaterThan(tester.getRect(find.text('Manage')).right),
     );
     expect(find.text('Market'), findsOneWidget);
+    expect(find.byKey(const ValueKey('new-place-update')), findsOneWidget);
     expect(find.text('Rotation setup'), findsNothing);
     expect(find.text('Admin'), findsOneWidget);
     expect(find.text('Add place'), findsOneWidget);

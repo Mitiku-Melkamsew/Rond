@@ -1,7 +1,7 @@
 -- Rond: row-level security and integrity tests (pgTAP). Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(34);
 
 -- ---------------------------------------------------------------- fixtures (as superuser)
 insert into auth.users (id, email) values
@@ -208,6 +208,52 @@ select is(
       and source = 'manual'),
   1,
   'night edit does not reinsert ended shifts');
+
+set local role authenticated;
+select public.replace_generated_shifts(
+  '30000000-0000-0000-0000-000000000001',
+  now() - interval '4 hours',
+  now() + interval '4 hours',
+  jsonb_build_array(
+    jsonb_build_object(
+      'slot_id', null,
+      'start_at', now() - interval '30 minutes',
+      'end_at', now() + interval '30 minutes',
+      'source', 'manual',
+      'guard_ids', '[]'::jsonb
+    ),
+    jsonb_build_object(
+      'slot_id', null,
+      'start_at', now() + interval '30 minutes',
+      'end_at', now() + interval '2 hours',
+      'source', 'manual',
+      'guard_ids', '[]'::jsonb
+    )
+  ),
+  true
+);
+reset role;
+select is(
+  (select end_at from public.shifts where id = '40000000-0000-0000-0000-000000000005'),
+  now() + interval '30 minutes',
+  'night edit updates the end of the in-progress shift to its edited boundary'
+);
+select is(
+  (select count(*)::int
+     from public.shifts a
+     join public.shifts b
+       on a.id < b.id
+      and a.place_id = b.place_id
+      and a.start_at < b.end_at
+      and b.start_at < a.end_at
+    where a.place_id = '30000000-0000-0000-0000-000000000001'
+      and a.start_at < now() + interval '4 hours'
+      and b.start_at < now() + interval '4 hours'
+      and a.end_at > now() - interval '4 hours'
+      and b.end_at > now() - interval '4 hours'),
+  0,
+  'night edit does not overlap the preserved in-progress shift'
+);
 
 set local role authenticated;
 select throws_ok(

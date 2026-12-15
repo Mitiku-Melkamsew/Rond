@@ -16,21 +16,33 @@ import '../../domain/entities/place_duty.dart';
 
 /// Compact place row inside a grouped list (kept for places_and_detail compatibility).
 class PlaceDutyRow extends StatelessWidget {
-  const PlaceDutyRow(this.duty, {super.key, this.canManage = false});
+  const PlaceDutyRow(
+    this.duty, {
+    super.key,
+    this.canManage = false,
+    this.hasNewUpdate = false,
+  });
   final PlaceDuty duty;
   final bool canManage;
+  final bool hasNewUpdate;
 
   @override
   Widget build(BuildContext context) =>
-      PlaceDutyCard(duty, canManage: canManage);
+      PlaceDutyCard(duty, canManage: canManage, hasNewUpdate: hasNewUpdate);
 }
 
 /// Place duty card matching Places.png: status dot, on-duty guards with call chips,
 /// optional coordinator contact strip, and clean expand/collapse when extra guards exist.
 class PlaceDutyCard extends StatefulWidget {
-  const PlaceDutyCard(this.duty, {super.key, this.canManage = false});
+  const PlaceDutyCard(
+    this.duty, {
+    super.key,
+    this.canManage = false,
+    this.hasNewUpdate = false,
+  });
   final PlaceDuty duty;
   final bool canManage;
+  final bool hasNewUpdate;
 
   @override
   State<PlaceDutyCard> createState() => _PlaceDutyCardState();
@@ -71,6 +83,21 @@ class _PlaceDutyCardState extends State<PlaceDutyCard> {
                 ),
               ),
               Gap.md,
+              if (widget.hasNewUpdate) ...[
+                Tooltip(
+                  message: 'New place update',
+                  child: Container(
+                    key: const ValueKey('new-place-update'),
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: c.danger,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+                Gap.sm,
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

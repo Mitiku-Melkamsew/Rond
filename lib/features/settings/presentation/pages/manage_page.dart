@@ -11,12 +11,15 @@ import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_tile.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/grouped_card.dart';
+import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/skeleton_card.dart';
 import '../../../auth/domain/entities/permissions.dart';
 import '../../../auth/presentation/blocs/auth_bloc.dart';
 import '../../../auth/presentation/blocs/auth_state.dart';
 import '../../../places/domain/entities/place_admin_item.dart';
+import '../../../sync/domain/entities/shift_change.dart';
+import '../../../sync/domain/repositories/sync_repository.dart';
 import '../../../sync/presentation/blocs/sync_status_bloc.dart';
 import '../../../sync/presentation/blocs/sync_status_event.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
@@ -37,6 +40,7 @@ class ManagePage extends StatefulWidget {
 
 class _ManagePageState extends State<ManagePage> {
   final _syncBanner = SyncBannerController();
+  late final _shiftChanges = sl<SyncRepository>().watchShiftChanges();
 
   @override
   void dispose() {
@@ -140,8 +144,35 @@ class _ManagePageState extends State<ManagePage> {
                   ),
                 )
               else
-                GroupedCard(
-                  children: [for (final item in managed) _PlaceHealthRow(item)],
+                StreamBuilder<List<ShiftChange>>(
+                  stream: _shiftChanges,
+                  initialData: const [],
+                  builder: (context, snapshot) {
+                    final updatedPlaceIds = {
+                      for (final change in snapshot.data ?? const [])
+                        if (!change.seen && !change.forMe) change.placeId,
+                    };
+                    return Column(
+                      children: [
+                        if (snapshot.hasError)
+                          InfoBanner(
+                            'Could not load place updates: ${snapshot.error}',
+                            tone: Tone.warning,
+                          ),
+                        GroupedCard(
+                          children: [
+                            for (final item in managed)
+                              _PlaceHealthRow(
+                                item,
+                                hasNewUpdate: updatedPlaceIds.contains(
+                                  item.place.id,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
                 ),
               if (adminTiles.isNotEmpty) ...[
                 const SectionLabel('Admin'),
@@ -156,8 +187,9 @@ class _ManagePageState extends State<ManagePage> {
 }
 
 class _PlaceHealthRow extends StatelessWidget {
-  const _PlaceHealthRow(this.item);
+  const _PlaceHealthRow(this.item, {this.hasNewUpdate = false});
   final PlaceAdminItem item;
+  final bool hasNewUpdate;
 
   @override
   Widget build(BuildContext context) {
@@ -165,6 +197,20 @@ class _PlaceHealthRow extends StatelessWidget {
     final notMade = item.slotCount > 0 && !item.generatedAny;
     final noCoordinator = item.coordinators.isEmpty;
     return AppTile(
+      leading: hasNewUpdate
+          ? Tooltip(
+              message: 'New place update',
+              child: Container(
+                key: const ValueKey('new-place-update'),
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(
+                  color: context.colors.danger,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            )
+          : null,
       title: item.place.displayName,
       subtitle:
           '${item.guardCount} ${item.guardCount == 1 ? 'guard' : 'guards'} · '
