@@ -8,8 +8,10 @@ import '../../../members/domain/entities/member_item.dart';
 import '../../../members/domain/usecases/watch_members.dart';
 import '../../../places/domain/entities/place.dart';
 import '../../../places/domain/entities/slot.dart';
+import '../../../places/domain/entities/slot_draft.dart';
 import '../../../places/domain/usecases/delete_slot.dart';
 import '../../../places/domain/usecases/reorder_slots.dart';
+import '../../../places/domain/usecases/replace_slots.dart';
 import '../../../places/domain/usecases/save_slot.dart';
 import '../../../places/domain/usecases/watch_place.dart';
 import '../../../places/domain/usecases/watch_place_slots.dart';
@@ -30,6 +32,7 @@ class RotationSetupBloc extends Bloc<RotationSetupEvent, RotationSetupState> {
     this._watchScheduleData,
     this._saveSlot,
     this._deleteSlot,
+    this._replaceSlots,
     this._reorderSlots,
     this._saveLineup,
     this._nights,
@@ -53,6 +56,7 @@ class RotationSetupBloc extends Bloc<RotationSetupEvent, RotationSetupState> {
   final WatchScheduleData _watchScheduleData;
   final SaveSlot _saveSlot;
   final DeleteSlot _deleteSlot;
+  final ReplaceSlots _replaceSlots;
   final ReorderSlots _reorderSlots;
   final SaveRotationLineup _saveLineup;
   final NightViewBuilder _nights;
@@ -91,7 +95,9 @@ class RotationSetupBloc extends Bloc<RotationSetupEvent, RotationSetupState> {
                 !activeIds.contains(uid) || !validSlotIds.contains(sid),
           );
         var fixedUsers = <String>{...state.fixedUsers}
-          ..removeWhere((uid) => !activeIds.contains(uid));
+          ..removeWhere(
+            (uid) => !activeIds.contains(uid) || !slotByUser.containsKey(uid),
+          );
         var seeded = state.lineupSeeded;
 
         if (!seeded && slots.isNotEmpty && activeGuards.isNotEmpty) {
@@ -231,29 +237,23 @@ class RotationSetupBloc extends Bloc<RotationSetupEvent, RotationSetupState> {
       emit(state.copyWith(slotsApplied: true));
       return;
     }
+    final replacement = [
+      for (var i = 0; i < drafts.length; i++)
+        SlotDraft(
+          id: i < existing.length ? existing[i].id : null,
+          startTime: drafts[i].startTime,
+          startDayOffset: drafts[i].startDayOffset,
+          durationMinutes: drafts[i].durationMinutes,
+        ),
+    ];
     emit(state.copyWith(saving: true, clearError: true));
-    // Delete all old slots first when count or boundaries changed to avoid
-    // transient overlap validation errors during resize, then create the new ones.
-    for (final s in existing) {
-      final res = await _deleteSlot(s.id);
-      if (res is Err<void>) {
-        emit(state.copyWith(saving: false, error: failureText(res.failure)));
-        return;
-      }
+    final res = await _replaceSlots(placeId: state.placeId, slots: replacement);
+    switch (res) {
+      case Ok<void>():
+        emit(state.copyWith(saving: false, slotsApplied: true));
+      case Err<void>(:final failure):
+        emit(state.copyWith(saving: false, error: failureText(failure)));
     }
-    for (final d in drafts) {
-      final res = await _saveSlot(
-        placeId: state.placeId,
-        startTime: d.startTime,
-        startDayOffset: d.startDayOffset,
-        durationMinutes: d.durationMinutes,
-      );
-      if (res is Err<void>) {
-        emit(state.copyWith(saving: false, error: failureText(res.failure)));
-        return;
-      }
-    }
-    emit(state.copyWith(saving: false, slotsApplied: true));
   }
 
   bool _matchesExisting(List<Slot> slots, List<NightShiftDraft> drafts) {

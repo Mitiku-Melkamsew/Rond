@@ -92,74 +92,72 @@ class NightRotationPlanner {
     ];
   }
 
-  /// Splits the night window evenly across [count] drafts, preserving existing guard assignments round-robin.
-  List<NightShiftDraft> splitEqually({
-    required List<NightShiftDraft> current,
-    required int count,
-  }) {
-    if (current.isEmpty || count < 1) return current;
-    final totalStartMin =
-        current.first.startDayOffset * 1440 + current.first.startTime.inMinutes;
-    final last = current.last;
-    final totalEndMin =
-        last.startDayOffset * 1440 +
-        last.startTime.inMinutes +
-        last.durationMinutes;
-    final totalDuration = (totalEndMin - totalStartMin).clamp(count, 1440);
-    final baseMinutes = totalDuration ~/ count;
-    final remainder = totalDuration % count;
+  /// Splits the last shift, appending its second half at the end.
+  List<NightShiftDraft> appendShift(List<NightShiftDraft> current) {
+    if (current.isEmpty || current.last.durationMinutes < 60) return current;
 
-    final out = <NightShiftDraft>[];
-    var cursor = totalStartMin;
-    for (var i = 0; i < count; i++) {
-      final dur = baseMinutes + (i == count - 1 ? remainder : 0);
-      final dayOffset = cursor >= 1440 ? 1 : 0;
-      final minuteOfDay = cursor % 1440;
-      out.add(
-        NightShiftDraft(
-          slotId: null,
-          startTime: Duration(
-            hours: minuteOfDay ~/ 60,
-            minutes: minuteOfDay % 60,
-          ),
-          startDayOffset: dayOffset,
-          durationMinutes: dur,
-          guardIds: i < current.length
-              ? List<String>.of(current[i].guardIds)
-              : const [],
-        ),
-      );
-      cursor += dur;
-    }
-    return out;
+    final last = current.last;
+    final lastStart =
+        last.startDayOffset * 1440 + last.startTime.inMinutes;
+    final retainedMinutes = (last.durationMinutes + 1) ~/ 2;
+    final appendedMinutes = last.durationMinutes - retainedMinutes;
+    final appendedStart = lastStart + retainedMinutes;
+    final minuteOfDay = appendedStart % 1440;
+    final appended = NightShiftDraft(
+      startTime: Duration(
+        hours: minuteOfDay ~/ 60,
+        minutes: minuteOfDay % 60,
+      ),
+      startDayOffset: appendedStart >= 1440 ? 1 : 0,
+      durationMinutes: appendedMinutes,
+      guardIds: const [],
+    );
+
+    return [
+      ...current.take(current.length - 1),
+      last.copyWith(
+        slotId: () => null,
+        durationMinutes: retainedMinutes,
+      ),
+      appended,
+    ];
   }
 
-  /// Re-divides [current] across the same night window after a shift is
-  /// removed, so the night does not suddenly end earlier.
-  List<NightShiftDraft> fitToWindow({
-    required List<NightShiftDraft> current,
-    required int startMinutes,
-    required int endMinutes,
-  }) {
-    if (current.isEmpty) return current;
-    final total = (endMinutes - startMinutes).clamp(current.length, 1440);
-    final base = total ~/ current.length;
-    final remainder = total % current.length;
-    var cursor = startMinutes;
-    return [
-      for (var i = 0; i < current.length; i++)
-        () {
-          final duration = base + (i == current.length - 1 ? remainder : 0);
-          final draft = current[i].copyWith(
-            slotId: () => null,
-            startTime: Duration(minutes: cursor % 1440),
-            startDayOffset: cursor >= 1440 ? 1 : 0,
-            durationMinutes: duration,
-          );
-          cursor += duration;
-          return draft;
-        }(),
-    ];
+  /// Removes a shift and extends its previous neighbor, or the next one if first.
+  List<NightShiftDraft> removeShift(
+    List<NightShiftDraft> current,
+    int index,
+  ) {
+    if (current.length <= 1 || index < 0 || index >= current.length) {
+      return current;
+    }
+
+    final next = [...current];
+    final removed = next.removeAt(index);
+    final neighborIndex = index == 0 ? 0 : index - 1;
+    final neighbor = next[neighborIndex];
+    if (index == 0) {
+      final start =
+          neighbor.startDayOffset * 1440 +
+          neighbor.startTime.inMinutes -
+          removed.durationMinutes;
+      final minuteOfDay = start % 1440;
+      next[neighborIndex] = neighbor.copyWith(
+        slotId: () => null,
+        startTime: Duration(
+          hours: minuteOfDay ~/ 60,
+          minutes: minuteOfDay % 60,
+        ),
+        startDayOffset: start >= 1440 ? 1 : 0,
+        durationMinutes: neighbor.durationMinutes + removed.durationMinutes,
+      );
+    } else {
+      next[neighborIndex] = neighbor.copyWith(
+        slotId: () => null,
+        durationMinutes: neighbor.durationMinutes + removed.durationMinutes,
+      );
+    }
+    return next;
   }
 
   /// Moves one boundary of the night timeline, keeping every shift contiguous.

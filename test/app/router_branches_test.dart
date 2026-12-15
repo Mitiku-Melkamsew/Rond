@@ -61,6 +61,7 @@ import 'package:rond/features/places/domain/usecases/create_place.dart';
 import 'package:rond/features/places/domain/usecases/delete_place.dart';
 import 'package:rond/features/places/domain/usecases/delete_slot.dart';
 import 'package:rond/features/places/domain/usecases/reorder_slots.dart';
+import 'package:rond/features/places/domain/usecases/replace_slots.dart';
 import 'package:rond/features/places/domain/usecases/save_slot.dart';
 import 'package:rond/features/places/domain/usecases/update_place.dart';
 import 'package:rond/features/places/domain/usecases/watch_guard_home.dart';
@@ -177,6 +178,8 @@ class _MockDeletePlace extends Mock implements DeletePlace {}
 class _MockSaveSlot extends Mock implements SaveSlot {}
 
 class _MockDeleteSlot extends Mock implements DeleteSlot {}
+
+class _MockReplaceSlots extends Mock implements ReplaceSlots {}
 
 class _MockReorderSlots extends Mock implements ReorderSlots {}
 
@@ -389,6 +392,7 @@ void main() {
             watchSched,
             _MockSaveSlot(),
             _MockDeleteSlot(),
+            _MockReplaceSlots(),
             _MockReorderSlots(),
             _MockSaveLineup(),
             nights,

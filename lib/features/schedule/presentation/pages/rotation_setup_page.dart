@@ -88,52 +88,16 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
     }
   }
 
-  void _showTimesSharedUndo(List<NightShiftDraft> previous) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.clearSnackBars();
-    messenger.showSnackBar(
-      SnackBar(
-        content: const Text('Times shared equally'),
-        // A SnackBar with an action stays until dismissed unless persist is false,
-        // which left Undo covering the Next button.
-        persist: false,
-        duration: const Duration(seconds: 4),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () {
-            if (!mounted) return;
-            setState(() => _drafts = previous);
-          },
-        ),
-      ),
-    );
-  }
-
   void _addShift() {
     final cur = _drafts;
     if (cur == null || cur.isEmpty) return;
-    final previous = List<NightShiftDraft>.of(cur);
-    setState(() {
-      _drafts = _planner.splitEqually(current: cur, count: cur.length + 1);
-    });
-    _showTimesSharedUndo(previous);
+    setState(() => _drafts = _planner.appendShift(cur));
   }
 
   void _removeShift(int index) {
     final cur = _drafts;
     if (cur == null || cur.length <= 1) return;
-    final previous = List<NightShiftDraft>.of(cur);
-    final start = draftStartMinutes(cur.first);
-    final end = draftsEndMinutes(cur);
-    final next = [...cur]..removeAt(index);
-    setState(() {
-      _drafts = _planner.fitToWindow(
-        current: next,
-        startMinutes: start,
-        endMinutes: end,
-      );
-    });
-    _showTimesSharedUndo(previous);
+    setState(() => _drafts = _planner.removeShift(cur, index));
   }
 
   void _dragBoundary(int boundary, int deltaMinutes) {
@@ -425,11 +389,8 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
           if (_step == 0) {
             _ensureDrafts(slots);
             final drafts = _drafts!;
-            final totalMinutes = drafts.isEmpty
-                ? 0
-                : draftsEndMinutes(drafts) - draftStartMinutes(drafts.first);
             final canAddShift =
-                drafts.isNotEmpty && totalMinutes ~/ (drafts.length + 1) >= 30;
+                drafts.isNotEmpty && drafts.last.durationMinutes >= 60;
 
             return AppPage(
               title: 'Rotation',
@@ -460,7 +421,7 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const Text('Next: Day 1 guards'),
+                            : const Text('Save defaults & continue'),
                       ),
                     ),
                   ],
@@ -477,6 +438,15 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
                     title: 'Shift ${i + 1}',
                     subtitle: shiftRangeLabel(drafts[i]),
                     onDelete: drafts.length > 1 ? () => _removeShift(i) : null,
+                  ),
+                ),
+                Text(
+                  'These are recurring defaults. Add shift splits only the '
+                  'last shift; drag boundaries to adjust. Individual nights '
+                  'can be edited separately.',
+                  textAlign: TextAlign.center,
+                  style: context.text.bodySmall?.copyWith(
+                    color: context.colors.muted,
                   ),
                 ),
               ],

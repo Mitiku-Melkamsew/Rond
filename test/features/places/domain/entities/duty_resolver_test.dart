@@ -43,27 +43,5 @@ void main() {
         [first, overlapping],
       );
     });
-
-    test('DUT-2 picks the earliest shift that starts after now', () {
-      final now = start.add(const Duration(hours: 2));
-      final later = shift(
-        'later',
-        start.add(const Duration(hours: 5)),
-        start.add(const Duration(hours: 6)),
-      );
-      final next = shift(
-        'next',
-        start.add(const Duration(hours: 3)),
-        start.add(const Duration(hours: 4)),
-      );
-      final current = shift(
-        'current',
-        start,
-        now.add(const Duration(hours: 1)),
-      );
-
-      expect(resolver.nextShift([later, current, next], now), next);
-      expect(resolver.nextShift([current], now), isNull);
-    });
   });
 }

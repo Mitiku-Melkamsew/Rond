@@ -136,8 +136,6 @@ void main() {
       final duty = PlaceDuty(
         place: Place(id: 'p1', name: 'North Gate'),
         onDuty: [DutyGuard(user: guard, shift: shift)],
-        nextShift: null,
-        nextGuards: const [],
       );
 
       when(() => watchDuties()).thenAnswer((_) => Stream.value([duty]));
@@ -152,16 +150,8 @@ void main() {
   );
 
   testWidgets(
-    'DUT-2 PlaceDutyCard expands on tap to reveal Next shift guards and Call coordinator',
+    'DUT-2 PlaceDutyCard expands to show the coordinator without next-shift guards',
     (tester) async {
-      const nextGuard = AppUser(
-        id: 'u2',
-        name: 'Mulu A.',
-        phone: '0911000002',
-        isGeneralAdmin: false,
-        hasSmartphone: false,
-        isActive: true,
-      );
       const coord = AppUser(
         id: 'c1',
         firstName: 'selam',
@@ -172,19 +162,9 @@ void main() {
         hasSmartphone: true,
         isActive: true,
       );
-      final next = Shift(
-        id: 's2',
-        placeId: 'p1',
-        start: DateTime.utc(2026, 11, 26, 4),
-        end: DateTime.utc(2026, 11, 26, 6),
-        source: ShiftSource.generated,
-        guardIds: const ['u2'],
-      );
       final duty = PlaceDuty(
         place: const Place(id: 'p1', name: 'School Lane'),
         onDuty: const [],
-        nextShift: next,
-        nextGuards: [DutyGuard(user: nextGuard, shift: next)],
         coordinator: coord,
       );
 
@@ -200,7 +180,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Call coordinator · Selam'), findsOneWidget);
-      expect(find.text('Mulu A.'), findsOneWidget);
+      expect(find.textContaining('Next shift'), findsNothing);
     },
   );
 
@@ -214,19 +194,9 @@ void main() {
         isGeneralAdmin: true,
         coordinatorPlaceIds: {},
       );
-      final next = Shift(
-        id: 's2',
-        placeId: 'p1',
-        start: DateTime.utc(2026, 11, 26, 15),
-        end: DateTime.utc(2026, 11, 26, 18),
-        source: ShiftSource.generated,
-        guardIds: const [],
-      );
       final offDuty = PlaceDuty(
         place: const Place(id: 'p1', name: 'East Gate'),
         onDuty: const [],
-        nextShift: next,
-        nextGuards: const [],
         offDuty: true,
       );
 
@@ -407,8 +377,6 @@ void main() {
           PlaceDuty(
             place: const Place(id: 'p1', name: 'north gate'),
             onDuty: [DutyGuard(user: onDutyGuard, shift: liveShift)],
-            nextShift: null,
-            nextGuards: const [],
           ),
         ]),
       );
@@ -425,82 +393,63 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Tonight hero Next to you renders home.nextShift relief guard, not PlaceDuty.nextShift',
-    (tester) async {
-      final now = DateTime.now().toUtc();
-      final myShift = Shift(
-        id: 'sh-mine',
-        placeId: 'p1',
-        start: now.add(const Duration(hours: 2)),
-        end: now.add(const Duration(hours: 4)),
-        source: ShiftSource.generated,
-        guardIds: const ['u1'],
-      );
-      final earlierShift = Shift(
-        id: 'sh-early',
-        placeId: 'p1',
-        start: now.add(const Duration(hours: 1)),
-        end: now.add(const Duration(hours: 2)),
-        source: ShiftSource.generated,
-        guardIds: const ['u2'],
-      );
-      final reliefShift = Shift(
-        id: 'sh-relief',
-        placeId: 'p1',
-        start: now.add(const Duration(hours: 4)),
-        end: now.add(const Duration(hours: 6)),
-        source: ShiftSource.generated,
-        guardIds: const ['u3'],
-      );
-      const earlierGuard = AppUser(
-        id: 'u2',
-        name: 'Earlier Guard',
-        phone: '0911000002',
-        isGeneralAdmin: false,
-        hasSmartphone: true,
-        isActive: true,
-      );
-      const reliefGuard = AppUser(
-        id: 'u3',
-        name: 'Relief Guard',
-        phone: '0911000003',
-        isGeneralAdmin: false,
-        hasSmartphone: true,
-        isActive: true,
-      );
+  testWidgets('Tonight hero Next to you still renders the relief guard', (
+    tester,
+  ) async {
+    final now = DateTime.now().toUtc();
+    final myShift = Shift(
+      id: 'sh-mine',
+      placeId: 'p1',
+      start: now.add(const Duration(hours: 2)),
+      end: now.add(const Duration(hours: 4)),
+      source: ShiftSource.generated,
+      guardIds: const ['u1'],
+    );
+    final reliefShift = Shift(
+      id: 'sh-relief',
+      placeId: 'p1',
+      start: now.add(const Duration(hours: 4)),
+      end: now.add(const Duration(hours: 6)),
+      source: ShiftSource.generated,
+      guardIds: const ['u3'],
+    );
+    const reliefGuard = AppUser(
+      id: 'u3',
+      name: 'Relief Guard',
+      phone: '0911000003',
+      isGeneralAdmin: false,
+      hasSmartphone: true,
+      isActive: true,
+    );
 
-      when(() => watchGuardHome()).thenAnswer(
-        (_) => Stream.value(
-          GuardHomeData(
-            todayShift: MyShift(myShift, 'North Gate', true),
-            todayCompanions: const [],
-            otherPlacesSameShiftToday: const [],
-            upcomingShifts: [MyShift(myShift, 'North Gate', true)],
-            nextShift: reliefShift,
-            nextGuards: const [reliefGuard],
-          ),
+    when(() => watchGuardHome()).thenAnswer(
+      (_) => Stream.value(
+        GuardHomeData(
+          todayShift: MyShift(myShift, 'North Gate', true),
+          todayCompanions: const [],
+          otherPlacesSameShiftToday: const [],
+          upcomingShifts: [MyShift(myShift, 'North Gate', true)],
+          nextShift: reliefShift,
+          nextGuards: const [reliefGuard],
         ),
-      );
-      when(() => watchDuties()).thenAnswer(
-        (_) => Stream.value([
-          PlaceDuty(
-            place: const Place(id: 'p1', name: 'north gate'),
-            onDuty: const [],
-            nextShift: earlierShift,
-            nextGuards: [DutyGuard(user: earlierGuard, shift: earlierShift)],
-          ),
-        ]),
-      );
+      ),
+    );
+    when(() => watchDuties()).thenAnswer(
+      (_) => Stream.value([
+        PlaceDuty(
+          place: const Place(id: 'p1', name: 'north gate'),
+          onDuty: const [],
+        ),
+      ]),
+    );
 
-      await tester.pumpWidget(wrap(const PlacesPage()));
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(wrap(const PlacesPage()));
+    await tester.pumpAndSettle();
 
-      expect(find.textContaining('Next to you ·'), findsOneWidget);
-      expect(find.text('Relief'), findsOneWidget);
-      expect(find.text('Earlier'), findsNothing);
-    },
-  );
+    expect(find.textContaining('Next to you ·'), findsOneWidget);
+    expect(find.text('Relief'), findsOneWidget);
+    expect(find.text('Earlier'), findsNothing);
+  });
 
   testWidgets(
     'Tonight header places expanded SyncPill between Tonight and Timeline/Account',
@@ -562,8 +511,6 @@ void main() {
           DutyGuard(user: g2, shift: shift),
           DutyGuard(user: g3, shift: shift),
         ],
-        nextShift: null,
-        nextGuards: const [],
       );
 
       when(() => watchDuties()).thenAnswer((_) => Stream.value([duty]));
@@ -583,6 +530,9 @@ void main() {
       await tester.tap(find.text('Main Gate'));
       await tester.pumpAndSettle();
       expect(find.text('Kebede M.'), findsOneWidget);
+      final firstChip = tester.getRect(find.byTooltip('Call Abebe B.'));
+      final thirdChip = tester.getRect(find.byTooltip('Call Kebede M.'));
+      expect(thirdChip.width, greaterThan(firstChip.width * 1.8));
     },
   );
 

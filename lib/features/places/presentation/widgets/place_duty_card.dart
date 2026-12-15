@@ -49,9 +49,7 @@ class _PlaceDutyCardState extends State<PlaceDutyCard> {
     final statusText = covered
         ? 'On duty · ${time.range(duty.onDuty.first.shift.start, duty.onDuty.first.shift.end, showPeriod: false)}'
         : (duty.offDuty ? 'Off duty' : 'Nobody on duty');
-    final hasNextShift = duty.nextShift != null && duty.nextGuards.isNotEmpty;
-    final canExpand =
-        duty.coordinator != null || duty.onDuty.length > 2 || hasNextShift;
+    final canExpand = duty.coordinator != null || duty.onDuty.length > 2;
 
     final visibleGuards = (!canExpand || _expanded)
         ? duty.onDuty
@@ -119,15 +117,6 @@ class _PlaceDutyCardState extends State<PlaceDutyCard> {
             ],
           ),
           if (covered) ...[Gap.md, _TwoColGuardGrid(guards: visibleGuards)],
-          if (_expanded && hasNextShift) ...[
-            Gap.md,
-            Text(
-              'Next shift · ${time.range(duty.nextShift!.start, duty.nextShift!.end, showPeriod: false)}',
-              style: context.text.bodyMedium?.copyWith(color: c.muted),
-            ),
-            Gap.xs,
-            _TwoColGuardGrid(guards: duty.nextGuards),
-          ],
           if (_expanded && duty.coordinator != null) ...[
             Gap.md,
             _CoordinatorStrip(coordinator: duty.coordinator!),
@@ -152,12 +141,10 @@ class _TwoColGuardGrid extends StatelessWidget {
         Row(
           children: [
             Expanded(child: _PlaceGuardChip(user: first.user)),
-            Gap.sm,
-            Expanded(
-              child: second == null
-                  ? const SizedBox.shrink()
-                  : _PlaceGuardChip(user: second.user),
-            ),
+            if (second != null) ...[
+              Gap.sm,
+              Expanded(child: _PlaceGuardChip(user: second.user)),
+            ],
           ],
         ),
       );

@@ -1,7 +1,7 @@
 -- Rond: row-level security and integrity tests (pgTAP). Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(32);
 
 -- ---------------------------------------------------------------- fixtures (as superuser)
 insert into auth.users (id, email) values
@@ -105,7 +105,8 @@ insert into public.place_slots (id, place_id, position, start_time, start_day_of
 insert into public.shifts (id, place_id, slot_id, start_at, end_at, source) values
   ('40000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', now() + interval '2 days', now() + interval '2 days 2 hours', 'manual'),
   ('40000000-0000-0000-0000-000000000005', '30000000-0000-0000-0000-000000000001', null, now() - interval '30 minutes', now() + interval '90 minutes', 'generated'),
-  ('40000000-0000-0000-0000-000000000006', '30000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', now() + interval '3 days', now() + interval '3 days 2 hours', 'generated');
+  ('40000000-0000-0000-0000-000000000006', '30000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', now() + interval '3 days', now() + interval '3 days 2 hours', 'generated'),
+  ('40000000-0000-0000-0000-000000000007', '30000000-0000-0000-0000-000000000001', null, now() - interval '3 hours', now() - interval '2 hours', 'manual');
 
 -- coordinator of B cannot call shift RPCs on place A
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000004","role":"authenticated"}', true);
@@ -180,11 +181,33 @@ select public.replace_generated_shifts(
     )
   )
 );
+select public.replace_generated_shifts(
+  '30000000-0000-0000-0000-000000000001',
+  now() - interval '4 hours',
+  now() + interval '1 hour',
+  jsonb_build_array(jsonb_build_object(
+    'slot_id', null,
+    'start_at', now() - interval '3 hours',
+    'end_at', now() - interval '2 hours',
+    'source', 'manual',
+    'guard_ids', '[]'::jsonb
+  )),
+  true
+);
 reset role;
 select is(
   (select count(*)::int from public.shifts where id in ('40000000-0000-0000-0000-000000000004', '40000000-0000-0000-0000-000000000005')),
   2,
   'ROT-1/ROT-2 replace_generated_shifts preserves manual and in-progress shifts');
+select is(
+  (select count(*)::int
+     from public.shifts
+    where place_id = '30000000-0000-0000-0000-000000000001'
+      and start_at >= now() - interval '4 hours'
+      and start_at < now()
+      and source = 'manual'),
+  1,
+  'night edit does not reinsert ended shifts');
 
 set local role authenticated;
 select throws_ok(
@@ -228,6 +251,92 @@ select is(
   (select string_agg(id::text, ',' order by position) from public.place_slots where place_id = '30000000-0000-0000-0000-000000000001'),
   '60000000-0000-0000-0000-000000000012,60000000-0000-0000-0000-000000000011',
   'reorder_place_slots swaps positions atomically');
+
+-- replacing default slots retains assignments for slots that keep their IDs
+update public.memberships
+   set fixed_slot_id = '60000000-0000-0000-0000-000000000011',
+       rotation_order = null
+ where id = '50000000-0000-0000-0000-000000000001';
+
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000004","role":"authenticated"}', true);
+set local role authenticated;
+select throws_ok(
+  $$select public.replace_place_slots(
+      '30000000-0000-0000-0000-000000000001',
+      '[{"id":"60000000-0000-0000-0000-000000000011","start_time":"18:00","start_day_offset":0,"duration_minutes":180}]'::jsonb
+    )$$,
+  '42501',
+  'Not allowed',
+  'coordinator of another place cannot replace default slots');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+set local role authenticated;
+select throws_ok(
+  $$select public.replace_place_slots('30000000-0000-0000-0000-000000000001', '[]'::jsonb)$$,
+  '22023',
+  'At least one slot is required',
+  'replace_place_slots rejects an empty default schedule');
+select public.replace_place_slots(
+  '30000000-0000-0000-0000-000000000001',
+  jsonb_build_array(
+    jsonb_build_object(
+      'id', '60000000-0000-0000-0000-000000000011',
+      'start_time', '18:30',
+      'start_day_offset', 0,
+      'duration_minutes', 180
+    ),
+    jsonb_build_object(
+      'id', '60000000-0000-0000-0000-000000000012',
+      'start_time', '21:30',
+      'start_day_offset', 0,
+      'duration_minutes', 120
+    )
+  )
+);
+reset role;
+select is(
+  (select string_agg(id::text, ',' order by position)
+     from public.place_slots
+    where place_id = '30000000-0000-0000-0000-000000000001'),
+  '60000000-0000-0000-0000-000000000011,60000000-0000-0000-0000-000000000012',
+  'replace_place_slots retains slot IDs and applies the requested order');
+select is(
+  (select fixed_slot_id::text
+     from public.memberships
+    where id = '50000000-0000-0000-0000-000000000001'),
+  '60000000-0000-0000-0000-000000000011',
+  'replace_place_slots preserves fixed-guard assignments for retained slots');
+select is(
+  (select slot_id::text
+     from public.shifts
+    where id = '40000000-0000-0000-0000-000000000010'),
+  '60000000-0000-0000-0000-000000000011',
+  'replace_place_slots preserves shift-to-slot references for retained slots');
+
+set local role authenticated;
+select public.replace_place_slots(
+  '30000000-0000-0000-0000-000000000001',
+  jsonb_build_array(jsonb_build_object(
+    'id', '60000000-0000-0000-0000-000000000012',
+    'start_time', '21:30',
+    'start_day_offset', 0,
+    'duration_minutes', 120
+  ))
+);
+reset role;
+select is(
+  (select fixed_slot_id is null and rotation_order is not null
+     from public.memberships
+    where id = '50000000-0000-0000-0000-000000000001'),
+  true,
+  'removing a fixed slot promotes its guards to rotation');
+select is(
+  (select slot_id is null
+     from public.shifts
+    where id = '40000000-0000-0000-0000-000000000010'),
+  true,
+  'removing a slot clears the references of its shifts');
 
 -- replace_generated_shifts replaces an unstarted future generated shift whose start moved past p_to
 insert into public.shifts (id, place_id, slot_id, start_at, end_at, source) values

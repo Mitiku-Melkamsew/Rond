@@ -27,6 +27,7 @@ import 'package:rond/features/schedule/domain/usecases/watch_night_editor_data.d
 import 'package:rond/features/schedule/presentation/blocs/night_editor_bloc.dart';
 import 'package:rond/features/schedule/presentation/blocs/night_editor_event.dart';
 import 'package:rond/features/schedule/presentation/pages/night_editor_page.dart';
+import 'package:rond/features/schedule/presentation/widgets/shift_timeline.dart';
 import 'package:rond/features/sync/domain/usecases/sync_snapshot.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_bloc.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_state.dart';
@@ -65,6 +66,7 @@ void main() {
     hasSmartphone: true,
     isActive: true,
   );
+  const southPlace = Place(id: 'p2', name: 'South Gate');
   const place = Place(id: 'p1', name: 'North Gate');
   const slots = [
     Slot(
@@ -144,18 +146,12 @@ void main() {
       },
     );
 
-    test('splitEqually divides hours evenly and build rotates forward', () {
+    test('build rotates guards forward across nights', () {
       final seeded = planner.seedDrafts(nightShifts: const [], slots: slots);
       final withGuards = [
         seeded[0].copyWith(guardIds: const ['u1']),
         seeded[1].copyWith(guardIds: const ['u2']),
       ];
-      final split3 = planner.splitEqually(current: withGuards, count: 3);
-      expect(split3, hasLength(3));
-      expect(split3.fold<int>(0, (sum, d) => sum + d.durationMinutes), 720);
-      expect(split3[0].guardIds, ['u1']);
-      expect(split3[1].guardIds, ['u2']);
-      expect(split3[2].guardIds, isEmpty);
 
       final singleOnly = planner.build(
         fromNight: night0,
@@ -202,6 +198,40 @@ void main() {
       expect(clamped.first.durationMinutes, 30);
       expect(clamped.fold<int>(0, (sum, d) => sum + d.durationMinutes), 720);
     });
+
+    test(
+      'appendShift splits only the last shift and removeShift extends neighbor',
+      () {
+        final seeded = planner.seedDrafts(nightShifts: const [], slots: slots);
+        final appended = planner.appendShift(seeded);
+        expect(appended.map((d) => d.durationMinutes), [360, 180, 180]);
+        expect(
+          appended.map((d) => d.startDayOffset * 1440 + d.startTime.inMinutes),
+          [1080, 1440, 1620],
+        );
+
+        final appendedAgain = planner.appendShift(appended);
+        expect(appendedAgain.map((d) => d.durationMinutes), [360, 180, 90, 90]);
+        expect(
+          appendedAgain.fold<int>(0, (sum, d) => sum + d.durationMinutes),
+          720,
+        );
+
+        final removedMiddle = planner.removeShift(appendedAgain, 2);
+        expect(removedMiddle.map((d) => d.durationMinutes), [360, 270, 90]);
+        final removedFirst = planner.removeShift(removedMiddle, 0);
+        expect(removedFirst.map((d) => d.durationMinutes), [630, 90]);
+        expect(
+          removedFirst.first.startDayOffset * 1440 +
+              removedFirst.first.startTime.inMinutes,
+          1080,
+        );
+        expect(
+          removedFirst.fold<int>(0, (sum, d) => sum + d.durationMinutes),
+          720,
+        );
+      },
+    );
 
     test('findCrossPlaceConflicts detects overlaps at other places', () {
       final projected = planner.build(
@@ -422,7 +452,7 @@ void main() {
         when(() => syncBloc.stream).thenAnswer((_) => const Stream.empty());
         when(
           () => places.watchPlaces(),
-        ).thenAnswer((_) => Stream.value(const [place]));
+        ).thenAnswer((_) => Stream.value(const [place, southPlace]));
         when(
           () => places.watchSlots('p1'),
         ).thenAnswer((_) => Stream.value(slots));
@@ -460,7 +490,7 @@ void main() {
             ),
             Membership(
               id: 'm2',
-              placeId: 'p1',
+              placeId: 'p2',
               userId: 'u2',
               isCoordinator: false,
               isGuard: true,
@@ -515,13 +545,26 @@ void main() {
           expect(bloc.state.drafts.first.durationMinutes, 390);
           expect(bloc.state.drafts.last.durationMinutes, 330);
 
-          // Adding/deleting re-shares the night equally.
+          // Adding only splits the final shift; removing rejoins its duration.
           bloc.add(const NightEditorShiftAdded());
           await Future<void>.delayed(Duration.zero);
           expect(bloc.state.drafts, hasLength(3));
-          bloc.add(const NightEditorShiftRemoved(2));
+          expect(bloc.state.drafts.map((d) => d.durationMinutes), [
+            390,
+            165,
+            165,
+          ]);
+          bloc.add(const NightEditorShiftAdded());
           await Future<void>.delayed(Duration.zero);
-          expect(bloc.state.drafts, hasLength(2));
+          expect(bloc.state.drafts, hasLength(4));
+          bloc.add(const NightEditorShiftRemoved(3));
+          await Future<void>.delayed(Duration.zero);
+          expect(bloc.state.drafts, hasLength(3));
+          expect(bloc.state.drafts.map((d) => d.durationMinutes), [
+            390,
+            165,
+            165,
+          ]);
           expect(
             bloc.state.drafts.fold<int>(0, (sum, d) => sum + d.durationMinutes),
             720,
@@ -574,11 +617,28 @@ void main() {
         expect(find.text('Shifts (2)'), findsOneWidget);
         expect(find.text('Quick split watch equally'), findsNothing);
 
-        await tester.drag(find.byType(ListView), const Offset(0, -220));
+        final firstCard = find.byType(ShiftTimelineCard).first;
+        final secondCard = find.byType(ShiftTimelineCard).last;
+        final firstCardHeight = tester.getSize(firstCard).height;
+        final secondCardHeight = tester.getSize(secondCard).height;
+        await tester.drag(find.byType(ListView).first, const Offset(0, -220));
         await tester.pumpAndSettle();
+        final boundary = find.byTooltip(
+          'Drag to move this time · tap to set exactly',
+        );
+        await tester.drag(boundary, const Offset(0, 40));
+        await tester.pumpAndSettle();
+        expect(tester.getSize(firstCard).height, greaterThan(firstCardHeight));
+        expect(tester.getSize(secondCard).height, lessThan(secondCardHeight));
+
         await tester.tap(find.text('No guard · tap to add').first);
         await tester.pumpAndSettle();
         expect(find.text('Add guard'), findsOneWidget);
+        expect(find.text('Kebede'), findsNothing);
+        await tester.tap(find.text('From all places'));
+        await tester.pumpAndSettle();
+        expect(find.text('Kebede'), findsOneWidget);
+        expect(find.textContaining('from South Gate'), findsOneWidget);
         await tester.tap(find.text('Abebe'));
         await tester.pumpAndSettle();
         Navigator.of(
@@ -594,11 +654,7 @@ void main() {
         );
         await tester.tap(find.text('Add shift'));
         await tester.pumpAndSettle();
-        expect(find.text('Times shared equally'), findsOneWidget);
-        tester
-            .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
-            .clearSnackBars();
-        await tester.pumpAndSettle();
+        expect(find.byType(SnackBar), findsNothing);
 
         await tester.drag(find.byType(ListView), const Offset(0, 1000));
         await tester.pumpAndSettle();
@@ -606,10 +662,7 @@ void main() {
         await tester.tap(find.byTooltip('Delete shift').first);
         await tester.pumpAndSettle();
         expect(find.text('Shifts (2)'), findsOneWidget);
-        tester
-            .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
-            .clearSnackBars();
-        await tester.pumpAndSettle();
+        expect(find.byType(SnackBar), findsNothing);
 
         expect(find.text('Save'), findsOneWidget);
         await tester.tap(find.text('Save'));

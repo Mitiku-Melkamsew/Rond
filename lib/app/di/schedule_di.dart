@@ -101,6 +101,7 @@ void registerScheduleDependencies(GetIt sl) {
         sl(),
         sl(),
         sl(),
+        sl(),
       ),
     )
     ..registerFactory<RotationPreviewBloc>(

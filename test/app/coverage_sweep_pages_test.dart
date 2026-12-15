@@ -444,14 +444,7 @@ void main() {
       when(() => pb.state).thenReturn(
         PlacesState(
           loading: false,
-          places: [
-            PlaceDuty(
-              place: place,
-              onDuty: const [],
-              nextShift: null,
-              nextGuards: const [],
-            ),
-          ],
+          places: [PlaceDuty(place: place, onDuty: const [])],
           guardHome: homeData,
         ),
       );
@@ -735,12 +728,8 @@ void main() {
       final r4 = await pushPage(tester, const RotationSetupPage(placeId: 'p1'));
       await tester.tap(find.byTooltip('Delete shift').first);
       await tester.pumpAndSettle();
-      expect(find.text('Times shared equally'), findsOneWidget);
-      ScaffoldMessenger.of(
-        tester.element(find.byType(RotationSetupPage)),
-      ).clearSnackBars();
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Next: Day 1 guards'));
+      expect(find.byType(SnackBar), findsNothing);
+      await tester.tap(find.text('Save defaults & continue'));
       await tester.pumpAndSettle();
       registerFallbackValue(const RotationSetupSlotsApplied([]));
       verify(

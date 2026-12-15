@@ -190,13 +190,7 @@ class NightEditorBloc extends Bloc<NightEditorEvent, NightEditorState> {
 
   void _onAdded(NightEditorShiftAdded event, Emitter<NightEditorState> emit) {
     if (state.drafts.isEmpty) return;
-    _emitDrafts(
-      emit,
-      _planner.splitEqually(
-        current: state.drafts,
-        count: state.drafts.length + 1,
-      ),
-    );
+    _emitDrafts(emit, _planner.appendShift(state.drafts));
   }
 
   void _onRemoved(
@@ -204,13 +198,7 @@ class NightEditorBloc extends Bloc<NightEditorEvent, NightEditorState> {
     Emitter<NightEditorState> emit,
   ) {
     if (state.drafts.length <= 1) return;
-    final start = _boundaryMinutes(0);
-    final end = _boundaryMinutes(state.drafts.length);
-    final list = [...state.drafts]..removeAt(event.index);
-    _emitDrafts(
-      emit,
-      _planner.fitToWindow(current: list, startMinutes: start, endMinutes: end),
-    );
+    _emitDrafts(emit, _planner.removeShift(state.drafts, event.index));
   }
 
   Future<void> _onSaved(

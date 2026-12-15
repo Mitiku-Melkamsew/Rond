@@ -10,6 +10,7 @@ import '../../features/places/domain/usecases/create_place.dart';
 import '../../features/places/domain/usecases/delete_place.dart';
 import '../../features/places/domain/usecases/delete_slot.dart';
 import '../../features/places/domain/usecases/reorder_slots.dart';
+import '../../features/places/domain/usecases/replace_slots.dart';
 import '../../features/places/domain/usecases/save_slot.dart';
 import '../../features/places/domain/usecases/update_place.dart';
 import '../../features/places/domain/usecases/watch_guard_home.dart';
@@ -58,6 +59,7 @@ void registerPlacesDependencies(GetIt sl) {
     ..registerLazySingleton<DeletePlace>(() => DeletePlace(sl(), sl()))
     ..registerLazySingleton<SaveSlot>(() => SaveSlot(sl(), sl()))
     ..registerLazySingleton<DeleteSlot>(() => DeleteSlot(sl(), sl()))
+    ..registerLazySingleton<ReplaceSlots>(() => ReplaceSlots(sl(), sl()))
     ..registerLazySingleton<ReorderSlots>(() => ReorderSlots(sl(), sl()))
     ..registerFactory<PlacesBloc>(
       () => PlacesBloc(

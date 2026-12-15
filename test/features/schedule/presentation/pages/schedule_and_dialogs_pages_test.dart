@@ -292,6 +292,7 @@ void main() {
         const SchedulePage(placeId: 'p1'),
       );
       expect(find.text('Nothing planned'), findsOneWidget);
+      expect(find.text('Edit default shifts'), findsOneWidget);
       rEmpty.dispose();
 
       // AUD-01: unauthenticated auth state must fail closed on SchedulePage controls.
@@ -373,7 +374,7 @@ void main() {
         tester,
         const RotationSetupPage(placeId: 'p1'),
       );
-      await tester.tap(find.text('Next: Day 1 guards'));
+      await tester.tap(find.text('Save defaults & continue'));
       verify(
         () => rb.add(
           const RotationSetupSlotsApplied([

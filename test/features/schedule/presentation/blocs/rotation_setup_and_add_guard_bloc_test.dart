@@ -11,13 +11,16 @@ import 'package:rond/features/members/domain/entities/membership.dart';
 import 'package:rond/features/members/domain/usecases/watch_members.dart';
 import 'package:rond/features/places/domain/entities/place.dart';
 import 'package:rond/features/places/domain/entities/slot.dart';
+import 'package:rond/features/places/domain/entities/slot_draft.dart';
 import 'package:rond/features/places/domain/usecases/delete_slot.dart';
 import 'package:rond/features/places/domain/usecases/reorder_slots.dart';
+import 'package:rond/features/places/domain/usecases/replace_slots.dart';
 import 'package:rond/features/places/domain/usecases/save_slot.dart';
 import 'package:rond/features/places/domain/usecases/watch_place.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_slots.dart';
 import 'package:rond/features/schedule/domain/entities/affected_guard.dart';
 import 'package:rond/features/schedule/domain/entities/night_view.dart';
+import 'package:rond/features/schedule/domain/entities/night_rotation_planner.dart';
 import 'package:rond/features/schedule/domain/entities/overlap.dart';
 import 'package:rond/features/schedule/domain/entities/rotation_preview.dart';
 import 'package:rond/features/schedule/domain/entities/schedule_data.dart';
@@ -52,6 +55,8 @@ class _MockWatchSched extends Mock implements WatchScheduleData {}
 class _MockSaveSlot extends Mock implements SaveSlot {}
 
 class _MockDeleteSlot extends Mock implements DeleteSlot {}
+
+class _MockReplaceSlots extends Mock implements ReplaceSlots {}
 
 class _MockReorderSlots extends Mock implements ReorderSlots {}
 
@@ -111,6 +116,7 @@ void main() {
         final wsd = _MockWatchSched();
         final saveSlot = _MockSaveSlot();
         final delSlot = _MockDeleteSlot();
+        final replaceSlots = _MockReplaceSlots();
         final reorder = _MockReorderSlots();
         final saveLineup = _MockSaveLineup();
         final time = TimezoneCommunityTime('Africa/Nairobi');
@@ -156,6 +162,12 @@ void main() {
           () => reorder(any(), any()),
         ).thenAnswer((_) async => const Ok<void>(null));
         when(
+          () => replaceSlots(
+            placeId: any(named: 'placeId'),
+            slots: any(named: 'slots'),
+          ),
+        ).thenAnswer((_) async => const Ok<void>(null));
+        when(
           () => saveLineup(
             slots: any(named: 'slots'),
             activeGuards: any(named: 'activeGuards'),
@@ -195,6 +207,7 @@ void main() {
           wsd,
           saveSlot,
           delSlot,
+          replaceSlots,
           reorder,
           saveLineup,
           NightViewBuilder(const CoverageChecker(), time),
@@ -204,6 +217,31 @@ void main() {
         slotCtrl.add([s0]);
         memCtrl.add(const MembersData([g1], [s0]));
         await Future<void>.delayed(Duration.zero);
+        bloc.add(
+          const RotationSetupSlotsApplied([
+            NightShiftDraft(
+              startTime: Duration(hours: 19),
+              startDayOffset: 0,
+              durationMinutes: 180,
+              guardIds: [],
+            ),
+          ]),
+        );
+        await Future<void>.delayed(Duration.zero);
+        verify(
+          () => replaceSlots(
+            placeId: 'p1',
+            slots: const [
+              SlotDraft(
+                id: 's0',
+                startTime: Duration(hours: 19),
+                startDayOffset: 0,
+                durationMinutes: 180,
+              ),
+            ],
+          ),
+        ).called(1);
+        expect(bloc.state.slotsApplied, isTrue);
 
         bloc
           ..add(

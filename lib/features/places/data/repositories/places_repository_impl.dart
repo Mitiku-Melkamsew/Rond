@@ -4,6 +4,7 @@ import '../../../../core/result/result.dart';
 import '../../../../core/text/name_casing.dart';
 import '../../domain/entities/place.dart';
 import '../../domain/entities/slot.dart';
+import '../../domain/entities/slot_draft.dart';
 import '../../domain/repositories/places_repository.dart';
 import '../datasources/places_local_datasource.dart';
 import '../datasources/places_remote_datasource.dart';
@@ -88,4 +89,12 @@ class PlacesRepositoryImpl implements PlacesRepository {
   @override
   Future<Result<void>> reorderSlots(String placeId, List<String> slotIds) =>
       guardedWrite(() => _remote.reorderSlots(placeId, slotIds));
+
+  @override
+  Future<Result<void>> replaceSlots({
+    required String placeId,
+    required List<SlotDraft> slots,
+  }) => guardedWrite(
+    () => _remote.replaceSlots(placeId: placeId, slots: slots),
+  );
 }

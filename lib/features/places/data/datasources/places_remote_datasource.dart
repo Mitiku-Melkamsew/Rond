@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/data/pg_codecs.dart';
+import '../../domain/entities/slot_draft.dart';
 
 abstract interface class PlacesRemoteDataSource {
   Future<String> createPlace({required String name});
@@ -27,6 +28,11 @@ abstract interface class PlacesRemoteDataSource {
   Future<List<dynamic>> deleteSlot(String id);
 
   Future<void> reorderSlots(String placeId, List<String> slotIds);
+
+  Future<void> replaceSlots({
+    required String placeId,
+    required List<SlotDraft> slots,
+  });
 }
 
 class SupabasePlacesRemoteDataSource implements PlacesRemoteDataSource {
@@ -92,4 +98,24 @@ class SupabasePlacesRemoteDataSource implements PlacesRemoteDataSource {
         'reorder_place_slots',
         params: {'p_place': placeId, 'p_slot_ids': slotIds},
       );
+
+  @override
+  Future<void> replaceSlots({
+    required String placeId,
+    required List<SlotDraft> slots,
+  }) => _client.rpc(
+    'replace_place_slots',
+    params: {
+      'p_place': placeId,
+      'p_slots': [
+        for (var i = 0; i < slots.length; i++)
+          {
+            'id': slots[i].id,
+            'start_time': PgCodecs.formatTime(slots[i].startTime),
+            'start_day_offset': slots[i].startDayOffset,
+            'duration_minutes': slots[i].durationMinutes,
+          },
+      ],
+    },
+  );
 }

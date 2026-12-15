@@ -243,7 +243,7 @@ class _View extends StatelessWidget {
                       children: [
                         Icon(Icons.drag_handle, size: 18),
                         SizedBox(width: 12),
-                        Text('Rotation'),
+                        Text('Edit default shifts'),
                       ],
                     ),
                   ),
@@ -370,6 +370,15 @@ class _View extends StatelessWidget {
                     ),
                     if (canManage) ...[
                       Gap.lg,
+                      if (s.hasSlots)
+                        OutlinedButton.icon(
+                          onPressed: () => context.push(
+                            '/manage/place/$placeId/rotation',
+                          ),
+                          icon: const Icon(Icons.edit_outlined),
+                          label: const Text('Edit default shifts'),
+                        ),
+                      if (s.hasSlots) Gap.sm,
                       OnlineBuilder(
                         builder: (_, online) => FilledButton(
                           onPressed: !online

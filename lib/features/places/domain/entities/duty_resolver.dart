@@ -7,11 +7,4 @@ class DutyResolver {
   List<Shift> onDuty(List<Shift> shifts, DateTime now) => shifts
       .where((s) => !now.isBefore(s.start) && now.isBefore(s.end))
       .toList();
-
-  /// Earliest shift that starts after [now], or null.
-  Shift? nextShift(List<Shift> shifts, DateTime now) {
-    final upcoming = shifts.where((s) => s.start.isAfter(now)).toList()
-      ..sort((a, b) => a.start.compareTo(b.start));
-    return upcoming.isEmpty ? null : upcoming.first;
-  }
 }

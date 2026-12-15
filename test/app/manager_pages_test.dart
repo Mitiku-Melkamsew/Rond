@@ -52,6 +52,7 @@ import 'package:rond/features/places/domain/usecases/create_place.dart';
 import 'package:rond/features/places/domain/usecases/delete_place.dart';
 import 'package:rond/features/places/domain/usecases/delete_slot.dart';
 import 'package:rond/features/places/domain/usecases/reorder_slots.dart';
+import 'package:rond/features/places/domain/usecases/replace_slots.dart';
 import 'package:rond/features/places/domain/usecases/save_slot.dart';
 import 'package:rond/features/places/domain/usecases/update_place.dart';
 import 'package:rond/features/places/domain/usecases/watch_manage_place_summary.dart';
@@ -165,6 +166,8 @@ class _MockReorderSlots extends Mock implements ReorderSlots {}
 class _MockSaveSlot extends Mock implements SaveSlot {}
 
 class _MockDeleteSlot extends Mock implements DeleteSlot {}
+
+class _MockReplaceSlots extends Mock implements ReplaceSlots {}
 
 class _MockSaveRotationLineup extends Mock implements SaveRotationLineup {}
 
@@ -559,6 +562,13 @@ void main() {
       final watchSched = _MockWatchScheduleData();
       final saveSlot = _MockSaveSlot();
       final deleteSlot = _MockDeleteSlot();
+      final replaceSlots = _MockReplaceSlots();
+      when(
+        () => replaceSlots(
+          placeId: any(named: 'placeId'),
+          slots: any(named: 'slots'),
+        ),
+      ).thenAnswer((_) async => const Ok<void>(null));
       final reorderSlots = _MockReorderSlots();
       final saveLineup = _MockSaveRotationLineup();
       final updateMem = _MockUpdateMembership();
@@ -693,7 +703,9 @@ void main() {
           durationMinutes: any(named: 'durationMinutes'),
         ),
       ).thenAnswer((_) async => const Ok<void>(null));
-      when(() => deleteSlot(any())).thenAnswer((_) async => const Ok<void>(null));
+      when(
+        () => deleteSlot(any()),
+      ).thenAnswer((_) async => const Ok<void>(null));
       when(
         () => updateMem(any()),
       ).thenAnswer((_) async => const Ok<void>(null));
@@ -731,6 +743,7 @@ void main() {
             watchSched,
             saveSlot,
             deleteSlot,
+            replaceSlots,
             reorderSlots,
             saveLineup,
             nights,
@@ -767,12 +780,11 @@ void main() {
       expect(find.text('Guards per slot'), findsNothing);
       await tester.tap(find.text('Add shift'));
       await tester.pumpAndSettle();
-      expect(find.text('Times shared equally'), findsOneWidget);
-      ScaffoldMessenger.of(
-        tester.element(find.byType(RotationSetupPage)),
-      ).clearSnackBars();
+      expect(find.byType(SnackBar), findsNothing);
+      await tester.tap(find.text('Add shift'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Next: Day 1 guards'));
+      expect(find.text('Shift 3'), findsOneWidget);
+      await tester.tap(find.text('Save defaults & continue'));
       await tester.pumpAndSettle();
       expect(find.text('Step 2 of 2 · Day 1 guards'), findsOneWidget);
 
@@ -828,7 +840,7 @@ void main() {
       );
       await tester.pumpWidget(wrap(const RotationSetupPage(placeId: 'p1')));
       await tester.pumpAndSettle();
-      expect(find.text('Next: Day 1 guards'), findsOneWidget);
+      expect(find.text('Save defaults & continue'), findsOneWidget);
 
       await tester.pumpWidget(wrap(const ManagePlacePage(placeId: 'p1')));
       await tester.pumpAndSettle();

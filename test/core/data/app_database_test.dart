@@ -95,7 +95,7 @@ void main() {
               first_name TEXT NOT NULL DEFAULT '',
               last_name TEXT NOT NULL DEFAULT '',
               name TEXT NOT NULL,
-              phone TEXT NOT NULL,
+              phone TEXT NOT NULL, 
               is_general_admin INTEGER NOT NULL,
               has_smartphone INTEGER NOT NULL,
               is_active INTEGER NOT NULL

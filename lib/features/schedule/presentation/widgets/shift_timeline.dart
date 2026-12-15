@@ -37,7 +37,7 @@ class ShiftTimeline extends StatelessWidget {
     required this.cardBuilder,
     required this.onNudge,
     required this.onPickBoundary,
-    this.pixelsPerHour = 44,
+    this.pixelsPerHour = 64,
     this.minCardHeight = 84,
     this.endLabel = 'Night ends',
   });

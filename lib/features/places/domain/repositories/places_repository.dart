@@ -1,6 +1,7 @@
 import '../../../../core/result/result.dart';
 import '../entities/place.dart';
 import '../entities/slot.dart';
+import '../entities/slot_draft.dart';
 
 abstract interface class PlacesRepository {
   Stream<List<Place>> watchPlaces();
@@ -32,4 +33,9 @@ abstract interface class PlacesRepository {
   Future<Result<void>> deleteSlot(String id);
 
   Future<Result<void>> reorderSlots(String placeId, List<String> slotIds);
+
+  Future<Result<void>> replaceSlots({
+    required String placeId,
+    required List<SlotDraft> slots,
+  });
 }

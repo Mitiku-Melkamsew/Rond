@@ -62,10 +62,8 @@ class _NightEditorView extends StatelessWidget {
     final d = s.data;
     if (d == null) return;
     final bloc = context.read<NightEditorBloc>();
-    final guards = d.activeGuards.isNotEmpty
-        ? [...d.activeGuards, ...d.otherGuards]
-        : d.allUsers;
     var query = '';
+    var showAllPlaces = false;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -76,6 +74,11 @@ class _NightEditorView extends StatelessWidget {
             final assigned = cur.drafts[index].guardIds;
             return StatefulBuilder(
               builder: (ctx, setSheetState) {
+                final guards = [
+                  ...d.activeGuards,
+                  for (final user in d.otherGuards)
+                    if (showAllPlaces || assigned.contains(user.id)) user,
+                ];
                 final filtered = [
                   for (final u in guards)
                     if (query.isEmpty ||
@@ -83,6 +86,8 @@ class _NightEditorView extends StatelessWidget {
                         u.phone.contains(query))
                       u,
                 ];
+                final noPlaceGuards =
+                    d.activeGuards.isEmpty && !showAllPlaces && query.isEmpty;
                 return ConstrainedBox(
                   constraints: BoxConstraints(
                     maxHeight: MediaQuery.sizeOf(ctx).height * 0.78,
@@ -99,11 +104,23 @@ class _NightEditorView extends StatelessWidget {
                             setSheetState(() => query = v.toLowerCase().trim()),
                       ),
                       Gap.sm,
+                      FilterChip(
+                        avatar: const Icon(Icons.public, size: 18),
+                        label: const Text('From all places'),
+                        selected: showAllPlaces,
+                        onSelected: (value) =>
+                            setSheetState(() => showAllPlaces = value),
+                      ),
+                      Gap.sm,
                       Flexible(
                         child: filtered.isEmpty
-                            ? const Padding(
-                                padding: EdgeInsets.all(AppSpacing.lg),
-                                child: Text('No guards match that search.'),
+                            ? Padding(
+                                padding: const EdgeInsets.all(AppSpacing.lg),
+                                child: Text(
+                                  noPlaceGuards
+                                      ? 'No guards from this place. Select From all places to include others.'
+                                      : 'No guards match that search.',
+                                ),
                               )
                             : ListView.builder(
                                 shrinkWrap: true,
@@ -120,7 +137,11 @@ class _NightEditorView extends StatelessWidget {
                                     leading: GuardAvatar(name: u.displayName),
                                     title: u.displayName,
                                     subtitle: home == null || home.isEmpty
-                                        ? u.phone
+                                        ? (d.activeGuards.any(
+                                                (guard) => guard.id == u.id,
+                                              )
+                                              ? u.phone
+                                              : '${u.phone} · From all places')
                                         : '${u.phone} · from $home',
                                     trailing: Icon(
                                       selected
@@ -243,11 +264,8 @@ class _NightEditorView extends StatelessWidget {
             dayOffset: 0,
           ),
         );
-        final totalMinutes = s.drafts.isEmpty
-            ? 0
-            : _endMinutes(s.drafts) - _startMinutes(s.drafts.first);
         final canAddShift =
-            s.drafts.isNotEmpty && totalMinutes ~/ (s.drafts.length + 1) >= 30;
+            s.drafts.isNotEmpty && s.drafts.last.durationMinutes >= 60;
 
         return AppPage(
           title: 'Edit night',
@@ -297,10 +315,7 @@ class _NightEditorView extends StatelessWidget {
                 title: 'Shift ${i + 1}',
                 subtitle: shiftRangeLabel(s.drafts[i]),
                 onDelete: s.drafts.length > 1
-                    ? () {
-                        bloc.add(NightEditorShiftRemoved(i));
-                        _showTimesShared(context);
-                      }
+                    ? () => bloc.add(NightEditorShiftRemoved(i))
                     : null,
                 child: _GuardsBlock(
                   index: i,
@@ -313,18 +328,15 @@ class _NightEditorView extends StatelessWidget {
             Gap.xs,
             OutlinedButton.icon(
               onPressed: canAddShift
-                  ? () {
-                      bloc.add(const NightEditorShiftAdded());
-                      _showTimesShared(context);
-                    }
+                  ? () => bloc.add(const NightEditorShiftAdded())
                   : null,
               icon: const Icon(Icons.add),
               label: const Text('Add shift'),
             ),
             Text(
               canAddShift
-                  ? 'Adding or deleting a shift shares the night equally.'
-                  : 'A shift cannot be shorter than 30 minutes.',
+                  ? 'New shifts are added at the end. Drag boundaries to adjust times.'
+                  : 'The last shift needs at least 60 minutes to add another.',
               textAlign: TextAlign.center,
               style: context.text.bodySmall?.copyWith(
                 color: context.colors.muted,
@@ -336,11 +348,6 @@ class _NightEditorView extends StatelessWidget {
     );
   }
 
-  void _showTimesShared(BuildContext context) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Times shared equally')));
-  }
 }
 
 class _GuardsBlock extends StatelessWidget {
