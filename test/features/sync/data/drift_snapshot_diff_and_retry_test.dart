@@ -41,7 +41,7 @@ class _FixedClock implements Clock {
 void main() {
   group('DriftSnapshotLocalDataSource shift diffing', () {
     test(
-      'detects changed and removed future shifts and clears on markSeen',
+      'UPD-1 detects changed and removed future shifts and clears on markSeen',
       () async {
         final db = AppDatabase(NativeDatabase.memory());
         final local = DriftSnapshotLocalDataSource(db);
@@ -149,7 +149,7 @@ void main() {
     );
 
     test(
-      'coordinator sees shifts for every guard and can mark them seen',
+      'UPD-1 coordinator sees shifts for every guard and can mark them seen',
       () async {
         final db = AppDatabase(NativeDatabase.memory());
         final local = DriftSnapshotLocalDataSource(db);
@@ -288,7 +288,7 @@ void main() {
   });
 
   group('SyncRepositoryImpl pending availability flush', () {
-    test('flushes queued availability before fetching snapshot', () async {
+    test('SYN-5 flushes queued availability before fetching snapshot', () async {
       final db = AppDatabase(NativeDatabase.memory());
       final local = DriftSnapshotLocalDataSource(db);
       final authLocal = DriftAuthLocalDataSource(db);
@@ -406,7 +406,7 @@ void main() {
       },
     );
 
-    test('populates nextRetryAt on sync error and clears on offline', () async {
+    test('SYN-3 populates nextRetryAt on sync error and clears on offline', () async {
       when(
         () => sync(),
       ).thenAnswer((_) async => const Err(ServerFailure('Down')));

@@ -5,7 +5,7 @@ import 'package:rond/core/util/share_latest.dart';
 
 void main() {
   test(
-    'runs the source once for many listeners and replays the latest value',
+    'NFR-MNT-1 runs the source once for many listeners and replays the latest value',
     () async {
       var starts = 0;
       final controller = StreamController<int>.broadcast();
@@ -37,7 +37,7 @@ void main() {
     },
   );
 
-  test('restarts the source after everyone left', () async {
+  test('NFR-MNT-1 restarts the source after everyone left', () async {
     var starts = 0;
     final shared = shareLatest<int>(() {
       starts++;

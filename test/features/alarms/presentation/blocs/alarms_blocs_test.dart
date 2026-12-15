@@ -31,7 +31,7 @@ void main() {
   });
 
   test(
-    'MyShiftsBloc & MyShiftsEvent cover lead minutes, toggles, and props',
+    'MYS-1 MyShiftsBloc & MyShiftsEvent cover lead minutes, toggles, and props',
     () async {
       final watchShifts = _MockWatchMyShifts();
       final watchSettings = _MockWatchAlarmSettings();
@@ -71,7 +71,7 @@ void main() {
   );
 
   test(
-    'AlarmGuideBloc & AlarmGuideEvent cover refresh, permissions, test, and feedback clear',
+    'ALM-4 AlarmGuideBloc & AlarmGuideEvent cover refresh, permissions, test, and feedback clear',
     () async {
       final perms = _MockAlarmPermissions();
       final testAlarm = _MockScheduleTestAlarm();

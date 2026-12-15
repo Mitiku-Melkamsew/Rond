@@ -314,7 +314,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('ManagePage & General Admin screens render all menus and forms', (
+  testWidgets('PLC-1 ManagePage & General Admin screens render all menus and forms', (
     tester,
   ) async {
     final watchPlaceAdmin = _MockWatchPlaceAdminItems();
@@ -569,7 +569,7 @@ void main() {
   });
 
   testWidgets(
-    'Coordinator screens (Schedule, RotationSetup, Preview, Members, Affected) render cleanly',
+    'ROT-1 Coordinator screens (Schedule, RotationSetup, Preview, Members, Affected) render cleanly',
     (tester) async {
       final schedBloc = _MockScheduleBloc();
       final editBloc = _MockEditShiftBloc();
@@ -874,7 +874,7 @@ void main() {
     },
   );
 
-  testWidgets('GA defaults to /places (Tonight) on startup', (tester) async {
+  testWidgets('DUT-1 GA defaults to /places (Tonight) on startup', (tester) async {
     final watchPlaceAdmin = _MockWatchPlaceAdminItems();
     final watchDuties = _MockWatchPlaceDuties();
     final watchGuardHome = _MockWatchGuardHome();

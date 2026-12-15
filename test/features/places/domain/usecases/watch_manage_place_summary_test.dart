@@ -26,7 +26,7 @@ void main() {
   setUpAll(tzdata.initializeTimeZones);
 
   test(
-    'WatchManagePlaceSummary returns null when missing and aggregates summary counts cleanly',
+    'PLC-1 WatchManagePlaceSummary returns null when missing and aggregates summary counts cleanly',
     () async {
       final places = _MockPlaces();
       final members = _MockMembers();

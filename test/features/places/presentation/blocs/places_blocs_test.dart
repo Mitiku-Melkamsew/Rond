@@ -36,7 +36,7 @@ void main() {
     registerFallbackValue(Duration.zero);
   });
 
-  test('Place entities and bloc event/state props', () {
+  test('PLC-1 Place entities and bloc event/state props', () {
     final shift = Shift(
       id: 'sh1',
       placeId: 'p1',
@@ -94,7 +94,7 @@ void main() {
   });
 
   test(
-    'ManagePlaceBloc & PlaceFormBloc cover error/deleted branches',
+    'PLC-1 ManagePlaceBloc & PlaceFormBloc cover error/deleted branches',
     () async {
       final watchSummary = _MockWatchSummary();
       final upd = _MockUpdatePlace();

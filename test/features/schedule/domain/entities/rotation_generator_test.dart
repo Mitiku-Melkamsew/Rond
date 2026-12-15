@@ -307,7 +307,7 @@ void main() {
     );
 
     test(
-      'RotationLineupPlanner seeds rotating guards into unfixed slots and skips fixed slots in preview',
+      'ROT-1 RotationLineupPlanner seeds rotating guards into unfixed slots and skips fixed slots in preview',
       () {
         MemberItem makeMember(
           String id,

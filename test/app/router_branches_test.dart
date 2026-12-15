@@ -211,7 +211,7 @@ void main() {
   setUpAll(tzdata.initializeTimeZones);
 
   testWidgets(
-    'buildRouter & HomeShell cover AuthUnknown splash, StreamListenable transitions, coordinator redirects, and all route builders',
+    'NFR-MNT-1 buildRouter & HomeShell cover AuthUnknown splash, StreamListenable transitions, coordinator redirects, and all route builders',
     (tester) async {
       await sl.reset();
       final authCtrl = StreamController<AuthState>.broadcast();
@@ -486,7 +486,7 @@ void main() {
     },
   );
 
-  test('parseNightRouteDate preserves calendar date across timezones', () {
+  test('SHF-2 parseNightRouteDate preserves calendar date across timezones', () {
     expect(parseNightRouteDate('2026-12-02'), DateTime.utc(2026, 12, 2));
     expect(
       parseNightRouteDate('2026-12-02T00:00:00Z'),

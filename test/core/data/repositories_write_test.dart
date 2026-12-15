@@ -107,7 +107,7 @@ void main() {
   tearDown(() => db.close());
 
   test(
-    'PlacesRepositoryImpl, MembersRepositoryImpl, AnnouncementsRepositoryImpl, SettingsRepositoryImpl, ScheduleRepositoryImpl writes',
+    'SYN-5 PlacesRepositoryImpl, MembersRepositoryImpl, AnnouncementsRepositoryImpl, SettingsRepositoryImpl, ScheduleRepositoryImpl writes',
     () async {
       final ops = <(String, Object?)>[];
       when(() => client.from(any())).thenAnswer(
@@ -316,7 +316,7 @@ void main() {
   );
 
   test(
-    'ConnectivityPlusMonitor maps connectivity results and distinct stream changes',
+    'SYN-2 ConnectivityPlusMonitor maps connectivity results and distinct stream changes',
     () async {
       final conn = _MockConnectivity();
       when(

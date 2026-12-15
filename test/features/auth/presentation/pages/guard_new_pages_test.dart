@@ -95,7 +95,7 @@ void main() {
   });
 
   group('Auth & Availability domain logic', () {
-    test('UpdateProfile validates firstName and phone digits', () async {
+    test('AUTH-4 UpdateProfile validates firstName and phone digits', () async {
       final repo = _MockAuthRepo();
       final uc = UpdateProfile(repo);
 
@@ -136,7 +136,7 @@ void main() {
       ).called(1);
     });
 
-    test('SetMyAvailability queues offline and updates immediately online', () async {
+    test('SHF-10 SetMyAvailability queues offline and updates immediately online', () async {
       final remote = _MockAuthRemote();
       final local = _MockAuthLocal();
       final now = DateTime.utc(2026, 12, 8, 9);
@@ -164,7 +164,7 @@ void main() {
       );
     });
 
-    test('AuthBloc emits Unauthenticated(sessionEnded: true) & resets on ack', () async {
+    test('AUTH-2 AuthBloc emits Unauthenticated(sessionEnded: true) & resets on ack', () async {
       final watchUser = _MockWatchCurrentUser();
       final signOut = _MockSignOut();
       final repo = _MockAuthRepo();
@@ -231,7 +231,7 @@ void main() {
       child: MaterialApp(theme: buildAppTheme(), home: child),
     );
 
-    testWidgets('SplashPage shows normal, offline first-time, and slow states', (
+    testWidgets('AUTH-2 SplashPage shows normal, offline first-time, and slow states', (
       tester,
     ) async {
       final ctrl = StreamController<SyncStatus>.broadcast();
@@ -264,7 +264,7 @@ void main() {
       expect(find.text('Open saved schedule'), findsOneWidget);
     });
 
-    testWidgets('SessionEndedPage renders and dispatches acknowledgement', (
+    testWidgets('AUTH-6 SessionEndedPage renders and dispatches acknowledgement', (
       tester,
     ) async {
       when(() => authBloc.add(any())).thenReturn(null);
@@ -274,7 +274,7 @@ void main() {
       verify(() => authBloc.add(const AuthSessionEndedAcknowledged())).called(1);
     });
 
-    testWidgets('AvailabilityPage, ReturnDatePickerPage, and AvailabilitySavedPage render cleanly', (
+    testWidgets('SHF-10 AvailabilityPage, ReturnDatePickerPage, and AvailabilitySavedPage render cleanly', (
       tester,
     ) async {
       final watchHome = _MockWatchGuardHome();
@@ -329,7 +329,7 @@ void main() {
       expect(find.text('Call Abebe · Coordinator'), findsOneWidget);
     });
 
-    testWidgets('ProfilePage submits edited profile fields', (tester) async {
+    testWidgets('AUTH-4 ProfilePage submits edited profile fields', (tester) async {
       final watchAccount = _MockWatchAccount();
       final saveAlarm = _MockSaveAlarmSettings();
       final changePw = _MockChangePassword();
@@ -374,7 +374,7 @@ void main() {
       ).called(1);
     });
 
-    testWidgets('RingtonePage shows presets, preview & selection', (tester) async {
+    testWidgets('ALM-4 RingtonePage shows presets, preview & selection', (tester) async {
       final perms = _MockAlarmPermissions();
       final testAlarm = _MockScheduleTestAlarm();
       final watchAlarm = _MockWatchAlarmSettings();

@@ -43,7 +43,7 @@ Future<List<(int, int)>> _pump(
 }
 
 void main() {
-  testWidgets('longer shifts get taller cards', (tester) async {
+  testWidgets('SHF-2 longer shifts get taller cards', (tester) async {
     await _pump(tester, [_d(1080, 120), _d(1200, 240), _d(1440, 60)]);
     final h0 = tester.getSize(find.byKey(const ValueKey('card0'))).height;
     final h1 = tester.getSize(find.byKey(const ValueKey('card1'))).height;
@@ -56,7 +56,7 @@ void main() {
     ); // short shifts keep a readable minimum
   });
 
-  testWidgets('drag resizes cards even when they contain guard controls', (
+  testWidgets('SHF-2 drag resizes cards even when they contain guard controls', (
     tester,
   ) async {
     var drafts = [_d(1080, 240), _d(1320, 240)];
@@ -123,7 +123,7 @@ void main() {
     expect(tester.getSize(secondCard).height, lessThan(secondHeight));
   });
 
-  testWidgets('tap nudges 5 minutes, long press 30, end of night included', (
+  testWidgets('SHF-2 tap nudges 5 minutes, long press 30, end of night included', (
     tester,
   ) async {
     final nudges = await _pump(tester, [_d(1080, 120), _d(1200, 240)]);
@@ -133,14 +133,14 @@ void main() {
     expect(nudges, [(1, 5), (2, -5), (1, 30)]);
   });
 
-  testWidgets('buttons disable at the minimum shift length', (tester) async {
+  testWidgets('SHF-2 buttons disable at the minimum shift length', (tester) async {
     final nudges = await _pump(tester, [_d(1080, 30), _d(1110, 30)]);
     await tester.tap(find.byTooltip('5 minutes earlier').first);
     await tester.tap(find.byTooltip('5 minutes later').first);
     expect(nudges, isEmpty);
   });
 
-  testWidgets('dragging a boundary is retained and moves in 5-minute steps', (
+  testWidgets('SHF-2 dragging a boundary is retained and moves in 5-minute steps', (
     tester,
   ) async {
     final nudges = await _pump(tester, [_d(1080, 120), _d(1200, 240)]);
@@ -149,7 +149,7 @@ void main() {
     expect(nudges.every((n) => n.$1 == 1 && n.$2 % 5 == 0), isTrue);
   });
 
-  testWidgets('tapping a boundary still opens its exact-time picker', (
+  testWidgets('SHF-2 tapping a boundary still opens its exact-time picker', (
     tester,
   ) async {
     final picked = <int>[];

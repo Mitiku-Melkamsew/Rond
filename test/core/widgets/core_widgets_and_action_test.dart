@@ -10,7 +10,7 @@ import 'package:rond/core/widgets/prompt_dialog.dart';
 
 void main() {
   testWidgets(
-    'runAction, confirmDialog, and promptDialog show feedback and return choices',
+    'NFR-MNT-1 runAction, confirmDialog, and promptDialog show feedback and return choices',
     (tester) async {
       bool? confirmed;
       String? entered;

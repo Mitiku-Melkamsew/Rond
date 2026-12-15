@@ -4,7 +4,7 @@ import 'package:rond/core/text/name_casing.dart';
 void main() {
   group('NameCasing (USR-1)', () {
     test(
-      'normalizeForDb and joinForDb trim, collapse spaces, and lowercase',
+      'USR-1 normalizeForDb and joinForDb trim, collapse spaces, and lowercase',
       () {
         expect(NameCasing.normalizeForDb('  Adane   Kebede '), 'adane kebede');
         expect(NameCasing.joinForDb(' ADANE ', '  keBeDe '), 'adane kebede');
@@ -12,13 +12,13 @@ void main() {
       },
     );
 
-    test('titleCase formats multi-word names and place names consistently', () {
+    test('USR-1 titleCase formats multi-word names and place names consistently', () {
       expect(NameCasing.titleCase('adane kebede'), 'Adane Kebede');
       expect(NameCasing.titleCase('  NORTH   GATE 1 '), 'North Gate 1');
       expect(NameCasing.titleCase(''), '');
     });
 
-    test('splitName extracts first and last name cleanly', () {
+    test('USR-1 splitName extracts first and last name cleanly', () {
       expect(NameCasing.splitName('Adane Kebede'), (
         firstName: 'Adane',
         lastName: 'Kebede',
@@ -31,7 +31,7 @@ void main() {
     });
 
     test(
-      'predictInitialPassword generates predictable >=6 char password from first name and phone',
+      'USR-1 predictInitialPassword generates predictable >=6 char password from first name and phone',
       () {
         expect(
           NameCasing.predictInitialPassword(

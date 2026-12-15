@@ -119,7 +119,7 @@ void main() {
   });
 
   test(
-    'StreamListenable listener removal & re-configuring DI with Sync onTimeZone callback',
+    'NFR-MNT-1 StreamListenable listener removal & re-configuring DI with Sync onTimeZone callback',
     () async {
       final ctrl = StreamController<int>.broadcast();
       final listenable = StreamListenable(ctrl.stream);
@@ -185,7 +185,7 @@ void main() {
     },
   );
 
-  test('Equatable entities & parameterless Bloc events cover 100% props', () {
+  test('NFR-MNT-1 Equatable entities & parameterless Bloc events cover 100% props', () {
     final s1 = Shift(
       id: 'sh1',
       placeId: 'p1',
@@ -369,7 +369,7 @@ void main() {
   });
 
   test(
-    'WatchPlaceDuties, RotationGenerator, WatchMembers, WatchGuardHome, WatchMyShifts edge branches',
+    'NFR-MNT-1 WatchPlaceDuties, RotationGenerator, WatchMembers, WatchGuardHome, WatchMyShifts edge branches',
     () async {
       final places = _MockPlacesRepo();
       final members = _MockMembersRepo();

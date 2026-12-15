@@ -162,7 +162,7 @@ void main() {
   );
 
   testWidgets(
-    'HomeShell & router hide Manage tab for plain guard and redirect /manage',
+    'NFR-MNT-1 HomeShell & router hide Manage tab for plain guard and redirect /manage',
     (tester) async {
       const plainGuard = CurrentUser(
         id: 'u1',

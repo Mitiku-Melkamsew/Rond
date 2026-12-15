@@ -27,7 +27,7 @@ void main() {
   );
 
   test(
-    'SRS section 6 Permissions matrix & routing policy cover GA, Coordinator, and Guard roles',
+    'NFR-MNT-1 SRS section 6 Permissions matrix & routing policy cover GA, Coordinator, and Guard roles',
     () {
       expect(ga.canManageAnything, isTrue);
       expect(coord.canManageAnything, isTrue);

@@ -108,7 +108,7 @@ void main() {
 
   group('RotationSetupBloc', () {
     test(
-      'covers slot CRUD, reorder, fixed toggles, generate ok/err, and event props',
+      'PLC-2 covers slot CRUD, reorder, fixed toggles, generate ok/err, and event props',
       () async {
         final wp = _MockWatchPlace();
         final ws = _MockWatchSlots();
@@ -303,7 +303,7 @@ void main() {
   });
 
   group('schedule bloc remaining branches', () {
-    test('covers remaining event props', () {
+    test('NFR-MNT-1 covers remaining event props', () {
       expect(const RotationPreviewStarted(placeId: 'p1').props, [
         'p1',
         const <String, int>{},
@@ -317,7 +317,7 @@ void main() {
     });
 
     test(
-      'EditShiftBloc, RotationPreviewBloc, and ScheduleBloc cover error and edge branches',
+      'SHF-2 EditShiftBloc, RotationPreviewBloc, and ScheduleBloc cover error and edge branches',
       () async {
         final time = TimezoneCommunityTime('Africa/Nairobi');
         final clock = FakeClock(DateTime.utc(2026, 11, 25, 10));

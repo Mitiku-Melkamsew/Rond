@@ -193,7 +193,7 @@ void main() {
   }
 
   testWidgets(
-    'MembersPage exercises menu actions, fixed-slot sheet, error banner, and removal flow',
+    'MEM-1 MembersPage exercises menu actions, fixed-slot sheet, error banner, and removal flow',
     (tester) async {
       final wm = _MockWatchMembers();
       final move = _MockMoveMember();
@@ -287,7 +287,7 @@ void main() {
   );
 
   testWidgets(
-    'AddMemberPage exercises search, selection, role switches, and submit',
+    'MEM-1 AddMemberPage exercises search, selection, role switches, and submit',
     (tester) async {
       final watch = _MockWatchAddable();
       final add = _MockAddMembers();
@@ -329,7 +329,7 @@ void main() {
   );
 
   testWidgets(
-    'AdminUsersPage EditUserDialog toggles and AddUserPage custom password + validation',
+    'USR-1 AdminUsersPage EditUserDialog toggles and AddUserPage custom password + validation',
     (tester) async {
       final watchUsers = _MockWatchUserAdmin();
       final reset = _MockResetPw();

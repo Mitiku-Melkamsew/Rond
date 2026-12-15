@@ -207,7 +207,7 @@ void main() {
       },
     );
 
-    test('ReplaceSlots validates drafts and saves them atomically', () async {
+    test('PLC-2 ReplaceSlots validates drafts and saves them atomically', () async {
       final usecase = ReplaceSlots(repo, sync);
 
       final empty = await usecase(placeId: 'p1', slots: const []);

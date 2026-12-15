@@ -15,7 +15,7 @@ double _contrastRatio(Color a, Color b) {
 }
 
 void main() {
-  test('font scale only goes up', () {
+  test('NFR-MNT-1 font scale only goes up', () {
     const scale = [
       AppFont.caption,
       AppFont.body,
@@ -30,7 +30,7 @@ void main() {
     }
   });
 
-  test('spacing scale only goes up', () {
+  test('NFR-MNT-1 spacing scale only goes up', () {
     const scale = [
       AppSpacing.xs,
       AppSpacing.sm,
@@ -45,7 +45,7 @@ void main() {
     }
   });
 
-  test('primary and accent are different hues in both themes', () {
+  test('NFR-MNT-1 primary and accent are different hues in both themes', () {
     for (final c in [AppColors.light(), AppColors.dark()]) {
       expect(c.primary, isNot(c.accent));
       expect(c.tone(Tone.accent), c.accent);
@@ -53,7 +53,7 @@ void main() {
     }
   });
 
-  test('onColor achieves WCAG AA contrast for semantic button fills', () {
+  test('NFR-MNT-1 onColor achieves WCAG AA contrast for semantic button fills', () {
     for (final c in [AppColors.light(), AppColors.dark()]) {
       for (final fill in [c.primary, c.accent, c.success, c.warning, c.danger]) {
         expect(_contrastRatio(onColor(fill), fill), greaterThanOrEqualTo(4.5));
@@ -64,7 +64,7 @@ void main() {
     expect(onColor(AppColors.light().primary), Colors.white);
   });
 
-  test('status foregrounds meet WCAG AA on soft containers', () {
+  test('NFR-MNT-1 status foregrounds meet WCAG AA on soft containers', () {
     for (final c in [AppColors.light(), AppColors.dark()]) {
       for (final tone in [Tone.primary, Tone.success, Tone.warning, Tone.danger]) {
         expect(

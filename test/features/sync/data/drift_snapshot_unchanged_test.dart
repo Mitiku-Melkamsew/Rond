@@ -28,7 +28,7 @@ Map<String, dynamic> _doc(String syncedAt, {String place = 'north gate'}) => {
 };
 
 void main() {
-  test('an unchanged snapshot only moves the last-synced time', () async {
+  test('SYN-1 an unchanged snapshot only moves the last-synced time', () async {
     final db = AppDatabase(NativeDatabase.memory());
     final local = DriftSnapshotLocalDataSource(db);
     await local.replaceFromJson(_doc('2026-11-26T00:00:00Z'));
@@ -50,7 +50,7 @@ void main() {
     await db.close();
   });
 
-  test('a changed snapshot is still written', () async {
+  test('SYN-1 a changed snapshot is still written', () async {
     final db = AppDatabase(NativeDatabase.memory());
     final local = DriftSnapshotLocalDataSource(db);
     await local.replaceFromJson(_doc('2026-11-26T00:00:00Z'));

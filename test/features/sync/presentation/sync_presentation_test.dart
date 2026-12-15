@@ -17,7 +17,7 @@ void main() {
   SyncPresentation of(SyncStatus s) =>
       SyncPresentation.from(s, now: now, time: time);
 
-  test('fresh sync shows the exact standard-clock time', () {
+  test('SYN-4 fresh sync shows the exact standard-clock time', () {
     final p = of(
       SyncStatus(lastSyncedAt: now.subtract(const Duration(minutes: 5))),
     );
@@ -27,14 +27,14 @@ void main() {
     expect(p.message, isNull);
   });
 
-  test('syncing wins over everything else', () {
+  test('SYN-4 syncing wins over everything else', () {
     final p = of(
       const SyncStatus(isSyncing: true, failure: OfflineFailure()),
     );
     expect(p.kind, SyncKind.syncing);
   });
 
-  test('a failed sync offers a retry', () {
+  test('SYN-3 a failed sync offers a retry', () {
     final p = of(
       SyncStatus(
         lastSyncedAt: now.subtract(const Duration(hours: 1)),
@@ -46,7 +46,7 @@ void main() {
     expect(p.needsAttention, isTrue);
   });
 
-  test('offline but recent is calm and keeps the last time', () {
+  test('SYN-4 offline but recent is calm and keeps the last time', () {
     final p = of(
       SyncStatus(
         lastSyncedAt: now.subtract(const Duration(hours: 2)),
@@ -59,7 +59,7 @@ void main() {
     expect(p.message, contains('still work'));
   });
 
-  test('offline for more than 12 hours becomes stale', () {
+  test('SYN-4 offline for more than 12 hours becomes stale', () {
     final p = of(
       SyncStatus(
         lastSyncedAt: now.subtract(const Duration(hours: 13)),
@@ -71,13 +71,13 @@ void main() {
     expect(p.tone, Tone.warning);
   });
 
-  test('never synced counts as stale', () {
+  test('SYN-4 never synced counts as stale', () {
     final p = of(const SyncStatus(isOnline: false));
     expect(p.kind, SyncKind.stale);
     expect(p.detail, 'Never updated');
   });
 
-  test('after 24 hours the detail is a date, not a time', () {
+  test('SYN-4 after 24 hours the detail is a date, not a time', () {
     final p = of(
       SyncStatus(
         lastSyncedAt: now.subtract(const Duration(hours: 30)),

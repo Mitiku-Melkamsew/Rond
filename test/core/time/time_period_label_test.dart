@@ -18,12 +18,12 @@ void main() {
     ),
   );
 
-  test('Ethiopian clock keeps the period word by default', () {
+  test('NFR-USE-2 Ethiopian clock keeps the period word by default', () {
     TimeFormatter.configure(ethiopianClock: true, ethiopianCalendar: false);
     expect(TimeFormatter.time(nineTonight), '3:00 Evening');
   });
 
-  test('showPeriod: false shows just the Ethiopian hour', () {
+  test('NFR-USE-2 showPeriod: false shows just the Ethiopian hour', () {
     TimeFormatter.configure(ethiopianClock: true, ethiopianCalendar: false);
     expect(TimeFormatter.time(nineTonight, showPeriod: false), '3:00');
     expect(
@@ -36,12 +36,12 @@ void main() {
     );
   });
 
-  test('standard clock always keeps AM/PM', () {
+  test('NFR-USE-2 standard clock always keeps AM/PM', () {
     expect(TimeFormatter.time(nineTonight, showPeriod: false), '9:00 PM');
     expect(TimeFormatter.standardTime(nineTonight), '9:00 PM');
   });
 
-  test('standardTime ignores the Ethiopian clock setting', () {
+  test('NFR-USE-2 standardTime ignores the Ethiopian clock setting', () {
     TimeFormatter.configure(ethiopianClock: true, ethiopianCalendar: false);
     expect(TimeFormatter.standardTime(nineTonight), '9:00 PM');
   });

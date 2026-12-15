@@ -415,7 +415,7 @@ void main() {
     },
   );
 
-  testWidgets('Tonight hero Next to you still renders the relief guard', (
+  testWidgets('DUT-1 Tonight hero Next to you still renders the relief guard', (
     tester,
   ) async {
     final now = DateTime.now().toUtc();
@@ -474,7 +474,7 @@ void main() {
   });
 
   testWidgets(
-    'Tonight header places expanded SyncPill between Tonight and Timeline/Account',
+    'DUT-1 Tonight header places expanded SyncPill between Tonight and Timeline/Account',
     (tester) async {
       const admin = CurrentUser(
         id: 'ga',
@@ -504,7 +504,7 @@ void main() {
   );
 
   testWidgets(
-    'PlaceDutyCard shows 2 on-duty guards side by side and expands for 3+',
+    'DUT-2 PlaceDutyCard shows 2 on-duty guards side by side and expands for 3+',
     (tester) async {
       AppUser guard(String id, String name) => AppUser(
         id: id,
@@ -559,7 +559,7 @@ void main() {
   );
 
   testWidgets(
-    'SyncDetailsBanner can be cleared by tapping SyncPill again or swiping',
+    'SYN-4 SyncDetailsBanner can be cleared by tapping SyncPill again or swiping',
     (tester) async {
       when(() => syncBloc.state).thenReturn(
         SyncStatus(

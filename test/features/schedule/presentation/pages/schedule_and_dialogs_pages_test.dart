@@ -204,7 +204,7 @@ void main() {
   }
 
   testWidgets(
-    'SchedulePage handles navigation, Fix, upcoming edit, ungenerated banner, and error view',
+    'SHF-1 SchedulePage handles navigation, Fix, upcoming edit, ungenerated banner, and error view',
     (tester) async {
       final sb = _MockScheduleBloc();
       sl.registerFactory<ScheduleBloc>(() => sb);
@@ -324,7 +324,7 @@ void main() {
   );
 
   testWidgets(
-    'RotationSetupPage, SlotDialog, and RotationPreviewPage cover all UI branches',
+    'ROT-1 RotationSetupPage, SlotDialog, and RotationPreviewPage cover all UI branches',
     (tester) async {
       final rb = _MockRotationSetupBloc();
       final pb = _MockRotationPreviewBloc();

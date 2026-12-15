@@ -318,7 +318,7 @@ void main() {
   }
 
   testWidgets(
-    'ManagePlacePage, AddPlacePage, and ManagePage cover all navigation and menu callbacks',
+    'PLC-1 ManagePlacePage, AddPlacePage, and ManagePage cover all navigation and menu callbacks',
     (tester) async {
       final mpb = _MockManagePlaceBloc();
       final pfb = _MockPlaceFormBloc();
@@ -407,7 +407,7 @@ void main() {
   );
 
   testWidgets(
-    'PlacesPage, NewsPage, NewAnnouncementPage, MyShiftsPage, AccountPage, and AlarmGuidePage cover remaining lines',
+    'NFR-MNT-1 PlacesPage, NewsPage, NewAnnouncementPage, MyShiftsPage, AccountPage, and AlarmGuidePage cover remaining lines',
     (tester) async {
       final pb = _MockPlacesBloc();
       final nb = _MockNewsBloc();
@@ -560,7 +560,7 @@ void main() {
   );
 
   testWidgets(
-    'ManagePlace, Schedule, EditShift, RotationSetup, AdminUsers, and TimeZone cover interactive callbacks',
+    'NFR-MNT-1 ManagePlace, Schedule, EditShift, RotationSetup, AdminUsers, and TimeZone cover interactive callbacks',
     (tester) async {
       final mpb = _MockManagePlaceBloc();
       final sb = _MockScheduleBloc();

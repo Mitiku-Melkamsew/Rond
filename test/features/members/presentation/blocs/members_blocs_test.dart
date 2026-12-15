@@ -124,7 +124,7 @@ void main() {
       when(() => countShifts('u1', placeId: 'p1')).thenAnswer((_) async => 3);
     });
 
-    test('event and state props cover equatable contracts', () {
+    test('NFR-MNT-1 event and state props cover equatable contracts', () {
       const prompt = MemberRemovePrompt(item: item, upcomingShifts: 2);
       expect(prompt.props, [item, 2]);
       expect(const MembersStarted('p1').props, ['p1']);
@@ -192,7 +192,7 @@ void main() {
 
   group('AddMemberBloc, AdminUsersBloc & UserFormBloc', () {
     test(
-      'AddMemberBloc covers query, selection, role toggles, and submit',
+      'MEM-1 AddMemberBloc covers query, selection, role toggles, and submit',
       () async {
         final watch = _MockWatchAddableUsers();
         final add = _MockAddMembers();
@@ -247,7 +247,7 @@ void main() {
     );
 
     test(
-      'AdminUsersBloc covers query, filter, reset password, active toggles, and affected rows',
+      'USR-1 AdminUsersBloc covers query, filter, reset password, active toggles, and affected rows',
       () async {
         final watch = _MockWatchUserAdminItems();
         final reset = _MockResetPassword();
@@ -324,7 +324,7 @@ void main() {
     );
 
     test(
-      'UserFormBloc covers create/edit errors and equatable props',
+      'USR-1 UserFormBloc covers create/edit errors and equatable props',
       () async {
         final create = _MockCreateUser();
         final update = _MockUpdateUser();

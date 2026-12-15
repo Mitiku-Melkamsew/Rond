@@ -1,4 +1,4 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:rond/core/result/failure.dart';
 import 'package:rond/core/result/result.dart';
@@ -80,7 +80,7 @@ void main() {
 
   group('RotationLineupPlanner', () {
     test(
-      'seeds fixed slots, tonight shifts, chronological order, completeness, and preview names',
+      'ROT-1 seeds fixed slots, tonight shifts, chronological order, completeness, and preview names',
       () {
         final time = TimezoneCommunityTime('Africa/Nairobi');
         final nights = NightViewBuilder(const CoverageChecker(), time);
@@ -201,7 +201,7 @@ void main() {
   });
 
   group('SaveRotationLineup', () {
-    test('persists fixed/rotating swaps and stops on first error', () async {
+    test('ROT-2 persists fixed/rotating swaps and stops on first error', () async {
       final upd = _MockUpdateMembership();
       when(() => upd(any())).thenAnswer((_) async => const Ok<void>(null));
 

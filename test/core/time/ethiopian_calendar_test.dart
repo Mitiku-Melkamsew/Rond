@@ -11,7 +11,7 @@ void main() {
   });
 
   group('EthiopianDate', () {
-    test('converts key Gregorian dates including leap Pagume 6 cleanly', () {
+    test('NFR-USE-2 converts key Gregorian dates including leap Pagume 6 cleanly', () {
       final newYear2019 = EthiopianDate.fromGregorian(
         DateTime.utc(2026, 9, 11),
       );
@@ -41,7 +41,7 @@ void main() {
   });
 
   group('EthiopianClock', () {
-    test('round-trips every 24h hour and minute cleanly', () {
+    test('NFR-USE-2 round-trips every 24h hour and minute cleanly', () {
       final sunrise = EthiopianClock.from24h(6, 0);
       expect(sunrise.hour, 12);
       expect(sunrise.period, EthDayPeriod.day);
@@ -78,7 +78,7 @@ void main() {
 
   group('TimeFormatter', () {
     test(
-      'configure updates flags, increments version, and formats Ethiopian UI',
+      'NFR-USE-2 configure updates flags, increments version, and formats Ethiopian UI',
       () {
         final initialVersion = TimeFormatter.version.value;
         TimeFormatter.configure(ethiopianClock: true, ethiopianCalendar: true);
@@ -101,7 +101,7 @@ void main() {
 
   group('showAppTimePicker & showAppDatePicker', () {
     testWidgets(
-      'Ethiopian pickers select time & date and return Gregorian/24h values',
+      'NFR-USE-2 Ethiopian pickers select time & date and return Gregorian/24h values',
       (tester) async {
         TimeFormatter.configure(ethiopianClock: true, ethiopianCalendar: true);
         TimeOfDay? pickedTime;

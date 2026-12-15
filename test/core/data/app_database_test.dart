@@ -7,7 +7,7 @@ import 'package:rond/features/sync/data/datasources/snapshot_local_datasource.da
 
 void main() {
   test(
-    'AppDatabase schemaVersion is 9 and migrates v1/v2 database cleanly',
+    'SYN-1 AppDatabase schemaVersion is 9 and migrates v1/v2 database cleanly',
     () async {
       final dir = await Directory.systemTemp.createTemp('rond_db_test_');
       final dbFile = File('${dir.path}/test.sqlite');
@@ -79,7 +79,7 @@ void main() {
   );
 
   test(
-    'AppDatabase v3->v4 drops legacy NOT NULL columns so snapshot sync inserts succeed',
+    'SYN-1 AppDatabase v3->v4 drops legacy NOT NULL columns so snapshot sync inserts succeed',
     () async {
       final dir = await Directory.systemTemp.createTemp('rond_db_v3_test_');
       final dbFile = File('${dir.path}/v3.sqlite');

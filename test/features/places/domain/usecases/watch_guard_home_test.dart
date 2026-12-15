@@ -281,7 +281,7 @@ void main() {
   });
 
   test(
-    'nextShift targets the relieving shift after my shift, not an earlier shift tonight',
+    'DUT-1 nextShift targets the relieving shift after my shift, not an earlier shift tonight',
     () async {
       final auth = _MockAuth();
       final schedule = _MockSchedule();

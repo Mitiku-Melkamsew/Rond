@@ -10,7 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   group('mapError & guardedWrite', () {
-    test('maps network and timeout errors to OfflineFailure', () {
+    test('NFR-OFF-1 maps network and timeout errors to OfflineFailure', () {
       expect(mapError(const SocketException('down')), isA<OfflineFailure>());
       expect(mapError(TimeoutException('slow')), isA<OfflineFailure>());
       expect(mapError('Failed host lookup: x'), isA<OfflineFailure>());
@@ -20,7 +20,7 @@ void main() {
       );
     });
 
-    test('maps auth, function, postgrest, and unknown exceptions', () {
+    test('NFR-MNT-1 maps auth, function, postgrest, and unknown exceptions', () {
       expect(
         mapError(const AuthException('Invalid login')),
         isA<UnauthorizedFailure>(),
@@ -144,7 +144,7 @@ void main() {
     });
 
     test(
-      'guardedWrite turns empty result with expectRows into UnauthorizedFailure',
+      'NFR-SEC-1 guardedWrite turns empty result with expectRows into UnauthorizedFailure',
       () async {
         final denied = await guardedWrite(
           () async => <dynamic>[],

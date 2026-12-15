@@ -9,7 +9,7 @@ void main() {
 
   group('TimezoneCommunityTime', () {
     test(
-      'A-1 converts wall-clock slot times in Africa/Nairobi (UTC+3) to UTC and back',
+      'NFR-USE-2 A-1 converts wall-clock slot times in Africa/Nairobi (UTC+3) to UTC and back',
       () {
         final time = TimezoneCommunityTime('Africa/Nairobi');
         final night = DateTime.utc(2026, 11, 25);

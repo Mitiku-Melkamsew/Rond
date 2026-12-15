@@ -48,7 +48,7 @@ void main() {
   setUpAll(tzdata.initializeTimeZones);
 
   test(
-    'WatchTonightTimeline sorts cross-place shifts chronologically and flags gaps',
+    'SHF-1 WatchTonightTimeline sorts cross-place shifts chronologically and flags gaps',
     () async {
       final places = _MockPlaces();
       final schedule = _MockSchedule();
@@ -152,7 +152,7 @@ void main() {
     },
   );
 
-  testWidgets('TonightTimelinePage renders cross-place watches and gaps', (
+  testWidgets('SHF-1 TonightTimelinePage renders cross-place watches and gaps', (
     tester,
   ) async {
     await sl.reset();

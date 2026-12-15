@@ -27,7 +27,7 @@ class _MockSyncBloc extends MockBloc<SyncStatusEvent, SyncStatus>
 void main() {
   setUpAll(tzdata.initializeTimeZones);
   test(
-    'Result.when, AuthException error mapping, and ConnectivityPlusMonitor default constructor',
+    'NFR-MNT-1 Result.when, AuthException error mapping, and ConnectivityPlusMonitor default constructor',
     () {
       const ok = Ok<int>(7);
       const err = Err<int>(OfflineFailure());
@@ -50,7 +50,7 @@ void main() {
   );
 
   testWidgets(
-    'AppColors lerp/copyWith, confirmDialog cancel, CallButton tap, ensureOnline offline, and SyncChip states',
+    'NFR-MNT-1 AppColors lerp/copyWith, confirmDialog cancel, CallButton tap, ensureOnline offline, and SyncChip states',
     (tester) async {
       final syncBloc = _MockSyncBloc();
       when(

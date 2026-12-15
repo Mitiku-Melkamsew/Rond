@@ -116,7 +116,7 @@ void main() {
   setUpAll(tzdata.initializeTimeZones);
 
   test(
-    'configureDependencies registers and resolves all 9 DI modules cleanly',
+    'NFR-MNT-1 configureDependencies registers and resolves all 9 DI modules cleanly',
     () async {
       await sl.reset();
       final db = AppDatabase(NativeDatabase.memory());
@@ -255,7 +255,7 @@ void main() {
     },
   );
 
-  testWidgets('RondApp renders login screen when unauthenticated', (
+  testWidgets('AUTH-1 RondApp renders login screen when unauthenticated', (
     tester,
   ) async {
     await sl.reset();

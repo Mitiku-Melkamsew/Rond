@@ -94,7 +94,7 @@ void main() {
     final night0 = DateTime.utc(2026, 11, 25);
 
     test(
-      'seedDrafts initializes from existing shifts or falls back to default slots',
+      'SHF-2 seedDrafts initializes from existing shifts or falls back to default slots',
       () {
         final emptyDrafts = planner.seedDrafts(
           nightShifts: const [],
@@ -147,7 +147,7 @@ void main() {
       },
     );
 
-    test('build rotates guards forward across nights', () {
+    test('ROT-1 build rotates guards forward across nights', () {
       final seeded = planner.seedDrafts(nightShifts: const [], slots: slots);
       final withGuards = [
         seeded[0].copyWith(guardIds: const ['u1']),
@@ -178,7 +178,7 @@ void main() {
       expect(rolling[3].guardIds, ['u1']);
     });
 
-    test('moveBoundary keeps shifts contiguous and respects 30 minutes', () {
+    test('SHF-2 moveBoundary keeps shifts contiguous and respects 30 minutes', () {
       final seeded = planner.seedDrafts(nightShifts: const [], slots: slots);
       final moved = planner.moveBoundary(
         current: seeded,
@@ -201,7 +201,7 @@ void main() {
     });
 
     test(
-      'appendShift splits only the last shift and removeShift extends neighbor',
+      'SHF-11 appendShift splits only the last shift and removeShift extends neighbor',
       () {
         final seeded = planner.seedDrafts(nightShifts: const [], slots: slots);
         final appended = planner.appendShift(seeded);
@@ -234,7 +234,7 @@ void main() {
       },
     );
 
-    test('findCrossPlaceConflicts detects overlaps at other places', () {
+    test('SHF-9 findCrossPlaceConflicts detects overlaps at other places', () {
       final projected = planner.build(
         fromNight: night0,
         drafts: [
@@ -269,7 +269,7 @@ void main() {
 
   group('ApplyNightSchedule, ResetToDefaultSchedule, WatchNightEditorData', () {
     test(
-      'validates inputs, persists overwriteManual shifts, and resets cleanly',
+      'SHF-6 validates inputs, persists overwriteManual shifts, and resets cleanly',
       () async {
         final time = TimezoneCommunityTime('Africa/Addis_Ababa');
         final planner = NightRotationPlanner(time);
@@ -438,7 +438,7 @@ void main() {
 
   group('NightEditorBloc & NightEditorPage', () {
     testWidgets(
-      'manages split, reorder, add/remove, conflict warning, and save',
+      'SHF-2 manages split, reorder, add/remove, conflict warning, and save',
       (tester) async {
         await sl.reset();
         final time = TimezoneCommunityTime('Africa/Addis_Ababa');

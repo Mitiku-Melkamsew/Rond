@@ -29,7 +29,7 @@ void main() {
     });
 
     test(
-      'checkStatus uses getAlarmSetupInfo for phone-specific requirements and falls back cleanly',
+      'ALM-2 checkStatus uses getAlarmSetupInfo for phone-specific requirements and falls back cleanly',
       () async {
         when(() => nativeApi.getAlarmSetupInfo()).thenAnswer(
           (_) async => <String, Object?>{
@@ -97,7 +97,7 @@ void main() {
     );
 
     test(
-      'requestExactAlarm, requestNotifications, openBatterySettings, and ensureForTest cover all branches',
+      'ALM-2 requestExactAlarm, requestNotifications, openBatterySettings, and ensureForTest cover all branches',
       () async {
         when(
           () => nativeApi.canScheduleExactAlarms(),
@@ -162,7 +162,7 @@ void main() {
 
   group('MethodChannelNativeAlarmApi', () {
     test(
-      'forwards all 8 methods across the com.rond.rond/alarms channel',
+      'ALM-3 forwards all 8 methods across the com.rond.rond/alarms channel',
       () async {
         final calls = <MethodCall>[];
         const channel = MethodChannel('com.rond.rond/alarms');
