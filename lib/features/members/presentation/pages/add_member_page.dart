@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_filter_chips.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/app_tile.dart';
@@ -66,21 +67,21 @@ class _AddMemberView extends StatelessWidget {
           children: [
             const OfflineBanner(),
             if (s.error != null) InfoBanner(s.error!, tone: Tone.danger),
-            SegmentedButton<AddMemberFilter>(
-              segments: const [
-                ButtonSegment(
+            AppFilterChips<AddMemberFilter>(
+              expand: true,
+              selected: s.filter,
+              options: const [
+                AppFilterOption(
                   value: AddMemberFilter.noPlace,
-                  label: Text('No place'),
+                  label: 'No place',
                 ),
-                ButtonSegment(
+                AppFilterOption(
                   value: AddMemberFilter.otherPlace,
-                  label: Text('In another place'),
+                  label: 'In another place',
                 ),
               ],
-              selected: {s.filter},
-              onSelectionChanged: (v) => context.read<AddMemberBloc>().add(
-                AddMemberFilterChanged(v.first),
-              ),
+              onSelected: (v) =>
+                  context.read<AddMemberBloc>().add(AddMemberFilterChanged(v)),
             ),
             AppTextField(
               label: 'Search users',

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/injection.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_filter_chips.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/info_banner.dart';
@@ -150,14 +151,15 @@ class _Destination extends StatelessWidget {
           style: context.text.bodyMedium?.copyWith(color: context.colors.muted),
         );
       }
-      return SegmentedButton<bool>(
-        segments: [
-          ButtonSegment(value: false, label: Text(s.placeName ?? 'This place')),
-          const ButtonSegment(value: true, label: Text('All places')),
+      return AppFilterChips<bool>(
+        expand: true,
+        selected: s.allPlaces,
+        options: [
+          AppFilterOption(value: false, label: s.placeName ?? 'This place'),
+          const AppFilterOption(value: true, label: 'All places'),
         ],
-        selected: {s.allPlaces},
-        onSelectionChanged: (v) => context.read<AnnouncementFormBloc>().add(
-          AnnouncementTargetChanged(v.first),
+        onSelected: (v) => context.read<AnnouncementFormBloc>().add(
+          AnnouncementTargetChanged(v),
         ),
       );
     }

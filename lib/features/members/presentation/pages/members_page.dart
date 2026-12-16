@@ -9,6 +9,7 @@ import '../../../../core/time/community_time.dart';
 import '../../../../core/time/community_time_format.dart';
 import '../../../../core/time/time_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_filter_chips.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/call_button.dart';
@@ -141,31 +142,23 @@ class _MembersViewState extends State<_MembersView> {
           ),
           children: [
             const OfflineBanner(),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _FilterChipButton(
-                    label: 'All $totalCount',
-                    selected: _filter == _MembersFilter.all,
-                    onTap: () => setState(() => _filter = _MembersFilter.all),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  _FilterChipButton(
-                    label: 'Unassigned\n$unassignedCount',
-                    selected: _filter == _MembersFilter.unassigned,
-                    onTap: () =>
-                        setState(() => _filter = _MembersFilter.unassigned),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  _FilterChipButton(
-                    label: 'Unavailable\n$unavailableCount',
-                    selected: _filter == _MembersFilter.unavailable,
-                    onTap: () =>
-                        setState(() => _filter = _MembersFilter.unavailable),
-                  ),
-                ],
-              ),
+            AppFilterChips<_MembersFilter>(
+              selected: _filter,
+              options: [
+                AppFilterOption(
+                  value: _MembersFilter.all,
+                  label: 'All $totalCount',
+                ),
+                AppFilterOption(
+                  value: _MembersFilter.unassigned,
+                  label: 'Unassigned $unassignedCount',
+                ),
+                AppFilterOption(
+                  value: _MembersFilter.unavailable,
+                  label: 'Unavailable $unavailableCount',
+                ),
+              ],
+              onSelected: (f) => setState(() => _filter = f),
             ),
             for (final item in filtered)
               () {
@@ -261,18 +254,26 @@ class _MembersViewState extends State<_MembersView> {
         title: 'Remove $name?',
         subtitle: subtitle,
         children: [
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: ctx.colors.danger,
-              foregroundColor: ctx.scheme.onError,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remove from place'),
-          ),
-          Gap.xs,
-          OutlinedButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Keep member'),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Keep'),
+                ),
+              ),
+              Gap.sm,
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: ctx.colors.danger,
+                    foregroundColor: ctx.scheme.onError,
+                  ),
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Remove'),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -293,48 +294,6 @@ class _MembersViewState extends State<_MembersView> {
           child: MemberDetailPage(
             userId: item.user.id,
             canSetCoord: canSetCoord,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FilterChipButton extends StatelessWidget {
-  const _FilterChipButton({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.pill),
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.sm,
-        ),
-        decoration: BoxDecoration(
-          color: selected ? context.scheme.primary : c.surface,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          border: Border.all(
-            color: selected ? context.scheme.primary : c.outline,
-          ),
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: context.text.bodySmall?.copyWith(
-            color: selected ? context.scheme.onPrimary : null,
-            fontWeight: FontWeight.w600,
           ),
         ),
       ),

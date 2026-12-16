@@ -191,6 +191,38 @@ void main() {
         verify(() => remove('m1')).called(2);
       },
     );
+
+    test('availability changes surface affected upcoming guards', () async {
+      final setAvailability = _MockSetUserAvailability();
+      when(
+        () => setAvailability(
+          userId: 'u1',
+          until: any(named: 'until'),
+          reason: null,
+        ),
+      ).thenAnswer((_) async => const Ok<void>(null));
+      final bloc = MembersBloc(
+        watch,
+        move,
+        upd,
+        remove,
+        countShifts,
+        setUserAvailability: setAvailability,
+      )..add(const MembersStarted('p1'));
+      await Future<void>.delayed(Duration.zero);
+
+      bloc.add(
+        MemberAvailabilityChanged(
+          userId: 'u1',
+          until: DateTime.utc(2026, 12, 18),
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.affectedRows, hasLength(1));
+      expect(bloc.state.affectedRows!.single.name, 'Adane Kebede');
+      await bloc.close();
+    });
   });
 
   group('AddMemberBloc, AdminUsersBloc & UserFormBloc', () {
@@ -320,6 +352,8 @@ void main() {
         bloc.add(const AdminUserActiveUpdated(item: adminItem, active: false));
         await Future<void>.delayed(Duration.zero);
         expect(bloc.state.affectedRows, hasLength(1));
+        bloc.add(const AdminUsersFeedbackCleared());
+        await Future<void>.delayed(Duration.zero);
 
         final unavailableUntil = DateTime.utc(2026, 12, 18);
         bloc.add(
@@ -334,6 +368,7 @@ void main() {
           ),
         ).called(1);
         expect(bloc.state.feedback, 'Adane Kebede marked unavailable');
+        expect(bloc.state.affectedRows, hasLength(1));
 
         when(
           () => reset(userId: 'u1', password: 'bad'),
@@ -379,7 +414,7 @@ void main() {
           isGeneralAdmin: false,
           isActive: true,
         );
-        expect(createEv.props, ['Hana', 'T', '0911', true, 'pw', false]);
+        expect(createEv.props, ['Hana', 'T', '0911', true, 'pw', false, null]);
         expect(editEv.props, ['u1', 'Hana', 'T', '0911', true, false, true]);
 
         when(
@@ -414,5 +449,64 @@ void main() {
         await bloc.close();
       },
     );
+
+    test('USR-1 can create a user directly into a selected place', () async {
+      final create = _MockCreateUser();
+      final update = _MockUpdateUser();
+      final watchAddable = _MockWatchAddableUsers();
+      final addMembers = _MockAddMembers();
+      when(
+        () => create(
+          firstName: 'Hana',
+          lastName: 'Tesfaye',
+          phone: '0911000001',
+          hasSmartphone: true,
+          password: 'hana1234',
+          isGeneralAdmin: false,
+        ),
+      ).thenAnswer((_) async => const Ok<String>('hana1234'));
+      when(
+        () => watchAddable('p1'),
+      ).thenAnswer((_) => Stream.value(const [u1]));
+      when(
+        () => addMembers(
+          placeId: 'p1',
+          userIds: const ['u1'],
+          asGuard: true,
+          asCoordinator: false,
+        ),
+      ).thenAnswer((_) async => const Ok<void>(null));
+
+      final bloc =
+          UserFormBloc(
+            create,
+            update,
+            watchAddableUsers: watchAddable,
+            addMembers: addMembers,
+          )..add(
+            const UserCreateSubmitted(
+              firstName: 'Hana',
+              lastName: 'Tesfaye',
+              phone: '0911000001',
+              hasSmartphone: true,
+              password: 'hana1234',
+              isGeneralAdmin: false,
+              placeId: 'p1',
+            ),
+          );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.createdPassword, 'hana1234');
+      expect(bloc.state.error, isNull);
+      verify(
+        () => addMembers(
+          placeId: 'p1',
+          userIds: const ['u1'],
+          asGuard: true,
+          asCoordinator: false,
+        ),
+      ).called(1);
+      await bloc.close();
+    });
   });
 }

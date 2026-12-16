@@ -7,6 +7,7 @@ import '../../../../core/text/name_casing.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_filter_chips.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/app_tile.dart';
@@ -23,7 +24,6 @@ import '../../domain/entities/user_admin_item.dart';
 import '../blocs/admin_users_bloc.dart';
 import '../blocs/admin_users_event.dart';
 import '../blocs/admin_users_state.dart';
-import '../widgets/edit_user_dialog.dart';
 
 /// USR-1, AUTH-4: general admin adds/edits users, resets passwords, and toggles availability.
 class AdminUsersPage extends StatelessWidget {
@@ -44,8 +44,9 @@ class _AdminUsersView extends StatelessWidget {
     BuildContext context,
   ) => BlocConsumer<AdminUsersBloc, AdminUsersState>(
     listener: (context, s) {
+      final affected = s.affectedRows;
       final msg = s.feedback;
-      if (msg != null) {
+      if (msg != null && affected == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(msg),
@@ -54,7 +55,6 @@ class _AdminUsersView extends StatelessWidget {
         );
         context.read<AdminUsersBloc>().add(const AdminUsersFeedbackCleared());
       }
-      final affected = s.affectedRows;
       if (affected != null) {
         context.read<AdminUsersBloc>().add(const AdminUsersFeedbackCleared());
         context.push('/affected', extra: affected);
@@ -69,7 +69,7 @@ class _AdminUsersView extends StatelessWidget {
         title: 'Users',
         bottom: FilledButton.icon(
           icon: const Icon(Icons.add),
-          label: const Text('Add user'),
+          label: const Text('Create user'),
           onPressed: () =>
               ensureOnline(context) ? context.push('/manage/users/add') : null,
         ),
@@ -81,35 +81,19 @@ class _AdminUsersView extends StatelessWidget {
             onChanged: (v) =>
                 context.read<AdminUsersBloc>().add(AdminUsersQueryChanged(v)),
           ),
-          Wrap(
-            spacing: 8,
-            children: [
-              ChoiceChip(
-                label: Text('All (${s.items.length})'),
-                selected: s.filter == UserFilter.all,
-                onSelected: (_) => context.read<AdminUsersBloc>().add(
-                  const AdminUsersFilterChanged(UserFilter.all),
-                ),
+          AppFilterChips<UserFilter>(
+            selected: s.filter,
+            options: const [
+              AppFilterOption(value: UserFilter.all, label: 'All'),
+              AppFilterOption(value: UserFilter.active, label: 'Active'),
+              AppFilterOption(
+                value: UserFilter.unavailable,
+                label: 'Unavailable',
               ),
-              ChoiceChip(
-                label: Text(
-                  'Active accounts (${s.items.where((i) => i.user.isActive).length})',
-                ),
-                selected: s.filter == UserFilter.active,
-                onSelected: (_) => context.read<AdminUsersBloc>().add(
-                  const AdminUsersFilterChanged(UserFilter.active),
-                ),
-              ),
-              ChoiceChip(
-                label: Text(
-                  'Disabled accounts (${s.items.where((i) => !i.user.isActive).length})',
-                ),
-                selected: s.filter == UserFilter.inactive,
-                onSelected: (_) => context.read<AdminUsersBloc>().add(
-                  const AdminUsersFilterChanged(UserFilter.inactive),
-                ),
-              ),
+              AppFilterOption(value: UserFilter.inactive, label: 'Disabled'),
             ],
+            onSelected: (f) =>
+                context.read<AdminUsersBloc>().add(AdminUsersFilterChanged(f)),
           ),
           for (final g in s.groups) ...[
             SectionLabel('${g.title} (${g.items.length})'),
@@ -125,7 +109,7 @@ class _AdminUsersView extends StatelessWidget {
     UserAdminItem i,
     DateTime now,
   ) => AppCard(
-    onTap: () => _editUser(context, i.user),
+    onTap: () => _editUser(context, i),
     child: Row(
       children: [
         GuardAvatar(name: i.user.displayName),
@@ -152,21 +136,26 @@ class _AdminUsersView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  StatusChip(
-                    i.user.hasSmartphone ? 'Smartphone' : 'Basic phone',
-                    tone: i.user.hasSmartphone ? Tone.success : Tone.neutral,
-                  ),
-                  if (i.user.isGeneralAdmin)
-                    const StatusChip('Admin', tone: Tone.primary),
-                  if (!i.user.isActive)
-                    const StatusChip('Account disabled', tone: Tone.neutral),
-                  if (i.user.isUnavailableAt(now))
-                    const StatusChip('Unavailable', tone: Tone.warning),
-                ],
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    StatusChip(
+                      i.user.hasSmartphone ? 'Phone' : 'Basic',
+                      tone: i.user.hasSmartphone ? Tone.success : Tone.neutral,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    if (i.user.isGeneralAdmin)
+                      const StatusChip('Admin', tone: Tone.primary),
+                    if (i.user.isGeneralAdmin)
+                      const SizedBox(width: AppSpacing.xs),
+                    if (!i.user.isActive)
+                      const StatusChip('Disabled', tone: Tone.neutral),
+                    if (!i.user.isActive) const SizedBox(width: AppSpacing.xs),
+                    if (i.user.isUnavailableAt(now))
+                      const StatusChip('Unavailable', tone: Tone.warning),
+                  ],
+                ),
               ),
             ],
           ),
@@ -204,7 +193,7 @@ class _AdminUsersView extends StatelessWidget {
     UserAdminItem i,
   ) async {
     if (action == 'edit') {
-      await _editUser(context, i.user);
+      await _editUser(context, i);
       return;
     }
     if (action == 'reset') {
@@ -245,7 +234,7 @@ class _AdminUsersView extends StatelessWidget {
       message: i.upcomingShifts > 0
           ? 'They have ${i.upcomingShifts} upcoming shifts. Their existing shifts stay visible until replaced, and future rotations skip them.'
           : 'They will be unable to sign in and will be skipped by future rotations and pickers.',
-      confirmLabel: 'Deactivate account',
+      confirmLabel: 'Deactivate',
       danger: true,
     );
     if (!ok || !context.mounted) return;
@@ -307,11 +296,8 @@ class _AdminUsersView extends StatelessWidget {
     );
   }
 
-  Future<void> _editUser(BuildContext context, AppUser user) async {
+  Future<void> _editUser(BuildContext context, UserAdminItem item) async {
     if (!ensureOnline(context)) return;
-    await showDialog<void>(
-      context: context,
-      builder: (_) => EditUserDialog(user: user),
-    );
+    await context.push<void>('/manage/users/${item.user.id}/edit', extra: item);
   }
 }

@@ -23,7 +23,9 @@ import '../features/auth/presentation/pages/splash_page.dart';
 import '../features/members/presentation/pages/add_member_page.dart';
 import '../features/members/presentation/pages/add_user_page.dart';
 import '../features/members/presentation/pages/admin_users_page.dart';
+import '../features/members/presentation/pages/edit_user_page.dart';
 import '../features/members/presentation/pages/members_page.dart';
+import '../features/members/domain/entities/user_admin_item.dart';
 import '../features/places/presentation/pages/add_place_page.dart';
 import '../features/places/presentation/pages/manage_place_page.dart';
 import '../features/places/presentation/pages/place_updates_page.dart';
@@ -254,6 +256,10 @@ GoRouter buildRouter(
     ),
     GoRoute(path: '/manage/users', builder: (_, _) => const AdminUsersPage()),
     GoRoute(path: '/manage/users/add', builder: (_, _) => const AddUserPage()),
+    GoRoute(
+      path: '/manage/users/:userId/edit',
+      builder: (_, s) => EditUserPage(item: s.extra as UserAdminItem),
+    ),
     GoRoute(path: '/manage/time-zone', builder: (_, _) => const TimeZonePage()),
   ],
 );

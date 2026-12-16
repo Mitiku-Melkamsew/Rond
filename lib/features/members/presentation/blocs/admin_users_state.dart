@@ -25,10 +25,14 @@ class AdminUsersState extends Equatable {
 
   List<UserAdminItem> get filteredItems {
     final q = query.toLowerCase();
+    final now = DateTime.now().toUtc();
     return [
       for (final i in items)
         if ((filter == UserFilter.all ||
                 (filter == UserFilter.active && i.user.isActive) ||
+                (filter == UserFilter.unavailable &&
+                    i.user.isActive &&
+                    i.user.isUnavailableAt(now)) ||
                 (filter == UserFilter.inactive && !i.user.isActive)) &&
             (i.user.displayName.toLowerCase().contains(q) ||
                 i.user.phone.contains(query)))

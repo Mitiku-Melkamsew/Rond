@@ -43,6 +43,7 @@ import 'package:rond/features/members/presentation/blocs/user_form_bloc.dart';
 import 'package:rond/features/members/presentation/pages/add_member_page.dart';
 import 'package:rond/features/members/presentation/pages/add_user_page.dart';
 import 'package:rond/features/members/presentation/pages/admin_users_page.dart';
+import 'package:rond/features/members/presentation/pages/edit_user_page.dart';
 import 'package:rond/features/members/presentation/pages/members_page.dart';
 import 'package:rond/features/places/domain/entities/manage_place_summary.dart';
 import 'package:rond/features/places/domain/entities/place.dart';
@@ -61,6 +62,7 @@ import 'package:rond/features/places/domain/usecases/watch_place.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_admin_items.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_duties.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_slots.dart';
+import 'package:rond/features/places/domain/usecases/watch_places.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/place_form_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/places_bloc.dart';
@@ -124,6 +126,8 @@ class _MockPreviewBloc
     implements RotationPreviewBloc {}
 
 class _MockWatchPlace extends Mock implements WatchPlace {}
+
+class _MockWatchPlaces extends Mock implements WatchPlaces {}
 
 class _MockWatchPlaceSlots extends Mock implements WatchPlaceSlots {}
 
@@ -205,6 +209,7 @@ void main() {
 
   late _MockAuthBloc authBloc;
   late _MockSyncBloc syncBloc;
+  late _MockWatchPlaces watchPlaces;
   late TimezoneCommunityTime time;
   const admin = CurrentUser(
     id: 'ga',
@@ -247,11 +252,15 @@ void main() {
     await sl.reset();
     authBloc = _MockAuthBloc();
     syncBloc = _MockSyncBloc();
+    watchPlaces = _MockWatchPlaces();
     time = TimezoneCommunityTime('Africa/Nairobi');
 
     when(() => authBloc.state).thenReturn(const Authenticated(admin));
     when(() => syncBloc.state).thenReturn(const SyncStatus(isOnline: true));
-    sl.registerSingleton<Permissions>(const Permissions());
+    when(() => watchPlaces()).thenAnswer((_) => Stream.value([place]));
+    sl
+      ..registerSingleton<Permissions>(const Permissions())
+      ..registerSingleton<WatchPlaces>(watchPlaces);
   });
 
   tearDown(() => sl.reset());
@@ -267,7 +276,7 @@ void main() {
     ),
   );
 
-  Future<void> pumpPushed(WidgetTester tester, Widget child) async {
+  Future<GoRouter> pumpPushed(WidgetTester tester, Widget child) async {
     final router = GoRouter(
       initialLocation: '/root',
       routes: [
@@ -287,6 +296,10 @@ void main() {
           path: '/manage/place/:placeId',
           builder: (_, s) =>
               ManagePlacePage(placeId: s.pathParameters['placeId']!),
+        ),
+        GoRoute(
+          path: '/manage/users/:userId/edit',
+          builder: (_, s) => EditUserPage(item: s.extra as UserAdminItem),
         ),
         GoRoute(
           path: '/affected',
@@ -315,6 +328,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Go'));
     await tester.pumpAndSettle();
+    return router;
   }
 
   testWidgets(
@@ -488,10 +502,10 @@ void main() {
       await tester.scrollUntilVisible(find.text('Create next 30 nights'), 200);
       expect(find.text('Create next 30 nights'), findsOneWidget);
 
-      await pumpPushed(tester, const AdminUsersPage());
+      final usersRouter = await pumpPushed(tester, const AdminUsersPage());
       expect(find.text('Daniel Tesfaye'), findsOneWidget);
       expect(find.text('Mulugeta Abebe'), findsOneWidget);
-      expect(find.text('Account disabled'), findsOneWidget);
+      expect(find.text('Disabled'), findsAtLeastNWidgets(1));
       await tester.tap(find.byType(PopupMenuButton<String>).first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Reset password'));
@@ -509,6 +523,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('In 3 days'));
       await tester.pumpAndSettle();
+      expect(find.text('Call these guards'), findsOneWidget);
+      usersRouter.pop();
+      await tester.pumpAndSettle();
       verify(
         () => setUserAvailability(
           userId: 'u1',
@@ -516,18 +533,18 @@ void main() {
           reason: null,
         ),
       ).called(1);
-      await tester.tap(find.text('Disabled accounts (1)'));
+      await tester.tap(find.text('Disabled').first);
       await tester.pumpAndSettle();
       expect(find.text('Daniel Tesfaye'), findsNothing);
       expect(find.text('Mulugeta Abebe'), findsOneWidget);
-      await tester.tap(find.text('All (2)'));
+      await tester.tap(find.text('All'));
       await tester.pumpAndSettle();
       final disabledSwitch = tester.widget<Switch>(find.byType(Switch).last);
       expect(disabledSwitch.onChanged, isNull);
       expect(disabledSwitch.value, isFalse);
       await tester.tap(find.text('Daniel Tesfaye'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Save'));
+      await tester.tap(find.text('Save changes'));
       await tester.pumpAndSettle();
       verify(
         () => updateUser(
@@ -561,7 +578,7 @@ void main() {
       await tester.enterText(find.byType(TextField).at(2), '0911223344');
       await tester.pumpAndSettle();
       expect(find.textContaining('hana3344'), findsAtLeastNWidgets(1));
-      await tester.tap(find.text('Create user'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Create user'));
       await tester.pumpAndSettle();
       verify(
         () => createUser(

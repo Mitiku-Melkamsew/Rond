@@ -195,7 +195,7 @@ class _ManagePlaceView extends StatelessWidget {
                   AppTile(
                     title: 'Announcements',
                     showChevron: true,
-                    onTap: () => context.push('/news'),
+                    onTap: () => context.go('/news'),
                   ),
                 ],
               ),

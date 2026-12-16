@@ -169,10 +169,35 @@ class MembersBloc extends Bloc<MembersEvent, MembersState> {
   ) async {
     final op = _setUserAvailability;
     if (op == null) return;
-    await _runWrite(
-      op(userId: event.userId, until: event.until, reason: event.reason),
-      emit,
+    final upcomingShifts = event.until == null
+        ? 0
+        : await _countUpcomingShifts(event.userId, placeId: state.placeId);
+    final result = await op(
+      userId: event.userId,
+      until: event.until,
+      reason: event.reason,
     );
+    if (result case Err<void>(:final failure)) {
+      emit(state.copyWith(error: failureText(failure)));
+      return;
+    }
+    final item = state.data.items
+        .where((item) => item.user.id == event.userId)
+        .firstOrNull;
+    if (event.until != null && upcomingShifts > 0 && item != null) {
+      emit(
+        state.copyWith(
+          affectedRows: [
+            AffectedRow(
+              name: item.user.displayName,
+              phone: item.user.phone,
+              description:
+                  'Marked unavailable, $upcomingShifts upcoming shifts still assigned',
+            ),
+          ],
+        ),
+      );
+    }
   }
 
   void _onFeedbackCleared(

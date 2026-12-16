@@ -84,18 +84,26 @@ class PlaceActionsMenu extends StatelessWidget {
         title: 'Delete ${place.displayName}?',
         subtitle: subtitle,
         children: [
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: ctx.colors.danger,
-              foregroundColor: ctx.scheme.onError,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete place'),
-          ),
-          Gap.xs,
-          OutlinedButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Keep place'),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Keep'),
+                ),
+              ),
+              Gap.sm,
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: ctx.colors.danger,
+                    foregroundColor: ctx.scheme.onError,
+                  ),
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Delete place'),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -132,14 +140,22 @@ class _RenamePlaceSheetState extends State<_RenamePlaceSheet> {
       children: [
         AppTextField(label: 'Place name', controller: _controller),
         Gap.md,
-        FilledButton(
-          onPressed: () => Navigator.pop(context, _controller.text),
-          child: const Text('Save'),
-        ),
-        Gap.xs,
-        OutlinedButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+            ),
+            Gap.sm,
+            Expanded(
+              child: FilledButton(
+                onPressed: () => Navigator.pop(context, _controller.text),
+                child: const Text('Save'),
+              ),
+            ),
+          ],
         ),
       ],
     ),

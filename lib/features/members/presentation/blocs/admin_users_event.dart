@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/user_admin_item.dart';
 
-enum UserFilter { all, active, inactive }
+enum UserFilter { all, active, unavailable, inactive }
 
 sealed class AdminUsersEvent extends Equatable {
   const AdminUsersEvent();

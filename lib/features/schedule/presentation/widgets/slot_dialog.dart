@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/shift_time_fields.dart';
 import '../../../places/domain/entities/slot.dart';
 
@@ -40,6 +41,7 @@ class _SlotDialogState extends State<SlotDialog> {
     title: Text(
       widget.existing == null ? 'Add default shift' : 'Edit default shift',
     ),
+    actionsAlignment: MainAxisAlignment.end,
     content: SingleChildScrollView(
       child: ShiftTimeFields(
         start: _start,
@@ -56,17 +58,26 @@ class _SlotDialogState extends State<SlotDialog> {
       ),
     ),
     actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: () => Navigator.pop<SlotInput>(context, (
-          start: Duration(hours: _start.hour, minutes: _start.minute),
-          offset: _after ? 1 : 0,
-          minutes: _durationMinutes,
-        )),
-        child: const Text('Save'),
+      Row(
+        children: [
+          Expanded(
+            child: OutlinedButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: FilledButton(
+              onPressed: () => Navigator.pop<SlotInput>(context, (
+                start: Duration(hours: _start.hour, minutes: _start.minute),
+                offset: _after ? 1 : 0,
+                minutes: _durationMinutes,
+              )),
+              child: const Text('Save'),
+            ),
+          ),
+        ],
       ),
     ],
   );

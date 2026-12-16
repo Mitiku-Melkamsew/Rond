@@ -117,16 +117,27 @@ class AdminUsersBloc extends Bloc<AdminUsersEvent, AdminUsersState> {
       emit(state.copyWith(feedback: failureText(res.failure), isError: true));
       return;
     }
-    final user = state.items
+    final item = state.items
         .where((item) => item.user.id == event.userId)
-        .firstOrNull
-        ?.user;
+        .firstOrNull;
+    final user = item?.user;
     emit(
       state.copyWith(
         feedback: user == null
             ? 'Availability updated'
             : '${user.displayName} marked ${event.until == null ? 'available' : 'unavailable'}',
         isError: false,
+        affectedRows:
+            event.until != null && item != null && item.upcomingShifts > 0
+            ? [
+                AffectedRow(
+                  name: item.user.displayName,
+                  phone: item.user.phone,
+                  description:
+                      'Marked unavailable, ${item.upcomingShifts} upcoming shifts still assigned',
+                ),
+              ]
+            : null,
       ),
     );
   }

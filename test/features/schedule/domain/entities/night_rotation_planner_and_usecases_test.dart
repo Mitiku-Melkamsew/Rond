@@ -645,7 +645,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Add guard'), findsOneWidget);
         expect(find.text('Kebede'), findsNothing);
-        await tester.tap(find.text('From all places'));
+        await tester.tap(find.text('All places'));
         await tester.pumpAndSettle();
         expect(find.text('Kebede'), findsOneWidget);
         expect(find.textContaining('from South Gate'), findsOneWidget);
@@ -674,7 +674,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(unassignedShift);
         await tester.pumpAndSettle();
-        await tester.tap(find.textContaining('Other shifts'));
+        await tester.tap(find.textContaining('Other '));
         await tester.pumpAndSettle();
         expect(find.text('Move here'), findsOneWidget);
         Navigator.of(
@@ -692,9 +692,9 @@ void main() {
         expect(find.text('Save'), findsOneWidget);
         await tester.tap(find.text('Save'));
         await tester.pumpAndSettle();
-        expect(find.text('This night only'), findsOneWidget);
-        expect(find.text('This night and coming nights'), findsOneWidget);
-        await tester.tap(find.text('This night only'));
+        expect(find.text('This night'), findsOneWidget);
+        expect(find.text('Also coming'), findsOneWidget);
+        await tester.tap(find.text('This night'));
         await tester.pumpAndSettle();
         expect(find.text('GoNight'), findsOneWidget);
         verify(

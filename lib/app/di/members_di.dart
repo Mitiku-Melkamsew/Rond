@@ -66,5 +66,7 @@ void registerMembersDependencies(GetIt sl) {
     ..registerFactory<AdminUsersBloc>(
       () => AdminUsersBloc(sl(), sl(), sl(), sl()),
     )
-    ..registerFactory<UserFormBloc>(() => UserFormBloc(sl(), sl()));
+    ..registerFactory<UserFormBloc>(
+      () => UserFormBloc(sl(), sl(), watchAddableUsers: sl(), addMembers: sl()),
+    );
 }

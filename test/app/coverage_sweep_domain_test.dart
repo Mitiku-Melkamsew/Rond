@@ -324,7 +324,7 @@ void main() {
           hasSmartphone: true,
           isGeneralAdmin: false,
         ).props,
-        hasLength(6),
+        hasLength(7),
       );
       expect(
         PlaceFormSubmitted(

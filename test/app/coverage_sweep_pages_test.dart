@@ -742,7 +742,7 @@ void main() {
       final r5 = await pushPage(tester, const AdminUsersPage());
       await tester.enterText(find.byType(TextField), '0922');
       verify(() => aub.add(const AdminUsersQueryChanged('0922'))).called(1);
-      await tester.tap(find.text('Active accounts (1)'));
+      await tester.tap(find.text('Active'));
       verify(
         () => aub.add(const AdminUsersFilterChanged(UserFilter.active)),
       ).called(1);
@@ -752,7 +752,7 @@ void main() {
           const AdminUserAvailabilityUpdated(userId: 'u2', until: null),
         ),
       ).called(1);
-      await tester.tap(find.text('Add user'));
+      await tester.tap(find.text('Create user'));
       await tester.pumpAndSettle();
       r5.dispose();
 

@@ -71,6 +71,7 @@ import 'package:rond/features/places/domain/usecases/watch_place.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_admin_items.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_duties.dart';
 import 'package:rond/features/places/domain/usecases/watch_place_slots.dart';
+import 'package:rond/features/places/domain/usecases/watch_places.dart';
 import 'package:rond/features/places/presentation/blocs/manage_place_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/place_form_bloc.dart';
 import 'package:rond/features/places/presentation/blocs/places_bloc.dart';
@@ -163,6 +164,8 @@ class _MockWatchSummary extends Mock implements WatchManagePlaceSummary {}
 class _MockWatchPlace extends Mock implements WatchPlace {}
 
 class _MockWatchSlots extends Mock implements WatchPlaceSlots {}
+
+class _MockWatchPlaces extends Mock implements WatchPlaces {}
 
 class _MockWatchMembers extends Mock implements WatchMembers {}
 
@@ -290,6 +293,10 @@ void main() {
       when(
         () => watchPlace(any()),
       ).thenAnswer((_) => Stream.value(Place(id: 'p1', name: 'Market')));
+      final watchPlaces = _MockWatchPlaces();
+      when(
+        () => watchPlaces(),
+      ).thenAnswer((_) => Stream.value([Place(id: 'p1', name: 'Market')]));
       final watchSlots = _MockWatchSlots();
       when(() => watchSlots(any())).thenAnswer((_) => Stream.value(const []));
       final watchMembers = _MockWatchMembers();
@@ -326,6 +333,7 @@ void main() {
 
       sl
         ..registerSingleton<Permissions>(const Permissions())
+        ..registerSingleton<WatchPlaces>(watchPlaces)
         ..registerFactory<LoginBloc>(() => loginBloc)
         ..registerFactory<PlacesBloc>(() => PlacesBloc(watchDuties, watchHome))
         ..registerFactory<MyShiftsBloc>(

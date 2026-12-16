@@ -21,7 +21,7 @@ class AffectedGuardsPage extends StatelessWidget {
           'Schedule changed · $count ${count == 1 ? 'guard' : 'guards'}',
       bottom: FilledButton(
         onPressed: () => context.pop(),
-        child: const Text('Back to schedule'),
+        child: const Text('Done'),
       ),
       children: [
         for (final r in rows)

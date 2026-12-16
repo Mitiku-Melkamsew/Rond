@@ -14,6 +14,7 @@ class UserCreateSubmitted extends UserFormEvent {
     required this.hasSmartphone,
     this.password,
     required this.isGeneralAdmin,
+    this.placeId,
   });
 
   final String firstName;
@@ -22,6 +23,7 @@ class UserCreateSubmitted extends UserFormEvent {
   final bool hasSmartphone;
   final String? password;
   final bool isGeneralAdmin;
+  final String? placeId;
 
   @override
   List<Object?> get props => [
@@ -31,6 +33,7 @@ class UserCreateSubmitted extends UserFormEvent {
     hasSmartphone,
     password,
     isGeneralAdmin,
+    placeId,
   ];
 }
 

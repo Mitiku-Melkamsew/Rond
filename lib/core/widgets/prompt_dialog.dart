@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_tokens.dart';
 import 'app_text_field.dart';
 
 /// Asks for one line of text. Returns null when cancelled.
@@ -55,6 +56,7 @@ class _PromptDialogState extends State<_PromptDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: Text(widget.title),
+    actionsAlignment: MainAxisAlignment.end,
     content: AppTextField(
       label: widget.label,
       controller: _controller,
@@ -62,13 +64,22 @@ class _PromptDialogState extends State<_PromptDialog> {
       helper: widget.helper,
     ),
     actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: () => Navigator.pop(context, _controller.text),
-        child: Text(widget.confirmLabel),
+      Row(
+        children: [
+          Expanded(
+            child: OutlinedButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: FilledButton(
+              onPressed: () => Navigator.pop(context, _controller.text),
+              child: Text(widget.confirmLabel),
+            ),
+          ),
+        ],
       ),
     ],
   );

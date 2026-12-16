@@ -43,79 +43,46 @@ class AppPage extends StatelessWidget {
       final canPop = Navigator.of(context).canPop();
       final hasActions = actions != null && actions!.isNotEmpty;
       final isTabScreen = heading != null;
-      final inlineSubPageHeader = !isTabScreen && canPop && !hasActions;
-      final showTopBar = !inlineSubPageHeader && (title != null || hasActions);
 
       Widget buildHeaderRow() {
-        if (inlineSubPageHeader) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-            child: Row(
-              children: [
-                const AppBackButton(),
-                const SizedBox(width: AppSpacing.md),
-                if (topHeading != null)
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          topHeading,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        if (headingSubtitle != null) ...[
-                          const SizedBox(height: AppSpacing.xxs),
-                          Text(
-                            headingSubtitle!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: context.colors.muted),
-                          ),
-                        ],
-                      ],
-                    ),
+        final titleColumn = topHeading == null
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    topHeading,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: isTabScreen
+                        ? Theme.of(context).textTheme.headlineLarge
+                        : Theme.of(context).textTheme.headlineMedium,
                   ),
-                ?trailing,
-              ],
-            ),
-          );
-        }
-        final titleColumn = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              topHeading!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: isTabScreen
-                  ? Theme.of(context).textTheme.headlineLarge
-                  : Theme.of(context).textTheme.headlineMedium,
-            ),
-            if (headingSubtitle != null) ...[
-              const SizedBox(height: AppSpacing.xxs),
-              Text(
-                headingSubtitle!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: context.colors.muted),
-              ),
-            ],
-          ],
-        );
+                  if (headingSubtitle != null) ...[
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      headingSubtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: context.colors.muted,
+                      ),
+                    ),
+                  ],
+                ],
+              );
         return LayoutBuilder(
           builder: (context, constraints) => Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              if (headingMiddle == null)
+              if (canPop) ...[
+                const AppBackButton(),
+                const SizedBox(width: AppSpacing.md),
+              ],
+              if (titleColumn != null && headingMiddle == null)
                 Expanded(child: titleColumn)
-              else ...[
+              else if (titleColumn != null && headingMiddle != null) ...[
                 ConstrainedBox(
                   constraints: BoxConstraints(
                     maxWidth: constraints.maxWidth * 0.48,
@@ -125,22 +92,30 @@ class AppPage extends StatelessWidget {
                 const SizedBox(width: AppSpacing.md),
                 Expanded(child: headingMiddle!),
               ],
+              if (titleColumn == null && headingMiddle != null)
+                Expanded(child: headingMiddle!)
+              else if (titleColumn == null && headingMiddle == null)
+                const Spacer(),
               if (trailing != null) ...[
                 const SizedBox(width: AppSpacing.sm),
                 trailing,
+              ],
+              if (hasActions) ...[
+                const SizedBox(width: AppSpacing.xs),
+                Row(mainAxisSize: MainAxisSize.min, children: actions!),
               ],
             ],
           ),
         );
       }
 
-      final showHeaderRow = topHeading != null || inlineSubPageHeader;
+      final showHeaderRow = topHeading != null || hasActions || canPop;
 
       final list = ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
           AppSizes.pagePadding,
-          showTopBar ? AppSpacing.xs : AppSizes.pagePadding,
+          showHeaderRow ? AppSpacing.xs : AppSizes.pagePadding,
           AppSizes.pagePadding,
           AppSizes.pagePadding,
         ),
@@ -156,26 +131,6 @@ class AppPage extends StatelessWidget {
       );
 
       return Scaffold(
-        appBar: showTopBar
-            ? AppBar(
-                titleSpacing: 0,
-                toolbarHeight: AppSizes.backButton + AppSpacing.lg,
-                automaticallyImplyLeading: false,
-                leadingWidth:
-                    AppSizes.pagePadding + AppSizes.backButton + AppSpacing.sm,
-                leading: canPop
-                    ? const Padding(
-                        padding: EdgeInsets.only(left: AppSizes.pagePadding),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: AppBackButton(),
-                        ),
-                      )
-                    : null,
-                actions: actions,
-                backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-              )
-            : null,
         floatingActionButton: floatingActionButton,
         body: SafeArea(
           child: Center(

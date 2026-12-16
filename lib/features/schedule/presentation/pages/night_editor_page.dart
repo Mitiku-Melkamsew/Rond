@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/time/community_time.dart';
 import '../../../../core/time/community_time_format.dart';
+import '../../../../core/widgets/app_filter_chips.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/app_text_field.dart';
@@ -146,49 +147,36 @@ class _NightEditorView extends StatelessWidget {
                             setSheetState(() => query = v.toLowerCase().trim()),
                       ),
                       Gap.sm,
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            _NightGuardFilterChip(
-                              label: 'Unassigned ${unassigned.length}',
-                              selected: filter == _NightGuardFilter.unassigned,
-                              onTap: () => setSheetState(
-                                () => filter = _NightGuardFilter.unassigned,
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            _NightGuardFilterChip(
-                              label: 'Other shifts ${otherShifts.length}',
-                              selected: filter == _NightGuardFilter.otherShifts,
-                              onTap: () => setSheetState(
-                                () => filter = _NightGuardFilter.otherShifts,
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            _NightGuardFilterChip(
-                              label: 'Unavailable ${unavailable.length}',
-                              selected: filter == _NightGuardFilter.unavailable,
-                              onTap: () => setSheetState(
-                                () => filter = _NightGuardFilter.unavailable,
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            _NightGuardFilterChip(
-                              label: 'This shift ${thisShift.length}',
-                              selected: filter == _NightGuardFilter.thisShift,
-                              onTap: () => setSheetState(
-                                () => filter = _NightGuardFilter.thisShift,
-                              ),
-                            ),
-                          ],
-                        ),
+                      AppFilterChips<_NightGuardFilter>(
+                        selected: filter,
+                        options: [
+                          AppFilterOption(
+                            value: _NightGuardFilter.unassigned,
+                            label: 'Unassigned ${unassigned.length}',
+                          ),
+                          AppFilterOption(
+                            value: _NightGuardFilter.otherShifts,
+                            label: 'Other ${otherShifts.length}',
+                          ),
+                          AppFilterOption(
+                            value: _NightGuardFilter.unavailable,
+                            label: 'Away ${unavailable.length}',
+                          ),
+                          AppFilterOption(
+                            value: _NightGuardFilter.thisShift,
+                            label: 'Here ${thisShift.length}',
+                          ),
+                        ],
+                        onSelected: (f) => setSheetState(() => filter = f),
                       ),
                       Gap.sm,
-                      FilterChip(
-                        avatar: const Icon(Icons.public, size: 18),
-                        label: const Text('From all places'),
+                      AppFilterChips<bool>(
+                        expand: true,
                         selected: showAllPlaces,
+                        options: const [
+                          AppFilterOption(value: false, label: 'This place'),
+                          AppFilterOption(value: true, label: 'All places'),
+                        ],
                         onSelected: (value) =>
                             setSheetState(() => showAllPlaces = value),
                       ),
@@ -307,24 +295,32 @@ class _NightEditorView extends StatelessWidget {
         title: 'Save changes',
         subtitle: '$nightLabel · $shiftCount $shiftWord',
         children: [
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              bloc.add(const NightEditorSaved(applyForward: false));
-            },
-            child: const Text('This night only'),
-          ),
-          Gap.xs,
-          OutlinedButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              bloc.add(const NightEditorSaved(applyForward: true));
-            },
-            child: const Text('This night and coming nights'),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    bloc.add(const NightEditorSaved(applyForward: true));
+                  },
+                  child: const Text('Also coming'),
+                ),
+              ),
+              Gap.sm,
+              Expanded(
+                child: FilledButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    bloc.add(const NightEditorSaved(applyForward: false));
+                  },
+                  child: const Text('This night'),
+                ),
+              ),
+            ],
           ),
           Gap.sm,
           Text(
-            'This night only is recommended. Coming nights keep the guards '
+            'This night is recommended. Coming nights keep the guards '
             'they have now.',
             style: ctx.text.bodySmall?.copyWith(color: ctx.colors.muted),
           ),
@@ -439,25 +435,6 @@ class _NightEditorView extends StatelessWidget {
 }
 
 enum _NightGuardFilter { unassigned, otherShifts, unavailable, thisShift }
-
-class _NightGuardFilterChip extends StatelessWidget {
-  const _NightGuardFilterChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => FilterChip(
-    label: Text(label),
-    selected: selected,
-    onSelected: (_) => onTap(),
-  );
-}
 
 class _GuardsBlock extends StatelessWidget {
   const _GuardsBlock({

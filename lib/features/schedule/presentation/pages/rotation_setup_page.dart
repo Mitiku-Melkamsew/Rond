@@ -399,6 +399,8 @@ class _RotationSetupViewState extends State<_RotationSetupView> {
                       Row(
                         children: [
                           ChoiceChip(
+                            showCheckmark: false,
+                            side: BorderSide.none,
                             label: const Text('Fix here'),
                             selected: allFixed,
                             onSelected: assigned.isEmpty

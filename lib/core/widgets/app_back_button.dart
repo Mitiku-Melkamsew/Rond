@@ -19,13 +19,17 @@ class AppBackButton extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         color: c.surfaceSubtle,
-        shape: const CircleBorder(),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
         child: InkWell(
-          customBorder: const CircleBorder(),
+          customBorder: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
           onTap: onPressed ?? () => Navigator.of(context).maybePop(),
           child: const SizedBox.square(
             dimension: AppSizes.backButton,
-            child: Icon(Icons.arrow_back_rounded, size: AppSizes.iconMedium),
+            child: Icon(Icons.chevron_left, size: AppSizes.iconMedium),
           ),
         ),
       ),

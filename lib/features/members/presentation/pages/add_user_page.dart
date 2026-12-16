@@ -11,6 +11,8 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/info_banner.dart';
+import '../../../places/domain/entities/place.dart';
+import '../../../places/domain/usecases/watch_places.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
 import '../blocs/user_form_bloc.dart';
 import '../blocs/user_form_event.dart';
@@ -37,9 +39,11 @@ class _FormState extends State<_Form> {
   final _last = TextEditingController();
   final _phone = TextEditingController();
   final _customPassword = TextEditingController();
+  late final Stream<List<Place>> _places = sl<WatchPlaces>()();
   bool _smartphone = true;
   bool _admin = false;
   bool _customizePassword = false;
+  String? _selectedPlaceId;
 
   @override
   void dispose() {
@@ -67,6 +71,7 @@ class _FormState extends State<_Form> {
         hasSmartphone: _smartphone,
         password: usedPassword,
         isGeneralAdmin: _smartphone && _admin,
+        placeId: _selectedPlaceId,
       ),
     );
   }
@@ -74,6 +79,7 @@ class _FormState extends State<_Form> {
   Future<void> _showCreatedDialog(
     BuildContext context,
     String createdPw,
+    String? warning,
   ) async {
     final fullName = NameCasing.titleCase('${_first.text} ${_last.text}');
     final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
@@ -81,12 +87,17 @@ class _FormState extends State<_Form> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('User created'),
+        actionsAlignment: MainAxisAlignment.end,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(fullName, style: context.text.titleMedium),
             Text('Phone: $digits'),
+            if (warning != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              InfoBanner(warning, tone: Tone.danger),
+            ],
             if (_smartphone && createdPw.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(
@@ -127,95 +138,135 @@ class _FormState extends State<_Form> {
     if (context.mounted) context.pop();
   }
 
+  Widget _placeSelector(AsyncSnapshot<List<Place>> snapshot, bool busy) {
+    if (snapshot.hasError) {
+      return InfoBanner(
+        'Places could not be loaded: ${snapshot.error}',
+        tone: Tone.danger,
+      );
+    }
+    if (!snapshot.hasData) return const LinearProgressIndicator();
+
+    final places = snapshot.data!;
+    final selected = places.any((p) => p.id == _selectedPlaceId)
+        ? _selectedPlaceId
+        : null;
+    return DropdownButtonFormField<String>(
+      key: ValueKey(selected ?? ''),
+      initialValue: selected ?? '',
+      decoration: const InputDecoration(
+        labelText: 'Add to place (optional)',
+        helperText: 'Added as a guard',
+      ),
+      items: [
+        const DropdownMenuItem(value: '', child: Text('No place yet')),
+        for (final place in places)
+          DropdownMenuItem(value: place.id, child: Text(place.displayName)),
+      ],
+      onChanged: busy
+          ? null
+          : (value) => setState(
+              () => _selectedPlaceId = value == null || value.isEmpty
+                  ? null
+                  : value,
+            ),
+    );
+  }
+
   @override
   Widget build(
     BuildContext context,
   ) => BlocConsumer<UserFormBloc, UserFormState>(
     listener: (context, s) {
       final pw = s.createdPassword;
-      if (pw != null) _showCreatedDialog(context, pw);
+      if (pw != null) _showCreatedDialog(context, pw, s.error);
     },
-    builder: (context, s) => AppPage(
-      title: 'Add user',
-      bottom: OnlineBuilder(
-        builder: (_, online) => FilledButton(
-          onPressed: s.busy || !online ? null : () => _submit(context),
-          child: const Text('Create user'),
+    builder: (context, s) => StreamBuilder<List<Place>>(
+      stream: _places,
+      builder: (context, placeSnapshot) => AppPage(
+        title: 'Create user',
+        headingSubtitle: 'Admin only',
+        bottom: OnlineBuilder(
+          builder: (_, online) => FilledButton(
+            onPressed: s.busy || !online ? null : () => _submit(context),
+            child: const Text('Create user'),
+          ),
         ),
-      ),
-      children: [
-        const OfflineBanner(),
-        if (s.error != null) InfoBanner(s.error!, tone: Tone.danger),
-        AppTextField(
-          label: 'First name',
-          controller: _first,
-          onChanged: (_) => setState(() {}),
-        ),
-        AppTextField(
-          label: 'Last name',
-          controller: _last,
-          onChanged: (_) => setState(() {}),
-        ),
-        AppTextField(
-          label: 'Phone number',
-          controller: _phone,
-          keyboard: TextInputType.phone,
-          onChanged: (_) => setState(() {}),
-        ),
-        CheckboxListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Has a smartphone'),
-          value: _smartphone,
-          onChanged: (v) => setState(() {
-            _smartphone = v ?? true;
-            if (!_smartphone) _admin = false;
-          }),
-        ),
-        if (_smartphone) ...[
+        children: [
+          const OfflineBanner(),
+          if (s.error != null) InfoBanner(s.error!, tone: Tone.danger),
+          AppTextField(
+            label: 'First name',
+            controller: _first,
+            onChanged: (_) => setState(() {}),
+          ),
+          AppTextField(
+            label: 'Last name',
+            controller: _last,
+            onChanged: (_) => setState(() {}),
+          ),
+          AppTextField(
+            label: 'Phone number',
+            controller: _phone,
+            keyboard: TextInputType.phone,
+            onChanged: (_) => setState(() {}),
+          ),
+          _placeSelector(placeSnapshot, s.busy),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('General admin'),
-            subtitle: const Text('Full control across all places and users'),
-            value: _admin,
-            onChanged: (v) => setState(() => _admin = v ?? false),
+            title: const Text('Has a smartphone'),
+            value: _smartphone,
+            onChanged: (v) => setState(() {
+              _smartphone = v ?? true;
+              if (!_smartphone) _admin = false;
+            }),
           ),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'First-time password: ${_predicted.isEmpty ? 'enter first name & phone' : _predicted}',
-                  style: context.text.titleMedium,
-                ),
-                Text(
-                  'Predictable default: first name + last 4 phone digits.',
-                  style: context.text.bodySmall?.copyWith(
-                    color: context.colors.muted,
-                  ),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Use custom password instead'),
-                  value: _customizePassword,
-                  onChanged: (v) => setState(() => _customizePassword = v),
-                ),
-                if (_customizePassword)
-                  AppTextField(
-                    label: 'Custom password (at least 6 characters)',
-                    controller: _customPassword,
-                    obscure: true,
-                  ),
-              ],
+          if (_smartphone) ...[
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('General admin'),
+              subtitle: const Text('Full control across all places and users'),
+              value: _admin,
+              onChanged: (v) => setState(() => _admin = v ?? false),
             ),
-          ),
-        ] else
-          Text(
-            'Guards with a basic phone have no login and need no password.',
-            style: context.text.bodyMedium?.copyWith(
-              color: context.colors.muted,
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'First-time password: ${_predicted.isEmpty ? 'enter first name & phone' : _predicted}',
+                    style: context.text.titleMedium,
+                  ),
+                  Text(
+                    'Predictable default: first name + last 4 phone digits.',
+                    style: context.text.bodySmall?.copyWith(
+                      color: context.colors.muted,
+                    ),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Use custom password instead'),
+                    value: _customizePassword,
+                    onChanged: (v) => setState(() => _customizePassword = v),
+                  ),
+                  if (_customizePassword)
+                    AppTextField(
+                      label: 'Custom password (at least 6 characters)',
+                      controller: _customPassword,
+                      obscure: true,
+                    ),
+                ],
+              ),
             ),
-          ),
-      ],
+          ] else
+            Text(
+              'Guards with a basic phone have no login and need no password.',
+              style: context.text.bodyMedium?.copyWith(
+                color: context.colors.muted,
+              ),
+            ),
+        ],
+      ),
     ),
   );
 }

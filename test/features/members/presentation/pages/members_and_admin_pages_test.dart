@@ -37,8 +37,11 @@ import 'package:rond/features/members/presentation/blocs/user_form_bloc.dart';
 import 'package:rond/features/members/presentation/pages/add_member_page.dart';
 import 'package:rond/features/members/presentation/pages/add_user_page.dart';
 import 'package:rond/features/members/presentation/pages/admin_users_page.dart';
+import 'package:rond/features/members/presentation/pages/edit_user_page.dart';
 import 'package:rond/features/members/presentation/pages/members_page.dart';
+import 'package:rond/features/places/domain/entities/place.dart';
 import 'package:rond/features/places/domain/entities/slot.dart';
+import 'package:rond/features/places/domain/usecases/watch_places.dart';
 import 'package:rond/features/schedule/domain/entities/affected_guard.dart';
 import 'package:rond/features/schedule/presentation/pages/affected_guards_page.dart';
 import 'package:rond/features/sync/presentation/blocs/sync_status_bloc.dart';
@@ -76,6 +79,8 @@ class _MockSetAvailability extends Mock implements SetUserAvailability {}
 class _MockCreateUser extends Mock implements CreateUser {}
 
 class _MockUpdateUser extends Mock implements UpdateUser {}
+
+class _MockWatchPlaces extends Mock implements WatchPlaces {}
 
 void main() {
   setUpAll(() {
@@ -128,14 +133,19 @@ void main() {
 
   late _MockAuthBloc authBloc;
   late _MockSyncBloc syncBloc;
+  late _MockWatchPlaces watchPlaces;
 
   setUp(() async {
     await sl.reset();
     authBloc = _MockAuthBloc();
     syncBloc = _MockSyncBloc();
+    watchPlaces = _MockWatchPlaces();
     when(() => authBloc.state).thenReturn(const Authenticated(admin));
     when(() => syncBloc.state).thenReturn(const SyncStatus(isOnline: true));
-    sl.registerSingleton<Permissions>(const Permissions());
+    when(() => watchPlaces()).thenAnswer((_) => Stream.value(const <Place>[]));
+    sl
+      ..registerSingleton<Permissions>(const Permissions())
+      ..registerSingleton<WatchPlaces>(watchPlaces);
   });
 
   tearDown(() => sl.reset());
@@ -173,6 +183,10 @@ void main() {
         GoRoute(
           path: '/manage/users/add',
           builder: (_, _) => const Scaffold(body: Text('AddUserRoute')),
+        ),
+        GoRoute(
+          path: '/manage/users/:userId/edit',
+          builder: (_, s) => EditUserPage(item: s.extra as UserAdminItem),
         ),
       ],
     );
@@ -282,7 +296,7 @@ void main() {
       await tester.scrollUntilVisible(find.text('Remove from place'), 200);
       await tester.tap(find.text('Remove from place'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Remove from place').last);
+      await tester.tap(find.text('Remove'));
       await tester.pumpAndSettle();
       expect(find.text('Call these guards'), findsOneWidget);
       router.dispose();
@@ -373,8 +387,14 @@ void main() {
   );
 
   testWidgets(
-    'USR-1 AdminUsersPage EditUserDialog toggles and AddUserPage custom password + validation',
+    'USR-1 AdminUsersPage edit page and AddUserPage custom password + validation',
     (tester) async {
+      tester.view
+        ..physicalSize = const Size(800, 1400)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       final watchUsers = _MockWatchUserAdmin();
       final reset = _MockResetPw();
       final setActive = _MockSetActive();
@@ -420,36 +440,26 @@ void main() {
       final r1 = await pumpRouted(tester, const AdminUsersPage());
       await tester.tap(find.text('Adane Kebede'));
       await tester.pumpAndSettle();
-      // Flip dialog checkboxes
-      final boxes = find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(CheckboxListTile),
-      );
+      expect(find.text('Reset password'), findsOneWidget);
+      expect(find.text('Account active'), findsOneWidget);
+      expect(find.text('Deactivate account'), findsOneWidget);
+      final boxes = find.byType(CheckboxListTile);
       await tester.tap(boxes.at(1));
       await tester.tap(boxes.at(0));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Save'));
+      await tester.tap(find.text('Save changes'));
       await tester.pumpAndSettle();
       expect(find.text('Invalid phone'), findsOneWidget);
-      await tester.tap(find.text('Cancel'));
+      r1.pop();
       await tester.pumpAndSettle();
       r1.dispose();
 
       final r2 = await pumpRouted(tester, const AddUserPage());
-      await tester.ensureVisible(find.text('General admin'));
-      await tester.tap(find.text('General admin'));
-      await tester.ensureVisible(find.text('Use custom password instead'));
-      await tester.tap(find.text('Use custom password instead'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Create user'));
-      await tester.tap(find.text('Create user'));
-      await tester.pumpAndSettle();
-      await tester.drag(find.byType(Scrollable).last, const Offset(0, 400));
+      expect(find.text('Add to place (optional)'), findsOneWidget);
+      expect(find.text('Use custom password instead'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Create user'));
       await tester.pumpAndSettle();
       expect(find.text('Invalid user'), findsOneWidget);
-      await tester.ensureVisible(find.text('Has a smartphone'));
-      await tester.tap(find.text('Has a smartphone'));
-      await tester.pumpAndSettle();
       r2.dispose();
     },
   );

@@ -180,6 +180,12 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.light}) {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
+      actionsPadding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.xs,
+        AppSpacing.lg,
+        AppSpacing.md,
+      ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: c.surface,
@@ -208,6 +214,22 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.light}) {
       ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: c.primary),
+    chipTheme: ChipThemeData(
+      showCheckmark: false,
+      side: BorderSide.none,
+      backgroundColor: c.surfaceSubtle,
+      selectedColor: c.primary,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      labelStyle: WidgetStateTextStyle.resolveWith(
+        (s) => text.labelMedium!.copyWith(
+          color: s.contains(WidgetState.selected)
+              ? scheme.onPrimary
+              : scheme.onSurface,
+        ),
+      ),
+    ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? c.primary : c.muted,

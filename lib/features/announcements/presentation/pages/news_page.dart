@@ -10,6 +10,7 @@ import '../../../../core/time/community_time.dart';
 import '../../../../core/time/community_time_format.dart';
 import '../../../../core/widgets/app_account_button.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_filter_chips.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/empty_state.dart';
@@ -115,13 +116,14 @@ class _NewsViewState extends State<_NewsView> {
           ),
           children: [
             SyncDetailsBanner(controller: _syncBanner),
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('My place')),
-                ButtonSegment(value: true, label: Text('All places')),
+            AppFilterChips<bool>(
+              expand: true,
+              selected: _all,
+              options: const [
+                AppFilterOption(value: false, label: 'My place'),
+                AppFilterOption(value: true, label: 'All places'),
               ],
-              selected: {_all},
-              onSelectionChanged: (v) => setState(() => _all = v.first),
+              onSelected: (v) => setState(() => _all = v),
             ),
             if (visible.isEmpty)
               const SizedBox(
