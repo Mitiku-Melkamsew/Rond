@@ -56,98 +56,105 @@ void main() {
     ); // short shifts keep a readable minimum
   });
 
-  testWidgets('SHF-2 drag resizes cards even when they contain guard controls', (
-    tester,
-  ) async {
-    var drafts = [_d(1080, 240), _d(1320, 240)];
-    await tester.binding.setSurfaceSize(const Size(500, 2400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: buildAppTheme(),
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: StatefulBuilder(
-              builder: (context, setState) => ShiftTimeline(
-                drafts: drafts,
-                onNudge: (boundary, delta) {
-                  if (boundary != 1) return;
-                  setState(() {
-                    final firstMinutes =
-                        drafts.first.startTime.inMinutes +
-                        drafts.first.startDayOffset * 1440;
-                    drafts = [
-                      _d(firstMinutes, drafts.first.durationMinutes + delta),
-                      _d(
-                        firstMinutes + drafts.first.durationMinutes + delta,
-                        drafts.last.durationMinutes - delta,
-                      ),
-                    ];
-                  });
-                },
-                onPickBoundary: (_) {},
-                cardBuilder: (context, i, minHeight) => ShiftTimelineCard(
-                  key: ValueKey('resizable-card$i'),
-                  minHeight: minHeight,
-                  title: 'Shift ${i + 1}',
-                  subtitle: shiftRangeLabel(drafts[i]),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Wrap(children: [InputChip(label: Text('Guard A'))]),
-                      TextButton.icon(
-                        onPressed: () {},
-                        icon: const Icon(Icons.add),
-                        label: const Text('Add guard'),
-                      ),
-                    ],
+  testWidgets(
+    'SHF-2 drag resizes cards even when they contain guard controls',
+    (tester) async {
+      var drafts = [_d(1080, 240), _d(1320, 240)];
+      await tester.binding.setSurfaceSize(const Size(500, 2400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: StatefulBuilder(
+                builder: (context, setState) => ShiftTimeline(
+                  drafts: drafts,
+                  onNudge: (boundary, delta) {
+                    if (boundary != 1) return;
+                    setState(() {
+                      final firstMinutes =
+                          drafts.first.startTime.inMinutes +
+                          drafts.first.startDayOffset * 1440;
+                      drafts = [
+                        _d(firstMinutes, drafts.first.durationMinutes + delta),
+                        _d(
+                          firstMinutes + drafts.first.durationMinutes + delta,
+                          drafts.last.durationMinutes - delta,
+                        ),
+                      ];
+                    });
+                  },
+                  onPickBoundary: (_) {},
+                  cardBuilder: (context, i, minHeight) => ShiftTimelineCard(
+                    key: ValueKey('resizable-card$i'),
+                    minHeight: minHeight,
+                    title: 'Shift ${i + 1}',
+                    subtitle: shiftRangeLabel(drafts[i]),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Wrap(
+                          children: [InputChip(label: Text('Guard A'))],
+                        ),
+                        TextButton.icon(
+                          onPressed: () {},
+                          icon: const Icon(Icons.add),
+                          label: const Text('Add guard'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
+      );
 
-    final firstCard = find.byKey(const ValueKey('resizable-card0'));
-    final secondCard = find.byKey(const ValueKey('resizable-card1'));
-    final firstHeight = tester.getSize(firstCard).height;
-    final secondHeight = tester.getSize(secondCard).height;
+      final firstCard = find.byKey(const ValueKey('resizable-card0'));
+      final secondCard = find.byKey(const ValueKey('resizable-card1'));
+      final firstHeight = tester.getSize(firstCard).height;
+      final secondHeight = tester.getSize(secondCard).height;
 
-    await tester.drag(find.byIcon(Icons.drag_handle), const Offset(0, 24));
-    await tester.pumpAndSettle();
+      await tester.drag(find.byIcon(Icons.drag_handle), const Offset(0, 24));
+      await tester.pumpAndSettle();
 
-    expect(tester.getSize(firstCard).height, greaterThan(firstHeight));
-    expect(tester.getSize(secondCard).height, lessThan(secondHeight));
-  });
+      expect(tester.getSize(firstCard).height, greaterThan(firstHeight));
+      expect(tester.getSize(secondCard).height, lessThan(secondHeight));
+    },
+  );
 
-  testWidgets('SHF-2 tap nudges 5 minutes, long press 30, end of night included', (
+  testWidgets(
+    'SHF-2 tap nudges 5 minutes, long press 30, end of night included',
+    (tester) async {
+      final nudges = await _pump(tester, [_d(1080, 120), _d(1200, 240)]);
+      await tester.tap(find.byTooltip('5 minutes later').first);
+      await tester.tap(find.byTooltip('5 minutes earlier').last);
+      await tester.longPress(find.byTooltip('5 minutes later').first);
+      expect(nudges, [(1, 5), (2, -5), (1, 30)]);
+    },
+  );
+
+  testWidgets('SHF-2 buttons disable at the minimum shift length', (
     tester,
   ) async {
-    final nudges = await _pump(tester, [_d(1080, 120), _d(1200, 240)]);
-    await tester.tap(find.byTooltip('5 minutes later').first);
-    await tester.tap(find.byTooltip('5 minutes earlier').last);
-    await tester.longPress(find.byTooltip('5 minutes later').first);
-    expect(nudges, [(1, 5), (2, -5), (1, 30)]);
-  });
-
-  testWidgets('SHF-2 buttons disable at the minimum shift length', (tester) async {
     final nudges = await _pump(tester, [_d(1080, 30), _d(1110, 30)]);
     await tester.tap(find.byTooltip('5 minutes earlier').first);
     await tester.tap(find.byTooltip('5 minutes later').first);
     expect(nudges, isEmpty);
   });
 
-  testWidgets('SHF-2 dragging a boundary is retained and moves in 5-minute steps', (
-    tester,
-  ) async {
-    final nudges = await _pump(tester, [_d(1080, 120), _d(1200, 240)]);
-    await tester.drag(find.byIcon(Icons.drag_handle), const Offset(0, 40));
-    expect(nudges, isNotEmpty);
-    expect(nudges.every((n) => n.$1 == 1 && n.$2 % 5 == 0), isTrue);
-  });
+  testWidgets(
+    'SHF-2 dragging a boundary is retained and moves in 5-minute steps',
+    (tester) async {
+      final nudges = await _pump(tester, [_d(1080, 120), _d(1200, 240)]);
+      await tester.drag(find.byIcon(Icons.drag_handle), const Offset(0, 40));
+      expect(nudges, isNotEmpty);
+      expect(nudges.every((n) => n.$1 == 1 && n.$2 % 5 == 0), isTrue);
+    },
+  );
 
   testWidgets('SHF-2 tapping a boundary still opens its exact-time picker', (
     tester,

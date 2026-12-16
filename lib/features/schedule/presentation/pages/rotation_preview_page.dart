@@ -142,7 +142,9 @@ class _View extends StatelessWidget {
                       ),
                     for (final l in n.lines)
                       Padding(
-                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.xs,
+                        ),
                         child: Row(
                           children: [
                             SizedBox(

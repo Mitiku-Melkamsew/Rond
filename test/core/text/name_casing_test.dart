@@ -12,11 +12,14 @@ void main() {
       },
     );
 
-    test('USR-1 titleCase formats multi-word names and place names consistently', () {
-      expect(NameCasing.titleCase('adane kebede'), 'Adane Kebede');
-      expect(NameCasing.titleCase('  NORTH   GATE 1 '), 'North Gate 1');
-      expect(NameCasing.titleCase(''), '');
-    });
+    test(
+      'USR-1 titleCase formats multi-word names and place names consistently',
+      () {
+        expect(NameCasing.titleCase('adane kebede'), 'Adane Kebede');
+        expect(NameCasing.titleCase('  NORTH   GATE 1 '), 'North Gate 1');
+        expect(NameCasing.titleCase(''), '');
+      },
+    );
 
     test('USR-1 splitName extracts first and last name cleanly', () {
       expect(NameCasing.splitName('Adane Kebede'), (

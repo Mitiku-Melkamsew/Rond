@@ -20,128 +20,137 @@ void main() {
       );
     });
 
-    test('NFR-MNT-1 maps auth, function, postgrest, and unknown exceptions', () {
-      expect(
-        mapError(const AuthException('Invalid login')),
-        isA<UnauthorizedFailure>(),
-      );
-      expect(
-        mapError(
-          AuthApiException(
-            'Invalid login credentials',
-            statusCode: '400',
-            code: 'invalid_credentials',
+    test(
+      'NFR-MNT-1 maps auth, function, postgrest, and unknown exceptions',
+      () {
+        expect(
+          mapError(const AuthException('Invalid login')),
+          isA<UnauthorizedFailure>(),
+        );
+        expect(
+          mapError(
+            AuthApiException(
+              'Invalid login credentials',
+              statusCode: '400',
+              code: 'invalid_credentials',
+            ),
           ),
-        ),
-        isA<UnauthorizedFailure>(),
-      );
-      expect(
-        mapError(
-          const AuthException('Invalid credentials', code: 'invalid_grant'),
-        ),
-        isA<UnauthorizedFailure>(),
-      );
-      expect(
-        mapError(
-          AuthRetryableFetchException(message: 'ClientException: reset'),
-        ),
-        isA<OfflineFailure>(),
-      );
-      final missingUrl = mapError(
-        AuthRetryableFetchException(
-          message:
-              'Invalid argument(s): No host specified in URI /auth/v1/token',
-        ),
-      );
-      expect(missingUrl, isA<ServerFailure>());
-      expect(missingUrl.message, contains('SUPABASE_URL'));
-
-      expect(
-        mapError(
+          isA<UnauthorizedFailure>(),
+        );
+        expect(
+          mapError(
+            const AuthException('Invalid credentials', code: 'invalid_grant'),
+          ),
+          isA<UnauthorizedFailure>(),
+        );
+        expect(
+          mapError(
+            AuthRetryableFetchException(message: 'ClientException: reset'),
+          ),
+          isA<OfflineFailure>(),
+        );
+        final missingUrl = mapError(
           AuthRetryableFetchException(
-            message: 'Bad Gateway',
-            statusCode: '502',
+            message:
+                'Invalid argument(s): No host specified in URI /auth/v1/token',
           ),
-        ),
-        isA<ServerFailure>(),
-      );
-      expect(
-        mapError(
-          AuthUnknownException(
-            message: 'Failed to decode error response',
-            originalError: StateError('html'),
+        );
+        expect(missingUrl, isA<ServerFailure>());
+        expect(missingUrl.message, contains('SUPABASE_URL'));
+
+        expect(
+          mapError(
+            AuthRetryableFetchException(
+              message: 'Bad Gateway',
+              statusCode: '502',
+            ),
           ),
-        ),
-        isA<ServerFailure>(),
-      );
-      expect(
-        mapError(
-          AuthApiException(
-            'Email not confirmed',
-            statusCode: '400',
-            code: 'email_not_confirmed',
+          isA<ServerFailure>(),
+        );
+        expect(
+          mapError(
+            AuthUnknownException(
+              message: 'Failed to decode error response',
+              originalError: StateError('html'),
+            ),
           ),
-        ),
-        isA<ServerFailure>(),
-      );
-      expect(
-        mapError(AuthApiException('Invalid API key', statusCode: '401')),
-        isA<ServerFailure>(),
-      );
-      expect(
-        mapError(
-          AuthApiException(
-            'Too many requests',
-            statusCode: '429',
-            code: 'over_request_rate_limit',
+          isA<ServerFailure>(),
+        );
+        expect(
+          mapError(
+            AuthApiException(
+              'Email not confirmed',
+              statusCode: '400',
+              code: 'email_not_confirmed',
+            ),
           ),
-        ),
-        isA<ServerFailure>(),
-      );
-      expect(
-        mapError(
-          AuthApiException(
-            'User is banned',
-            statusCode: '403',
-            code: 'user_banned',
+          isA<ServerFailure>(),
+        );
+        expect(
+          mapError(AuthApiException('Invalid API key', statusCode: '401')),
+          isA<ServerFailure>(),
+        );
+        expect(
+          mapError(
+            AuthApiException(
+              'Too many requests',
+              statusCode: '429',
+              code: 'over_request_rate_limit',
+            ),
           ),
-        ),
-        isA<ServerFailure>(),
-      );
-      expect(
-        mapError(
-          AuthWeakPasswordException(
-            message: 'Password is too weak',
-            statusCode: '422',
-            reasons: const ['length'],
+          isA<ServerFailure>(),
+        );
+        expect(
+          mapError(
+            AuthApiException(
+              'User is banned',
+              statusCode: '403',
+              code: 'user_banned',
+            ),
           ),
-        ),
-        isA<ValidationFailure>(),
-      );
-      expect(
-        mapError(
-          const FunctionException(status: 403, details: {'error': 'Forbidden'}),
-        ),
-        isA<UnauthorizedFailure>(),
-      );
-      expect(
-        mapError(
-          const FunctionException(status: 400, details: {'error': 'Bad phone'}),
-        ),
-        isA<ServerFailure>(),
-      );
-      expect(
-        mapError(const PostgrestException(message: 'denied', code: '42501')),
-        isA<UnauthorizedFailure>(),
-      );
-      expect(
-        mapError(
-          const PostgrestException(message: 'constraint', code: '23505'),
-        ),
-        isA<ServerFailure>(),
-      );
-      expect(mapError(StateError('boom')), isA<UnknownFailure>());
-    });
+          isA<ServerFailure>(),
+        );
+        expect(
+          mapError(
+            AuthWeakPasswordException(
+              message: 'Password is too weak',
+              statusCode: '422',
+              reasons: const ['length'],
+            ),
+          ),
+          isA<ValidationFailure>(),
+        );
+        expect(
+          mapError(
+            const FunctionException(
+              status: 403,
+              details: {'error': 'Forbidden'},
+            ),
+          ),
+          isA<UnauthorizedFailure>(),
+        );
+        expect(
+          mapError(
+            const FunctionException(
+              status: 400,
+              details: {'error': 'Bad phone'},
+            ),
+          ),
+          isA<ServerFailure>(),
+        );
+        expect(
+          mapError(const PostgrestException(message: 'denied', code: '42501')),
+          isA<UnauthorizedFailure>(),
+        );
+        expect(
+          mapError(
+            const PostgrestException(message: 'constraint', code: '23505'),
+          ),
+          isA<ServerFailure>(),
+        );
+        expect(mapError(StateError('boom')), isA<UnknownFailure>());
+      },
+    );
 
     test(
       'NFR-SEC-1 guardedWrite turns empty result with expectRows into UnauthorizedFailure',

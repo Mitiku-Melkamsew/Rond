@@ -80,11 +80,7 @@ class AuthRepositoryImpl implements AuthRepository {
       final l = NameCasing.normalizeForDb(lastName);
       final joined = NameCasing.joinForDb(f, l);
       final digits = phone.replaceAll(RegExp(r'\D'), '');
-      await _remote.updateProfile(
-        firstName: f,
-        lastName: l,
-        phone: digits,
-      );
+      await _remote.updateProfile(firstName: f, lastName: l, phone: digits);
       final state = await _local.watchSyncState().first;
       final id = state?.currentUserId;
       if (id != null) {
@@ -140,14 +136,13 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Stream<bool> watchSessionEnded() =>
-      combineLatest<bool>([
-        _local.watchSyncState(),
-        _remote.watchHasSession(),
-      ], (v) {
-        final state = v[0] as SyncStateRow?;
-        return !_remote.hasSession && state?.currentUserId != null;
-      }).distinct();
+  Stream<bool> watchSessionEnded() => combineLatest<bool>(
+    [_local.watchSyncState(), _remote.watchHasSession()],
+    (v) {
+      final state = v[0] as SyncStateRow?;
+      return !_remote.hasSession && state?.currentUserId != null;
+    },
+  ).distinct();
 
   @override
   Future<void> acknowledgeSessionEnded() => _local.clearSnapshot();

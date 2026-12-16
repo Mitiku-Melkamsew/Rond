@@ -61,8 +61,7 @@ class _ChangePasswordViewState extends State<_ChangePasswordView> {
     },
     builder: (context, s) {
       final c = context.colors;
-      final mismatch =
-          _repeat.text.isNotEmpty && _repeat.text != _next.text
+      final mismatch = _repeat.text.isNotEmpty && _repeat.text != _next.text
           ? 'Passwords do not match.'
           : null;
 

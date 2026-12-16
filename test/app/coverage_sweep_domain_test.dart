@@ -185,188 +185,191 @@ void main() {
     },
   );
 
-  test('NFR-MNT-1 Equatable entities & parameterless Bloc events cover 100% props', () {
-    final s1 = Shift(
-      id: 'sh1',
-      placeId: 'p1',
-      start: DateTime.utc(2026, 11, 26, 2),
-      end: DateTime.utc(2026, 11, 26, 4),
-      source: ShiftSource.generated,
-      guardIds: const ['u1'],
-    );
-    expect(s1.props, [
-      'sh1',
-      'p1',
-      null,
-      DateTime.utc(2026, 11, 26, 2),
-      DateTime.utc(2026, 11, 26, 4),
-      ShiftSource.generated,
-      const ['u1'],
-    ]);
-    expect(const RotationGuard(userId: 'u1').props, ['u1', null, null]);
-    const aff = AffectedGuard(
-      userId: 'u1',
-      shiftId: 'sh1',
-      change: AffectedChange.added,
-    );
-    expect(aff.props, ['u1', 'sh1', AffectedChange.added]);
-    final sv = ShiftView(s1, const []);
-    expect(sv.props, [s1, const []]);
-    final nv = NightView(
-      night: DateTime.utc(2026, 11, 26),
-      shifts: [sv],
-      uncovered: const [],
-    );
-    expect(nv.props, [
-      DateTime.utc(2026, 11, 26),
-      [sv],
-      const [],
-    ]);
-    expect(
-      UncoveredNotice(
-        night: DateTime.utc(2026, 11, 26),
-        range: TimeRange(s1.start, s1.end),
-      ).props,
-      [DateTime.utc(2026, 11, 26), TimeRange(s1.start, s1.end), null],
-    );
-    expect(const AdminUsersState().props, [
-      true,
-      const [],
-      '',
-      UserFilter.all,
-      null,
-      false,
-      null,
-    ]);
-
-    // Parameterless Bloc Events inheriting sealed base props
-    expect(const AuthSubscriptionRequested().props, isEmpty);
-    expect(const AuthLogoutRequested().props, isEmpty);
-    expect(const SyncStarted().props, isEmpty);
-    expect(const SyncRefreshRequested().props, isEmpty);
-    expect(const SyncConnectivityChanged(true).props, [true]);
-    expect(const AccountStarted().props, isEmpty);
-    expect(const AccountFeedbackCleared().props, isEmpty);
-    expect(const LoginSubmitted(phone: '1', password: '2').props, ['1', '2']);
-    expect(const NewsStarted().props, isEmpty);
-    expect(const NewsDeleteRequested('a1').props, ['a1']);
-    expect(const NewsFeedbackCleared().props, isEmpty);
-    expect(const AnnouncementFormStarted().props, [null, null, true]);
-    expect(const AnnouncementTargetChanged(true).props, [true]);
-    expect(const AnnouncementSubmitted(title: 't', body: 'b').props, [
-      't',
-      'b',
-    ]);
-    expect(const ManageDashboardStarted().props, isEmpty);
-    expect(const TimeZoneStarted().props, isEmpty);
-    expect(const TimeZoneSubmitted('UTC').props, ['UTC']);
-    expect(const ManagePlaceFeedbackCleared().props, isEmpty);
-    expect(
-      const PlaceFormSubmitted(
-        name: 'n',
-        firstSlotStart: Duration.zero,
-        firstSlotDayOffset: 0,
-        firstSlotMinutes: 60,
-      ).props,
-      ['n', Duration.zero, 0, 60],
-    );
-    expect(const PlacesStarted().props, isEmpty);
-    expect(const AdminUsersStarted().props, isEmpty);
-    expect(const AdminUsersFeedbackCleared().props, isEmpty);
-    expect(const MembersFeedbackCleared().props, isEmpty);
-    expect(const AddMemberStarted('p1').props, ['p1']);
-    expect(
-      const UserEditSubmitted(
+  test(
+    'NFR-MNT-1 Equatable entities & parameterless Bloc events cover 100% props',
+    () {
+      final s1 = Shift(
+        id: 'sh1',
+        placeId: 'p1',
+        start: DateTime.utc(2026, 11, 26, 2),
+        end: DateTime.utc(2026, 11, 26, 4),
+        source: ShiftSource.generated,
+        guardIds: const ['u1'],
+      );
+      expect(s1.props, [
+        'sh1',
+        'p1',
+        null,
+        DateTime.utc(2026, 11, 26, 2),
+        DateTime.utc(2026, 11, 26, 4),
+        ShiftSource.generated,
+        const ['u1'],
+      ]);
+      expect(const RotationGuard(userId: 'u1').props, ['u1', null, null]);
+      const aff = AffectedGuard(
         userId: 'u1',
-        firstName: 'a',
-        lastName: 'b',
-        phone: '1',
-        hasSmartphone: true,
-        isGeneralAdmin: false,
-        isActive: true,
-      ).props,
-      hasLength(7),
-    );
-    expect(const RotationPreviewApplied().props, isEmpty);
-    expect(const RotationSetupGenerateRequested().props, isEmpty);
-    expect(const RotationSetupNavigationCleared().props, isEmpty);
-    expect(const ScheduleStarted('p1').props, ['p1', null]);
-    expect(const MyShiftsStarted().props, isEmpty);
-    expect(const AlarmGuideRefreshed().props, isEmpty);
+        shiftId: 'sh1',
+        change: AffectedChange.added,
+      );
+      expect(aff.props, ['u1', 'sh1', AffectedChange.added]);
+      final sv = ShiftView(s1, const []);
+      expect(sv.props, [s1, const []]);
+      final nv = NightView(
+        night: DateTime.utc(2026, 11, 26),
+        shifts: [sv],
+        uncovered: const [],
+      );
+      expect(nv.props, [
+        DateTime.utc(2026, 11, 26),
+        [sv],
+        const [],
+      ]);
+      expect(
+        UncoveredNotice(
+          night: DateTime.utc(2026, 11, 26),
+          range: TimeRange(s1.start, s1.end),
+        ).props,
+        [DateTime.utc(2026, 11, 26), TimeRange(s1.start, s1.end), null],
+      );
+      expect(const AdminUsersState().props, [
+        true,
+        const [],
+        '',
+        UserFilter.all,
+        null,
+        false,
+        null,
+      ]);
 
-    // Additional non-const event props & AffectedRow & slot labels
-    expect(MyShiftsLeadMinutesChanged(15).props, [15]);
-    expect(AnnouncementFormStarted(placeId: 'p1').props, ['p1', null, true]);
-    expect(AccountAlarmsToggled(true).props, [true]);
-    expect(AccountLeadMinutesChanged(10).props, [10]);
-    expect(AccountPasswordSubmitted('secret1').props, ['secret1', null]);
-    expect(LoginSubmitted(phone: '1', password: '2').props, ['1', '2']);
-    expect(AddMemberStarted('p1').props, ['p1']);
-    expect(AdminUsersFilterChanged(UserFilter.active).props, [
-      UserFilter.active,
-    ]);
-    expect(AdminUsersState(loading: false).props, [
-      false,
-      const [],
-      '',
-      UserFilter.all,
-      null,
-      false,
-      null,
-    ]);
-    expect(
-      UserCreateSubmitted(
-        firstName: 'A',
-        lastName: 'B',
-        phone: '1',
-        hasSmartphone: true,
-        isGeneralAdmin: false,
-      ).props,
-      hasLength(6),
-    );
-    expect(
-      PlaceFormSubmitted(
-        name: 'P',
-        firstSlotStart: Duration.zero,
-        firstSlotDayOffset: 0,
-        firstSlotMinutes: 60,
-      ).props,
-      ['P', Duration.zero, 0, 60],
-    );
-    expect(RotationSetupSlotDeleted('s0').props, ['s0']);
-    expect(RotationSetupGuardUnassigned('u1').props, ['u1']);
-    expect(ScheduleNightSelected(DateTime.utc(2026, 11, 26)).props, [
-      DateTime.utc(2026, 11, 26),
-    ]);
-    expect(AffectedRow(name: 'A', phone: '1', description: 'D').props, [
-      'A',
-      '1',
-      'D',
-    ]);
-    expect(TimeFormatter.duration(45), '45 min');
-    expect(TimeFormatter.duration(120), '2 h');
-    expect(TimeFormatter.duration(90), '1 h 30 min');
+      // Parameterless Bloc Events inheriting sealed base props
+      expect(const AuthSubscriptionRequested().props, isEmpty);
+      expect(const AuthLogoutRequested().props, isEmpty);
+      expect(const SyncStarted().props, isEmpty);
+      expect(const SyncRefreshRequested().props, isEmpty);
+      expect(const SyncConnectivityChanged(true).props, [true]);
+      expect(const AccountStarted().props, isEmpty);
+      expect(const AccountFeedbackCleared().props, isEmpty);
+      expect(const LoginSubmitted(phone: '1', password: '2').props, ['1', '2']);
+      expect(const NewsStarted().props, isEmpty);
+      expect(const NewsDeleteRequested('a1').props, ['a1']);
+      expect(const NewsFeedbackCleared().props, isEmpty);
+      expect(const AnnouncementFormStarted().props, [null, null, true]);
+      expect(const AnnouncementTargetChanged(true).props, [true]);
+      expect(const AnnouncementSubmitted(title: 't', body: 'b').props, [
+        't',
+        'b',
+      ]);
+      expect(const ManageDashboardStarted().props, isEmpty);
+      expect(const TimeZoneStarted().props, isEmpty);
+      expect(const TimeZoneSubmitted('UTC').props, ['UTC']);
+      expect(const ManagePlaceFeedbackCleared().props, isEmpty);
+      expect(
+        const PlaceFormSubmitted(
+          name: 'n',
+          firstSlotStart: Duration.zero,
+          firstSlotDayOffset: 0,
+          firstSlotMinutes: 60,
+        ).props,
+        ['n', Duration.zero, 0, 60],
+      );
+      expect(const PlacesStarted().props, isEmpty);
+      expect(const AdminUsersStarted().props, isEmpty);
+      expect(const AdminUsersFeedbackCleared().props, isEmpty);
+      expect(const MembersFeedbackCleared().props, isEmpty);
+      expect(const AddMemberStarted('p1').props, ['p1']);
+      expect(
+        const UserEditSubmitted(
+          userId: 'u1',
+          firstName: 'a',
+          lastName: 'b',
+          phone: '1',
+          hasSmartphone: true,
+          isGeneralAdmin: false,
+          isActive: true,
+        ).props,
+        hasLength(7),
+      );
+      expect(const RotationPreviewApplied().props, isEmpty);
+      expect(const RotationSetupGenerateRequested().props, isEmpty);
+      expect(const RotationSetupNavigationCleared().props, isEmpty);
+      expect(const ScheduleStarted('p1').props, ['p1', null]);
+      expect(const MyShiftsStarted().props, isEmpty);
+      expect(const AlarmGuideRefreshed().props, isEmpty);
 
-    // slotLabel / nextSlot formatting check
-    const sl = Slot(
-      id: 'sl0',
-      placeId: 'p1',
-      position: 0,
-      startTime: Duration(hours: 22),
-      startDayOffset: 0,
-      durationMinutes: 180,
-    );
-    expect(slotLabel(sl), isNotEmpty);
-    expect(
-      Announcement(
-        id: 'a1',
-        title: 'T',
-        body: 'B',
-        createdAt: DateTime.utc(2026, 11, 25),
-      ),
-      isNotNull,
-    );
-  });
+      // Additional non-const event props & AffectedRow & slot labels
+      expect(MyShiftsLeadMinutesChanged(15).props, [15]);
+      expect(AnnouncementFormStarted(placeId: 'p1').props, ['p1', null, true]);
+      expect(AccountAlarmsToggled(true).props, [true]);
+      expect(AccountLeadMinutesChanged(10).props, [10]);
+      expect(AccountPasswordSubmitted('secret1').props, ['secret1', null]);
+      expect(LoginSubmitted(phone: '1', password: '2').props, ['1', '2']);
+      expect(AddMemberStarted('p1').props, ['p1']);
+      expect(AdminUsersFilterChanged(UserFilter.active).props, [
+        UserFilter.active,
+      ]);
+      expect(AdminUsersState(loading: false).props, [
+        false,
+        const [],
+        '',
+        UserFilter.all,
+        null,
+        false,
+        null,
+      ]);
+      expect(
+        UserCreateSubmitted(
+          firstName: 'A',
+          lastName: 'B',
+          phone: '1',
+          hasSmartphone: true,
+          isGeneralAdmin: false,
+        ).props,
+        hasLength(6),
+      );
+      expect(
+        PlaceFormSubmitted(
+          name: 'P',
+          firstSlotStart: Duration.zero,
+          firstSlotDayOffset: 0,
+          firstSlotMinutes: 60,
+        ).props,
+        ['P', Duration.zero, 0, 60],
+      );
+      expect(RotationSetupSlotDeleted('s0').props, ['s0']);
+      expect(RotationSetupGuardUnassigned('u1').props, ['u1']);
+      expect(ScheduleNightSelected(DateTime.utc(2026, 11, 26)).props, [
+        DateTime.utc(2026, 11, 26),
+      ]);
+      expect(AffectedRow(name: 'A', phone: '1', description: 'D').props, [
+        'A',
+        '1',
+        'D',
+      ]);
+      expect(TimeFormatter.duration(45), '45 min');
+      expect(TimeFormatter.duration(120), '2 h');
+      expect(TimeFormatter.duration(90), '1 h 30 min');
+
+      // slotLabel / nextSlot formatting check
+      const sl = Slot(
+        id: 'sl0',
+        placeId: 'p1',
+        position: 0,
+        startTime: Duration(hours: 22),
+        startDayOffset: 0,
+        durationMinutes: 180,
+      );
+      expect(slotLabel(sl), isNotEmpty);
+      expect(
+        Announcement(
+          id: 'a1',
+          title: 'T',
+          body: 'B',
+          createdAt: DateTime.utc(2026, 11, 25),
+        ),
+        isNotNull,
+      );
+    },
+  );
 
   test(
     'NFR-MNT-1 WatchPlaceDuties, RotationGenerator, WatchMembers, WatchGuardHome, WatchMyShifts edge branches',

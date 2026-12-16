@@ -102,9 +102,9 @@ class AppPage extends StatelessWidget {
                 headingSubtitle!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: context.colors.muted,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: context.colors.muted),
               ),
             ],
           ],

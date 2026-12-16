@@ -207,52 +207,57 @@ void main() {
       },
     );
 
-    test('PLC-2 ReplaceSlots validates drafts and saves them atomically', () async {
-      final usecase = ReplaceSlots(repo, sync);
+    test(
+      'PLC-2 ReplaceSlots validates drafts and saves them atomically',
+      () async {
+        final usecase = ReplaceSlots(repo, sync);
 
-      final empty = await usecase(placeId: 'p1', slots: const []);
-      expect((empty as Err<void>).failure, isA<ValidationFailure>());
+        final empty = await usecase(placeId: 'p1', slots: const []);
+        expect((empty as Err<void>).failure, isA<ValidationFailure>());
 
-      const overlapping = [
-        SlotDraft(
-          id: 's0',
-          startTime: Duration(hours: 18),
-          startDayOffset: 0,
-          durationMinutes: 180,
-        ),
-        SlotDraft(
-          id: 's1',
-          startTime: Duration(hours: 20),
-          startDayOffset: 0,
-          durationMinutes: 180,
-        ),
-      ];
-      final overlap = await usecase(placeId: 'p1', slots: overlapping);
-      expect((overlap as Err<void>).failure, isA<ValidationFailure>());
-      verifyNever(() => repo.replaceSlots(placeId: 'p1', slots: overlapping));
+        const overlapping = [
+          SlotDraft(
+            id: 's0',
+            startTime: Duration(hours: 18),
+            startDayOffset: 0,
+            durationMinutes: 180,
+          ),
+          SlotDraft(
+            id: 's1',
+            startTime: Duration(hours: 20),
+            startDayOffset: 0,
+            durationMinutes: 180,
+          ),
+        ];
+        final overlap = await usecase(placeId: 'p1', slots: overlapping);
+        expect((overlap as Err<void>).failure, isA<ValidationFailure>());
+        verifyNever(() => repo.replaceSlots(placeId: 'p1', slots: overlapping));
 
-      const adjacent = [
-        SlotDraft(
-          id: 's0',
-          startTime: Duration(hours: 18),
-          startDayOffset: 0,
-          durationMinutes: 180,
-        ),
-        SlotDraft(
-          id: 's1',
-          startTime: Duration(hours: 21),
-          startDayOffset: 0,
-          durationMinutes: 180,
-        ),
-      ];
-      when(
-        () => repo.replaceSlots(placeId: 'p1', slots: adjacent),
-      ).thenAnswer((_) async => const Ok<void>(null));
+        const adjacent = [
+          SlotDraft(
+            id: 's0',
+            startTime: Duration(hours: 18),
+            startDayOffset: 0,
+            durationMinutes: 180,
+          ),
+          SlotDraft(
+            id: 's1',
+            startTime: Duration(hours: 21),
+            startDayOffset: 0,
+            durationMinutes: 180,
+          ),
+        ];
+        when(
+          () => repo.replaceSlots(placeId: 'p1', slots: adjacent),
+        ).thenAnswer((_) async => const Ok<void>(null));
 
-      expect(await usecase(placeId: 'p1', slots: adjacent), isA<Ok<void>>());
-      verify(() => repo.replaceSlots(placeId: 'p1', slots: adjacent)).called(1);
-      verify(() => sync()).called(1);
-    });
+        expect(await usecase(placeId: 'p1', slots: adjacent), isA<Ok<void>>());
+        verify(
+          () => repo.replaceSlots(placeId: 'p1', slots: adjacent),
+        ).called(1);
+        verify(() => sync()).called(1);
+      },
+    );
 
     test(
       'PLC-1..3 WatchPlaceAdminItems, UpdatePlace, DeletePlace, DeleteSlot, WatchPlaces',

@@ -41,9 +41,9 @@ void main() {
             'autostartConfirmed': false,
           },
         );
-        when(() => nativeApi.setAutostartConfirmed(true)).thenAnswer(
-          (_) async {},
-        );
+        when(
+          () => nativeApi.setAutostartConfirmed(true),
+        ).thenAnswer((_) async {});
 
         final status = await perms.checkStatus();
         // exactAlarmRequired == false on older Android => treated as ready.
@@ -63,8 +63,12 @@ void main() {
 
         // Fallback when getAlarmSetupInfo returns null.
         when(() => nativeApi.getAlarmSetupInfo()).thenAnswer((_) async => null);
-        when(() => nativeApi.canScheduleExactAlarms()).thenAnswer((_) async => true);
-        when(() => nativeApi.areNotificationsEnabled()).thenAnswer((_) async => false);
+        when(
+          () => nativeApi.canScheduleExactAlarms(),
+        ).thenAnswer((_) async => true);
+        when(
+          () => nativeApi.areNotificationsEnabled(),
+        ).thenAnswer((_) async => false);
         when(
           () => nativeApi.isIgnoringBatteryOptimizations(),
         ).thenThrow(Exception('native err'));
@@ -151,8 +155,12 @@ void main() {
         verify(() => gateway.request(Permission.notification)).called(3);
         verify(() => gateway.request(Permission.scheduleExactAlarm)).called(3);
 
-        when(() => nativeApi.areNotificationsEnabled()).thenAnswer((_) async => true);
-        when(() => nativeApi.canScheduleExactAlarms()).thenAnswer((_) async => true);
+        when(
+          () => nativeApi.areNotificationsEnabled(),
+        ).thenAnswer((_) async => true);
+        when(
+          () => nativeApi.canScheduleExactAlarms(),
+        ).thenAnswer((_) async => true);
         await perms.ensureForTest();
         // Already granted via nativeApi: should not prompt again.
         verifyNoMoreInteractions(gateway);

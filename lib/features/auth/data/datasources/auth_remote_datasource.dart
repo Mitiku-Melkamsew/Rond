@@ -48,11 +48,7 @@ class SupabaseAuthRemoteDataSource implements AuthRemoteDataSource {
   }) async {
     final res = await _client.functions.invoke(
       'update-profile',
-      body: {
-        'first_name': firstName,
-        'last_name': lastName,
-        'phone': phone,
-      },
+      body: {'first_name': firstName, 'last_name': lastName, 'phone': phone},
     );
     final data = res.data;
     if (data is Map<String, dynamic>) {

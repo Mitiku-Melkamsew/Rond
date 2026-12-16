@@ -201,80 +201,83 @@ void main() {
   });
 
   group('SaveRotationLineup', () {
-    test('ROT-2 persists fixed/rotating swaps and stops on first error', () async {
-      final upd = _MockUpdateMembership();
-      when(() => upd(any())).thenAnswer((_) async => const Ok<void>(null));
+    test(
+      'ROT-2 persists fixed/rotating swaps and stops on first error',
+      () async {
+        final upd = _MockUpdateMembership();
+        when(() => upd(any())).thenAnswer((_) async => const Ok<void>(null));
 
-      const g1 = MemberItem(
-        Membership(
-          id: 'm1',
-          placeId: 'p1',
-          userId: 'u1',
-          isCoordinator: false,
-          isGuard: true,
-          rotationOrder: 0,
-        ),
-        u1,
-        null,
-      );
-      const g2 = MemberItem(
-        Membership(
-          id: 'm2',
-          placeId: 'p1',
-          userId: 'u2',
-          isCoordinator: false,
-          isGuard: true,
-          fixedSlotId: 's0',
-        ),
-        u2,
-        s0,
-      );
-      const g3 = MemberItem(
-        Membership(
-          id: 'm3',
-          placeId: 'p1',
-          userId: 'u3',
-          isCoordinator: false,
-          isGuard: true,
-          rotationOrder: 1,
-        ),
-        u3,
-        null,
-      );
+        const g1 = MemberItem(
+          Membership(
+            id: 'm1',
+            placeId: 'p1',
+            userId: 'u1',
+            isCoordinator: false,
+            isGuard: true,
+            rotationOrder: 0,
+          ),
+          u1,
+          null,
+        );
+        const g2 = MemberItem(
+          Membership(
+            id: 'm2',
+            placeId: 'p1',
+            userId: 'u2',
+            isCoordinator: false,
+            isGuard: true,
+            fixedSlotId: 's0',
+          ),
+          u2,
+          s0,
+        );
+        const g3 = MemberItem(
+          Membership(
+            id: 'm3',
+            placeId: 'p1',
+            userId: 'u3',
+            isCoordinator: false,
+            isGuard: true,
+            rotationOrder: 1,
+          ),
+          u3,
+          null,
+        );
 
-      final uc = SaveRotationLineup(upd);
-      final res = await uc(
-        slots: const [s0, s1],
-        activeGuards: const [g1, g2, g3],
-        // u1 becomes fixed on s0, u2 switches to rotating on s1, u3 left unassigned
-        slotByUser: const {'u1': 's0', 'u2': 's1'},
-        fixedUsers: const {'u1'},
-      );
-      expect((res as Ok<Map<String, int>>).value, {'u2': 1});
-      verify(() => upd(any())).called(greaterThanOrEqualTo(3));
-
-      // Second pass returns failure cleanly if phase 1 fails.
-      when(
-        () => upd(any()),
-      ).thenAnswer((_) async => const Err<void>(OfflineFailure()));
-      final err1 = await uc(
-        slots: const [s0, s1],
-        activeGuards: const [g1],
-        slotByUser: const {'u1': 's0'},
-        fixedUsers: const {'u1'},
-      );
-      expect((err1 as Err<Map<String, int>>).failure, isA<OfflineFailure>());
-
-      // Empty guards short-circuits cleanly.
-      expect(
-        await uc(
+        final uc = SaveRotationLineup(upd);
+        final res = await uc(
           slots: const [s0, s1],
-          activeGuards: const [],
-          slotByUser: const {},
-          fixedUsers: const {},
-        ),
-        isA<Ok<Map<String, int>>>(),
-      );
-    });
+          activeGuards: const [g1, g2, g3],
+          // u1 becomes fixed on s0, u2 switches to rotating on s1, u3 left unassigned
+          slotByUser: const {'u1': 's0', 'u2': 's1'},
+          fixedUsers: const {'u1'},
+        );
+        expect((res as Ok<Map<String, int>>).value, {'u2': 1});
+        verify(() => upd(any())).called(greaterThanOrEqualTo(3));
+
+        // Second pass returns failure cleanly if phase 1 fails.
+        when(
+          () => upd(any()),
+        ).thenAnswer((_) async => const Err<void>(OfflineFailure()));
+        final err1 = await uc(
+          slots: const [s0, s1],
+          activeGuards: const [g1],
+          slotByUser: const {'u1': 's0'},
+          fixedUsers: const {'u1'},
+        );
+        expect((err1 as Err<Map<String, int>>).failure, isA<OfflineFailure>());
+
+        // Empty guards short-circuits cleanly.
+        expect(
+          await uc(
+            slots: const [s0, s1],
+            activeGuards: const [],
+            slotByUser: const {},
+            fixedUsers: const {},
+          ),
+          isA<Ok<Map<String, int>>>(),
+        );
+      },
+    );
   });
 }

@@ -178,27 +178,30 @@ void main() {
       expect(rolling[3].guardIds, ['u1']);
     });
 
-    test('SHF-2 moveBoundary keeps shifts contiguous and respects 30 minutes', () {
-      final seeded = planner.seedDrafts(nightShifts: const [], slots: slots);
-      final moved = planner.moveBoundary(
-        current: seeded,
-        boundary: 1,
-        newMinutes: 1170, // 19:30
-      );
-      expect(moved.first.durationMinutes, 90);
-      expect(moved.last.startTime, const Duration(hours: 19, minutes: 30));
-      expect(moved.last.durationMinutes, 630);
-      expect(moved.fold<int>(0, (sum, d) => sum + d.durationMinutes), 720);
+    test(
+      'SHF-2 moveBoundary keeps shifts contiguous and respects 30 minutes',
+      () {
+        final seeded = planner.seedDrafts(nightShifts: const [], slots: slots);
+        final moved = planner.moveBoundary(
+          current: seeded,
+          boundary: 1,
+          newMinutes: 1170, // 19:30
+        );
+        expect(moved.first.durationMinutes, 90);
+        expect(moved.last.startTime, const Duration(hours: 19, minutes: 30));
+        expect(moved.last.durationMinutes, 630);
+        expect(moved.fold<int>(0, (sum, d) => sum + d.durationMinutes), 720);
 
-      // Cannot make the first shift shorter than 30 minutes.
-      final clamped = planner.moveBoundary(
-        current: seeded,
-        boundary: 1,
-        newMinutes: 1090,
-      );
-      expect(clamped.first.durationMinutes, 30);
-      expect(clamped.fold<int>(0, (sum, d) => sum + d.durationMinutes), 720);
-    });
+        // Cannot make the first shift shorter than 30 minutes.
+        final clamped = planner.moveBoundary(
+          current: seeded,
+          boundary: 1,
+          newMinutes: 1090,
+        );
+        expect(clamped.first.durationMinutes, 30);
+        expect(clamped.fold<int>(0, (sum, d) => sum + d.durationMinutes), 720);
+      },
+    );
 
     test(
       'SHF-11 appendShift splits only the last shift and removeShift extends neighbor',

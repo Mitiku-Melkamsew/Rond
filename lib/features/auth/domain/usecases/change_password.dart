@@ -14,9 +14,7 @@ class ChangePassword {
     final minLen = currentPassword != null ? 8 : 6;
     if (newPassword.length < minLen) {
       return Err<void>(
-        ValidationFailure(
-          'Password must have at least $minLen characters',
-        ),
+        ValidationFailure('Password must have at least $minLen characters'),
       );
     }
     return _repo.changePassword(newPassword, currentPassword: currentPassword);

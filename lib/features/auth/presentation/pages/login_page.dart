@@ -144,7 +144,9 @@ class _LoginViewState extends State<_LoginView> {
                       Text(
                         AppStrings.accountsCreatedByAdmin,
                         textAlign: TextAlign.center,
-                        style: context.text.bodyMedium?.copyWith(color: c.muted),
+                        style: context.text.bodyMedium?.copyWith(
+                          color: c.muted,
+                        ),
                       ),
                     ],
                   );

@@ -11,33 +11,36 @@ void main() {
   });
 
   group('EthiopianDate', () {
-    test('NFR-USE-2 converts key Gregorian dates including leap Pagume 6 cleanly', () {
-      final newYear2019 = EthiopianDate.fromGregorian(
-        DateTime.utc(2026, 9, 11),
-      );
-      expect(newYear2019.year, 2019);
-      expect(newYear2019.month, 1);
-      expect(newYear2019.day, 1);
-      expect(newYear2019.formatFull(), 'Meskerem 1, 2019 E.C.');
-      expect(newYear2019.toGregorianUtc(), DateTime.utc(2026, 9, 11));
+    test(
+      'NFR-USE-2 converts key Gregorian dates including leap Pagume 6 cleanly',
+      () {
+        final newYear2019 = EthiopianDate.fromGregorian(
+          DateTime.utc(2026, 9, 11),
+        );
+        expect(newYear2019.year, 2019);
+        expect(newYear2019.month, 1);
+        expect(newYear2019.day, 1);
+        expect(newYear2019.formatFull(), 'Meskerem 1, 2019 E.C.');
+        expect(newYear2019.toGregorianUtc(), DateTime.utc(2026, 9, 11));
 
-      expect(EthiopianDate.isLeapYear(2019), isTrue);
-      expect(EthiopianDate.daysInMonth(2019, 13), 6);
-      expect(EthiopianDate.daysInMonth(2018, 13), 5);
+        expect(EthiopianDate.isLeapYear(2019), isTrue);
+        expect(EthiopianDate.daysInMonth(2019, 13), 6);
+        expect(EthiopianDate.daysInMonth(2018, 13), 5);
 
-      final leapPagume6 = EthiopianDate.fromGregorian(
-        DateTime.utc(2027, 9, 11),
-      );
-      expect(leapPagume6.year, 2019);
-      expect(leapPagume6.month, 13);
-      expect(leapPagume6.day, 6);
-      expect(leapPagume6.toGregorianUtc(), DateTime.utc(2027, 9, 11));
+        final leapPagume6 = EthiopianDate.fromGregorian(
+          DateTime.utc(2027, 9, 11),
+        );
+        expect(leapPagume6.year, 2019);
+        expect(leapPagume6.month, 13);
+        expect(leapPagume6.day, 6);
+        expect(leapPagume6.toGregorianUtc(), DateTime.utc(2027, 9, 11));
 
-      final sample = DateTime.utc(2026, 11, 25);
-      final eth = EthiopianDate.fromGregorian(sample);
-      expect(eth.toGregorianUtc(), sample);
-      expect(eth.formatShort(gregorian: sample), contains(eth.monthName));
-    });
+        final sample = DateTime.utc(2026, 11, 25);
+        final eth = EthiopianDate.fromGregorian(sample);
+        expect(eth.toGregorianUtc(), sample);
+        expect(eth.formatShort(gregorian: sample), contains(eth.monthName));
+      },
+    );
   });
 
   group('EthiopianClock', () {

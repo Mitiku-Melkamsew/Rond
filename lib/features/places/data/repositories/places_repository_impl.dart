@@ -94,7 +94,6 @@ class PlacesRepositoryImpl implements PlacesRepository {
   Future<Result<void>> replaceSlots({
     required String placeId,
     required List<SlotDraft> slots,
-  }) => guardedWrite(
-    () => _remote.replaceSlots(placeId: placeId, slots: slots),
-  );
+  }) =>
+      guardedWrite(() => _remote.replaceSlots(placeId: placeId, slots: slots));
 }

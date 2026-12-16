@@ -16,11 +16,7 @@ extension CommunityTimeFormat on CommunityTime {
       TimeFormatter.standardTime(toLocal(utc));
   String day(DateTime utc) => TimeFormatter.day(toLocal(utc));
   String range(DateTime start, DateTime end, {bool showPeriod = true}) =>
-      TimeFormatter.range(
-        toLocal(start),
-        toLocal(end),
-        showPeriod: showPeriod,
-      );
+      TimeFormatter.range(toLocal(start), toLocal(end), showPeriod: showPeriod);
   String dayRange(DateTime start, DateTime end) =>
       '${day(start)} · ${range(start, end)}';
 

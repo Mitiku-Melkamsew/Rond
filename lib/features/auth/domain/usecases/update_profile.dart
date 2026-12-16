@@ -16,9 +16,7 @@ class UpdateProfile {
     }
     final digits = phone.replaceAll(RegExp(r'\D'), '');
     if (digits.length < 6 || digits.length > 15) {
-      return const Err<void>(
-        ValidationFailure('Enter a valid phone number.'),
-      );
+      return const Err<void>(ValidationFailure('Enter a valid phone number.'));
     }
     return _repo.updateProfile(
       firstName: firstName,

@@ -35,37 +35,33 @@ class ShiftTimeFields extends StatefulWidget {
 }
 
 class _ShiftTimeFieldsState extends State<ShiftTimeFields> {
-  static const _presets = <({
-    String stdLabel,
-    TimeOfDay start,
-    TimeOfDay end,
-    bool afterMidnight,
-  })>[
-    (
-      stdLabel: '6–9 PM',
-      start: TimeOfDay(hour: 18, minute: 0),
-      end: TimeOfDay(hour: 21, minute: 0),
-      afterMidnight: false,
-    ),
-    (
-      stdLabel: '9 PM–12 AM',
-      start: TimeOfDay(hour: 21, minute: 0),
-      end: TimeOfDay(hour: 0, minute: 0),
-      afterMidnight: false,
-    ),
-    (
-      stdLabel: '12–3 AM',
-      start: TimeOfDay(hour: 0, minute: 0),
-      end: TimeOfDay(hour: 3, minute: 0),
-      afterMidnight: true,
-    ),
-    (
-      stdLabel: '3–6 AM',
-      start: TimeOfDay(hour: 3, minute: 0),
-      end: TimeOfDay(hour: 6, minute: 0),
-      afterMidnight: true,
-    ),
-  ];
+  static const _presets =
+      <({String stdLabel, TimeOfDay start, TimeOfDay end, bool afterMidnight})>[
+        (
+          stdLabel: '6–9 PM',
+          start: TimeOfDay(hour: 18, minute: 0),
+          end: TimeOfDay(hour: 21, minute: 0),
+          afterMidnight: false,
+        ),
+        (
+          stdLabel: '9 PM–12 AM',
+          start: TimeOfDay(hour: 21, minute: 0),
+          end: TimeOfDay(hour: 0, minute: 0),
+          afterMidnight: false,
+        ),
+        (
+          stdLabel: '12–3 AM',
+          start: TimeOfDay(hour: 0, minute: 0),
+          end: TimeOfDay(hour: 3, minute: 0),
+          afterMidnight: true,
+        ),
+        (
+          stdLabel: '3–6 AM',
+          start: TimeOfDay(hour: 3, minute: 0),
+          end: TimeOfDay(hour: 6, minute: 0),
+          afterMidnight: true,
+        ),
+      ];
 
   int get _durationMinutes {
     final s = widget.start.hour * 60 + widget.start.minute;
@@ -75,7 +71,8 @@ class _ShiftTimeFieldsState extends State<ShiftTimeFields> {
   }
 
   void _applyDuration(int hours) {
-    final total = (widget.start.hour * 60 + widget.start.minute + hours * 60) % 1440;
+    final total =
+        (widget.start.hour * 60 + widget.start.minute + hours * 60) % 1440;
     widget.onChanged(
       start: widget.start,
       end: TimeOfDay(hour: total ~/ 60, minute: total % 60),
@@ -83,12 +80,9 @@ class _ShiftTimeFieldsState extends State<ShiftTimeFields> {
     );
   }
 
-  String _presetLabel(({
-    String stdLabel,
-    TimeOfDay start,
-    TimeOfDay end,
-    bool afterMidnight,
-  }) p) {
+  String _presetLabel(
+    ({String stdLabel, TimeOfDay start, TimeOfDay end, bool afterMidnight}) p,
+  ) {
     if (!TimeFormatter.useEthiopianClock) return p.stdLabel;
     final s = DateTime(2000, 1, 1, p.start.hour, p.start.minute);
     final e = DateTime(2000, 1, 1, p.end.hour, p.end.minute);
@@ -98,7 +92,13 @@ class _ShiftTimeFieldsState extends State<ShiftTimeFields> {
   @override
   Widget build(BuildContext context) {
     final dur = _durationMinutes;
-    final startDt = DateTime(2000, 1, 1, widget.start.hour, widget.start.minute);
+    final startDt = DateTime(
+      2000,
+      1,
+      1,
+      widget.start.hour,
+      widget.start.minute,
+    );
     final endDt = DateTime(2000, 1, 1, widget.end.hour, widget.end.minute);
 
     return Column(
@@ -108,7 +108,9 @@ class _ShiftTimeFieldsState extends State<ShiftTimeFields> {
         if (widget.showPresets) ...[
           Text(
             'Quick presets',
-            style: context.text.bodySmall?.copyWith(color: context.colors.muted),
+            style: context.text.bodySmall?.copyWith(
+              color: context.colors.muted,
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           Wrap(
@@ -138,7 +140,9 @@ class _ShiftTimeFieldsState extends State<ShiftTimeFields> {
           onChanged: (t) => widget.onChanged(
             start: t,
             end: widget.end,
-            afterMidnight: widget.showPresets ? t.hour < 12 : widget.afterMidnight,
+            afterMidnight: widget.showPresets
+                ? t.hour < 12
+                : widget.afterMidnight,
           ),
         ),
         Gap.sm,
@@ -338,7 +342,10 @@ class _TimeInputRowState extends State<_TimeInputRow> {
             ),
             decoration: const InputDecoration(
               counterText: '',
-              contentPadding: EdgeInsets.symmetric(vertical: AppSpacing.md, horizontal: AppSpacing.sm),
+              contentPadding: EdgeInsets.symmetric(
+                vertical: AppSpacing.md,
+                horizontal: AppSpacing.sm,
+              ),
               hintText: 'HH',
             ),
             onTap: () => _hourCtrl.selection = TextSelection(
@@ -366,7 +373,10 @@ class _TimeInputRowState extends State<_TimeInputRow> {
             ),
             decoration: const InputDecoration(
               counterText: '',
-              contentPadding: EdgeInsets.symmetric(vertical: AppSpacing.md, horizontal: AppSpacing.sm),
+              contentPadding: EdgeInsets.symmetric(
+                vertical: AppSpacing.md,
+                horizontal: AppSpacing.sm,
+              ),
               hintText: 'MM',
             ),
             onTap: () => _minCtrl.selection = TextSelection(

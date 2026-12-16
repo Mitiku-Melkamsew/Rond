@@ -53,20 +53,37 @@ void main() {
     }
   });
 
-  test('NFR-MNT-1 onColor achieves WCAG AA contrast for semantic button fills', () {
-    for (final c in [AppColors.light(), AppColors.dark()]) {
-      for (final fill in [c.primary, c.accent, c.success, c.warning, c.danger]) {
-        expect(_contrastRatio(onColor(fill), fill), greaterThanOrEqualTo(4.5));
+  test(
+    'NFR-MNT-1 onColor achieves WCAG AA contrast for semantic button fills',
+    () {
+      for (final c in [AppColors.light(), AppColors.dark()]) {
+        for (final fill in [
+          c.primary,
+          c.accent,
+          c.success,
+          c.warning,
+          c.danger,
+        ]) {
+          expect(
+            _contrastRatio(onColor(fill), fill),
+            greaterThanOrEqualTo(4.5),
+          );
+        }
       }
-    }
-    expect(onColor(AppColors.dark().primary), AppPalette.textPrimary);
-    expect(onColor(AppColors.dark().danger), AppPalette.textPrimary);
-    expect(onColor(AppColors.light().primary), Colors.white);
-  });
+      expect(onColor(AppColors.dark().primary), AppPalette.textPrimary);
+      expect(onColor(AppColors.dark().danger), AppPalette.textPrimary);
+      expect(onColor(AppColors.light().primary), Colors.white);
+    },
+  );
 
   test('NFR-MNT-1 status foregrounds meet WCAG AA on soft containers', () {
     for (final c in [AppColors.light(), AppColors.dark()]) {
-      for (final tone in [Tone.primary, Tone.success, Tone.warning, Tone.danger]) {
+      for (final tone in [
+        Tone.primary,
+        Tone.success,
+        Tone.warning,
+        Tone.danger,
+      ]) {
         expect(
           _contrastRatio(c.tone(tone), c.container(tone)),
           greaterThanOrEqualTo(4.5),

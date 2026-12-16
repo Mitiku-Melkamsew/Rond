@@ -136,58 +136,68 @@ void main() {
       ).called(1);
     });
 
-    test('SHF-10 SetMyAvailability queues offline and updates immediately online', () async {
-      final remote = _MockAuthRemote();
-      final local = _MockAuthLocal();
-      final now = DateTime.utc(2026, 12, 8, 9);
-      when(() => local.watchSyncState()).thenAnswer((_) => Stream.value(null));
-      when(() => local.watchSyncState()).thenAnswer(
-        (_) => Stream.value(null),
-      );
-      // Use direct repository test with valid user id via SetMyAvailability & repo:
-      final mockRepo = _MockAuthRepo();
-      final uc = SetMyAvailability(mockRepo);
-      when(
-        () => mockRepo.setMyAvailability(until: null, reason: null),
-      ).thenAnswer((_) async => const Ok<bool>(true));
-      expect(await uc(), const Ok<bool>(true));
+    test(
+      'SHF-10 SetMyAvailability queues offline and updates immediately online',
+      () async {
+        final remote = _MockAuthRemote();
+        final local = _MockAuthLocal();
+        final now = DateTime.utc(2026, 12, 8, 9);
+        when(
+          () => local.watchSyncState(),
+        ).thenAnswer((_) => Stream.value(null));
+        when(
+          () => local.watchSyncState(),
+        ).thenAnswer((_) => Stream.value(null));
+        // Use direct repository test with valid user id via SetMyAvailability & repo:
+        final mockRepo = _MockAuthRepo();
+        final uc = SetMyAvailability(mockRepo);
+        when(
+          () => mockRepo.setMyAvailability(until: null, reason: null),
+        ).thenAnswer((_) async => const Ok<bool>(true));
+        expect(await uc(), const Ok<bool>(true));
 
-      final offlineRepo = AuthRepositoryImpl(
-        remote,
-        local,
-        clock: _FixedClock(now),
-      );
-      // When currentUserId is null -> UnauthorizedFailure
-      expect(
-        await offlineRepo.setMyAvailability(until: now),
-        isA<Err<bool>>(),
-      );
-    });
+        final offlineRepo = AuthRepositoryImpl(
+          remote,
+          local,
+          clock: _FixedClock(now),
+        );
+        // When currentUserId is null -> UnauthorizedFailure
+        expect(
+          await offlineRepo.setMyAvailability(until: now),
+          isA<Err<bool>>(),
+        );
+      },
+    );
 
-    test('AUTH-2 AuthBloc emits Unauthenticated(sessionEnded: true) & resets on ack', () async {
-      final watchUser = _MockWatchCurrentUser();
-      final signOut = _MockSignOut();
-      final repo = _MockAuthRepo();
-      final endedCtrl = StreamController<bool>.broadcast();
+    test(
+      'AUTH-2 AuthBloc emits Unauthenticated(sessionEnded: true) & resets on ack',
+      () async {
+        final watchUser = _MockWatchCurrentUser();
+        final signOut = _MockSignOut();
+        final repo = _MockAuthRepo();
+        final endedCtrl = StreamController<bool>.broadcast();
 
-      when(() => watchUser()).thenAnswer((_) => Stream.value(null));
-      when(() => repo.watchSessionEnded()).thenAnswer((_) => endedCtrl.stream);
-      when(() => repo.acknowledgeSessionEnded()).thenAnswer((_) async {});
+        when(() => watchUser()).thenAnswer((_) => Stream.value(null));
+        when(
+          () => repo.watchSessionEnded(),
+        ).thenAnswer((_) => endedCtrl.stream);
+        when(() => repo.acknowledgeSessionEnded()).thenAnswer((_) async {});
 
-      final bloc = AuthBloc(watchUser, signOut, repo);
-      await Future<void>.delayed(Duration.zero);
-      endedCtrl.add(true);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(bloc.state, const Unauthenticated(sessionEnded: true));
+        final bloc = AuthBloc(watchUser, signOut, repo);
+        await Future<void>.delayed(Duration.zero);
+        endedCtrl.add(true);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(bloc.state, const Unauthenticated(sessionEnded: true));
 
-      bloc.add(const AuthSessionEndedAcknowledged());
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(bloc.state, const Unauthenticated(sessionEnded: false));
-      verify(() => repo.acknowledgeSessionEnded()).called(1);
+        bloc.add(const AuthSessionEndedAcknowledged());
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(bloc.state, const Unauthenticated(sessionEnded: false));
+        verify(() => repo.acknowledgeSessionEnded()).called(1);
 
-      await bloc.close();
-      await endedCtrl.close();
-    });
+        await bloc.close();
+        await endedCtrl.close();
+      },
+    );
   });
 
   group('Guard new & updated pages', () {
@@ -215,9 +225,7 @@ void main() {
       when(() => authBloc.stream).thenAnswer((_) => const Stream.empty());
       when(() => syncBloc.state).thenReturn(const SyncStatus(isOnline: true));
       when(() => syncBloc.stream).thenAnswer((_) => const Stream.empty());
-      sl.registerSingleton<Clock>(
-        _FixedClock(DateTime.utc(2026, 12, 8, 12)),
-      );
+      sl.registerSingleton<Clock>(_FixedClock(DateTime.utc(2026, 12, 8, 12)));
     });
 
     tearDown(() => sl.reset());
@@ -231,105 +239,112 @@ void main() {
       child: MaterialApp(theme: buildAppTheme(), home: child),
     );
 
-    testWidgets('AUTH-2 SplashPage shows normal, offline first-time, and slow states', (
-      tester,
-    ) async {
-      final ctrl = StreamController<SyncStatus>.broadcast();
-      addTearDown(ctrl.close);
-      when(() => syncBloc.stream).thenAnswer((_) => ctrl.stream);
+    testWidgets(
+      'AUTH-2 SplashPage shows normal, offline first-time, and slow states',
+      (tester) async {
+        final ctrl = StreamController<SyncStatus>.broadcast();
+        addTearDown(ctrl.close);
+        when(() => syncBloc.stream).thenAnswer((_) => ctrl.stream);
 
-      await tester.pumpWidget(
-        wrap(const SplashPage(slowThreshold: Duration(milliseconds: 40))),
-      );
-      expect(find.text('Rond'), findsOneWidget);
-      expect(find.text('Opening your night…'), findsOneWidget);
+        await tester.pumpWidget(
+          wrap(const SplashPage(slowThreshold: Duration(milliseconds: 40))),
+        );
+        expect(find.text('Rond'), findsOneWidget);
+        expect(find.text('Opening your night…'), findsOneWidget);
 
-      const offlineState = SyncStatus(isOnline: false, lastSyncedAt: null);
-      when(() => syncBloc.state).thenReturn(offlineState);
-      ctrl.add(offlineState);
-      await tester.pump();
-      expect(
-        find.text('Connect to the internet to log in for the first time.'),
-        findsOneWidget,
-      );
+        const offlineState = SyncStatus(isOnline: false, lastSyncedAt: null);
+        when(() => syncBloc.state).thenReturn(offlineState);
+        ctrl.add(offlineState);
+        await tester.pump();
+        expect(
+          find.text('Connect to the internet to log in for the first time.'),
+          findsOneWidget,
+        );
 
-      final slowState = SyncStatus(
-        isOnline: true,
-        lastSyncedAt: DateTime.utc(2026, 12, 8, 11),
-      );
-      when(() => syncBloc.state).thenReturn(slowState);
-      ctrl.add(slowState);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 60));
-      expect(find.text('Open saved schedule'), findsOneWidget);
-    });
+        final slowState = SyncStatus(
+          isOnline: true,
+          lastSyncedAt: DateTime.utc(2026, 12, 8, 11),
+        );
+        when(() => syncBloc.state).thenReturn(slowState);
+        ctrl.add(slowState);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(find.text('Open saved schedule'), findsOneWidget);
+      },
+    );
 
-    testWidgets('AUTH-6 SessionEndedPage renders and dispatches acknowledgement', (
-      tester,
-    ) async {
-      when(() => authBloc.add(any())).thenReturn(null);
-      await tester.pumpWidget(wrap(const SessionEndedPage()));
-      expect(find.text('You’ve been logged out'), findsOneWidget);
-      await tester.tap(find.text('Log in'));
-      verify(() => authBloc.add(const AuthSessionEndedAcknowledged())).called(1);
-    });
+    testWidgets(
+      'AUTH-6 SessionEndedPage renders and dispatches acknowledgement',
+      (tester) async {
+        when(() => authBloc.add(any())).thenReturn(null);
+        await tester.pumpWidget(wrap(const SessionEndedPage()));
+        expect(find.text('You’ve been logged out'), findsOneWidget);
+        await tester.tap(find.text('Log in'));
+        verify(
+          () => authBloc.add(const AuthSessionEndedAcknowledged()),
+        ).called(1);
+      },
+    );
 
-    testWidgets('SHF-10 AvailabilityPage, ReturnDatePickerPage, and AvailabilitySavedPage render cleanly', (
-      tester,
-    ) async {
-      final watchHome = _MockWatchGuardHome();
-      final watchShifts = _MockWatchMyShifts();
-      final setAvail = _MockSetMyAvailability();
+    testWidgets(
+      'SHF-10 AvailabilityPage, ReturnDatePickerPage, and AvailabilitySavedPage render cleanly',
+      (tester) async {
+        final watchHome = _MockWatchGuardHome();
+        final watchShifts = _MockWatchMyShifts();
+        final setAvail = _MockSetMyAvailability();
 
-      when(() => watchHome()).thenAnswer(
-        (_) => Stream.value(
-          const GuardHomeData(
-            todayShift: null,
-            todayCompanions: [],
-            otherPlacesSameShiftToday: [],
-            upcomingShifts: [],
-          ),
-        ),
-      );
-      when(() => watchShifts()).thenAnswer((_) => Stream.value(const []));
-
-      sl
-        ..registerSingleton<WatchGuardHome>(watchHome)
-        ..registerSingleton<WatchMyShifts>(watchShifts)
-        ..registerSingleton<SetMyAvailability>(setAvail);
-
-      await tester.pumpWidget(wrap(const AvailabilityPage()));
-      await tester.pumpAndSettle();
-      expect(find.text('Available'), findsOneWidget);
-      expect(find.text('Unavailable'), findsOneWidget);
-
-      await tester.tap(find.text('Unavailable'));
-      await tester.pumpAndSettle();
-      expect(find.text('Back on'), findsOneWidget);
-      expect(find.text('Tell my coordinator'), findsOneWidget);
-
-      await tester.pumpWidget(wrap(const ReturnDatePickerPage()));
-      await tester.pumpAndSettle();
-      expect(find.text('Back on'), findsOneWidget);
-      expect(find.text('Done'), findsOneWidget);
-
-      await tester.pumpWidget(
-        wrap(
-          const AvailabilitySavedPage(
-            args: AvailabilitySavedArgs(
-              becameAvailable: false,
-              syncedOnline: false,
-              coordinatorName: 'Abebe Bikila',
-              coordinatorPhone: '0911000001',
+        when(() => watchHome()).thenAnswer(
+          (_) => Stream.value(
+            const GuardHomeData(
+              todayShift: null,
+              todayCompanions: [],
+              otherPlacesSameShiftToday: [],
+              upcomingShifts: [],
             ),
           ),
-        ),
-      );
-      expect(find.text('Saved on your phone'), findsOneWidget);
-      expect(find.text('Call Abebe · Coordinator'), findsOneWidget);
-    });
+        );
+        when(() => watchShifts()).thenAnswer((_) => Stream.value(const []));
 
-    testWidgets('AUTH-4 ProfilePage submits edited profile fields', (tester) async {
+        sl
+          ..registerSingleton<WatchGuardHome>(watchHome)
+          ..registerSingleton<WatchMyShifts>(watchShifts)
+          ..registerSingleton<SetMyAvailability>(setAvail);
+
+        await tester.pumpWidget(wrap(const AvailabilityPage()));
+        await tester.pumpAndSettle();
+        expect(find.text('Available'), findsOneWidget);
+        expect(find.text('Unavailable'), findsOneWidget);
+
+        await tester.tap(find.text('Unavailable'));
+        await tester.pumpAndSettle();
+        expect(find.text('Back on'), findsOneWidget);
+        expect(find.text('Tell my coordinator'), findsOneWidget);
+
+        await tester.pumpWidget(wrap(const ReturnDatePickerPage()));
+        await tester.pumpAndSettle();
+        expect(find.text('Back on'), findsOneWidget);
+        expect(find.text('Done'), findsOneWidget);
+
+        await tester.pumpWidget(
+          wrap(
+            const AvailabilitySavedPage(
+              args: AvailabilitySavedArgs(
+                becameAvailable: false,
+                syncedOnline: false,
+                coordinatorName: 'Abebe Bikila',
+                coordinatorPhone: '0911000001',
+              ),
+            ),
+          ),
+        );
+        expect(find.text('Saved on your phone'), findsOneWidget);
+        expect(find.text('Call Abebe · Coordinator'), findsOneWidget);
+      },
+    );
+
+    testWidgets('AUTH-4 ProfilePage submits edited profile fields', (
+      tester,
+    ) async {
       final watchAccount = _MockWatchAccount();
       final saveAlarm = _MockSaveAlarmSettings();
       final changePw = _MockChangePassword();
@@ -374,7 +389,9 @@ void main() {
       ).called(1);
     });
 
-    testWidgets('ALM-4 RingtonePage shows presets, preview & selection', (tester) async {
+    testWidgets('ALM-4 RingtonePage shows presets, preview & selection', (
+      tester,
+    ) async {
       final perms = _MockAlarmPermissions();
       final testAlarm = _MockScheduleTestAlarm();
       final watchAlarm = _MockWatchAlarmSettings();

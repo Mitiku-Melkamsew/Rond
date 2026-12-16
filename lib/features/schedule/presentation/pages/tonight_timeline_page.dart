@@ -177,7 +177,9 @@ class _TimelineRow extends StatelessWidget {
                           name: g.displayName,
                           phone: g.phone,
                           dormant: !g.isActive,
-                          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.xs,
+                          ),
                         ),
                     ],
                   ),

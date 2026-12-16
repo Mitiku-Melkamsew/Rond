@@ -14,10 +14,5 @@ class SlotDraft extends Equatable {
   final int durationMinutes;
 
   @override
-  List<Object?> get props => [
-    id,
-    startTime,
-    startDayOffset,
-    durationMinutes,
-  ];
+  List<Object?> get props => [id, startTime, startDayOffset, durationMinutes];
 }

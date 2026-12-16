@@ -62,9 +62,8 @@ class _RingtoneView extends StatelessWidget {
                           name: preset.name,
                         ),
                       ),
-                      onTogglePreview: () => bloc.add(
-                        AlarmGuidePreviewToggled(key: preset.key),
-                      ),
+                      onTogglePreview: () =>
+                          bloc.add(AlarmGuidePreviewToggled(key: preset.key)),
                     ),
                 ],
               ),
@@ -136,9 +135,7 @@ class _RingtoneRow extends StatelessWidget {
                   : null,
             ),
             Gap.md,
-            Expanded(
-              child: Text(name, style: context.text.titleMedium),
-            ),
+            Expanded(child: Text(name, style: context.text.titleMedium)),
             IconButton(
               tooltip: playing ? 'Stop $name' : 'Play $name',
               constraints: const BoxConstraints(

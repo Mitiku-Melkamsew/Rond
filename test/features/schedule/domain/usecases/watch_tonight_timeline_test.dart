@@ -124,7 +124,9 @@ void main() {
         ),
       ];
 
-      when(() => places.watchPlaces()).thenAnswer((_) => Stream.value([p1, p2]));
+      when(
+        () => places.watchPlaces(),
+      ).thenAnswer((_) => Stream.value([p1, p2]));
       when(
         () => places.watchAllSlots(),
       ).thenAnswer((_) => Stream.value(const [s1, s2]));
@@ -152,90 +154,91 @@ void main() {
     },
   );
 
-  testWidgets('SHF-1 TonightTimelinePage renders cross-place watches and gaps', (
-    tester,
-  ) async {
-    await sl.reset();
-    addTearDown(sl.reset);
+  testWidgets(
+    'SHF-1 TonightTimelinePage renders cross-place watches and gaps',
+    (tester) async {
+      await sl.reset();
+      addTearDown(sl.reset);
 
-    final authBloc = _MockAuthBloc();
-    final syncBloc = _MockSyncBloc();
-    final watchTimeline = _MockWatchTimeline();
-    final time = TimezoneCommunityTime('Africa/Nairobi');
-    final night = DateTime.utc(2026, 11, 26);
+      final authBloc = _MockAuthBloc();
+      final syncBloc = _MockSyncBloc();
+      final watchTimeline = _MockWatchTimeline();
+      final time = TimezoneCommunityTime('Africa/Nairobi');
+      final night = DateTime.utc(2026, 11, 26);
 
-    const p1 = Place(id: 'p1', name: 'north gate');
-    const p2 = Place(id: 'p2', name: 'market');
-    const g1 = AppUser(
-      id: 'u1',
-      firstName: 'abebe',
-      lastName: 'kebede',
-      name: 'abebe kebede',
-      phone: '0911000001',
-      isGeneralAdmin: false,
-      hasSmartphone: true,
-      isActive: true,
-    );
+      const p1 = Place(id: 'p1', name: 'north gate');
+      const p2 = Place(id: 'p2', name: 'market');
+      const g1 = AppUser(
+        id: 'u1',
+        firstName: 'abebe',
+        lastName: 'kebede',
+        name: 'abebe kebede',
+        phone: '0911000001',
+        isGeneralAdmin: false,
+        hasSmartphone: true,
+        isActive: true,
+      );
 
-    final entries = [
-      TonightTimelineEntry(
-        place: p1,
-        night: night,
-        start: DateTime.utc(2026, 11, 26, 18),
-        end: DateTime.utc(2026, 11, 26, 21),
-        guards: const [g1],
-        shiftId: 'sh1',
-        isManual: true,
-        isCurrent: true,
-      ),
-      TonightTimelineEntry(
-        place: p2,
-        night: night,
-        start: DateTime.utc(2026, 11, 26, 19),
-        end: DateTime.utc(2026, 11, 26, 22),
-        guards: const [],
-        shiftId: 'sh2',
-        isGap: true,
-      ),
-    ];
+      final entries = [
+        TonightTimelineEntry(
+          place: p1,
+          night: night,
+          start: DateTime.utc(2026, 11, 26, 18),
+          end: DateTime.utc(2026, 11, 26, 21),
+          guards: const [g1],
+          shiftId: 'sh1',
+          isManual: true,
+          isCurrent: true,
+        ),
+        TonightTimelineEntry(
+          place: p2,
+          night: night,
+          start: DateTime.utc(2026, 11, 26, 19),
+          end: DateTime.utc(2026, 11, 26, 22),
+          guards: const [],
+          shiftId: 'sh2',
+          isGap: true,
+        ),
+      ];
 
-    const ga = CurrentUser(
-      id: 'ga',
-      name: 'Admin',
-      phone: '0911',
-      isGeneralAdmin: true,
-      coordinatorPlaceIds: {},
-    );
-    when(() => authBloc.state).thenReturn(const Authenticated(ga));
-    when(() => syncBloc.state).thenReturn(const SyncStatus(isOnline: true));
-    when(() => watchTimeline()).thenAnswer((_) => Stream.value(entries));
+      const ga = CurrentUser(
+        id: 'ga',
+        name: 'Admin',
+        phone: '0911',
+        isGeneralAdmin: true,
+        coordinatorPlaceIds: {},
+      );
+      when(() => authBloc.state).thenReturn(const Authenticated(ga));
+      when(() => syncBloc.state).thenReturn(const SyncStatus(isOnline: true));
+      when(() => watchTimeline()).thenAnswer((_) => Stream.value(entries));
 
-    sl.registerFactory<TonightTimelineBloc>(
-      () => TonightTimelineBloc(watchTimeline),
-    );
+      sl.registerFactory<TonightTimelineBloc>(
+        () => TonightTimelineBloc(watchTimeline),
+      );
 
-    await tester.pumpWidget(
-      MultiBlocProvider(
-        providers: [
-          BlocProvider<AuthBloc>.value(value: authBloc),
-          BlocProvider<SyncStatusBloc>.value(value: syncBloc),
-        ],
-        child: RepositoryProvider<CommunityTime>.value(
-          value: time,
-          child: MaterialApp(
-            theme: buildAppTheme(),
-            home: const TonightTimelinePage(),
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<AuthBloc>.value(value: authBloc),
+            BlocProvider<SyncStatusBloc>.value(value: syncBloc),
+          ],
+          child: RepositoryProvider<CommunityTime>.value(
+            value: time,
+            child: MaterialApp(
+              theme: buildAppTheme(),
+              home: const TonightTimelinePage(),
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('North Gate'), findsOneWidget);
-    expect(find.text('Market'), findsOneWidget);
-    expect(find.text('Abebe Kebede'), findsOneWidget);
-    expect(find.text('On duty'), findsOneWidget);
-    expect(find.text('Edited'), findsOneWidget);
-    expect(find.text('Fix'), findsOneWidget);
-  });
+      expect(find.text('North Gate'), findsOneWidget);
+      expect(find.text('Market'), findsOneWidget);
+      expect(find.text('Abebe Kebede'), findsOneWidget);
+      expect(find.text('On duty'), findsOneWidget);
+      expect(find.text('Edited'), findsOneWidget);
+      expect(find.text('Fix'), findsOneWidget);
+    },
+  );
 }

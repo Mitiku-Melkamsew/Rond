@@ -20,7 +20,9 @@ class SessionEndedPage extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+            constraints: const BoxConstraints(
+              maxWidth: AppSizes.maxContentWidth,
+            ),
             child: Padding(
               padding: const EdgeInsets.all(AppSizes.pagePadding),
               child: Column(
