@@ -38,13 +38,19 @@ abstract final class AppSizes {
 /// Font sizes: 12, 14, 16, 20, 24, 32, 40. Hierarchy comes from size, weight and
 /// colour together: big and bold for what matters, small and muted for the rest.
 abstract final class AppFont {
-  static const double caption = 12,
-      body = 14,
-      bodyLarge = 16,
-      heading = 20,
-      title = 24, // sub-page titles
-      display = 32, // tab titles
-      hero = 40; // the one number that matters, e.g. tonight's shift time
+  static const double caption = 12;
+  static const double body = 14;
+  static const double bodyLarge = 16;
+  static const double heading = 20;
+
+  /// Sub-page titles.
+  static const double title = 24;
+
+  /// Tab titles.
+  static const double display = 32;
+
+  /// The one number that matters, e.g. tonight's shift time.
+  static const double hero = 40;
 }
 
 /// Only three weights. Regular for reading, semibold for labels, bold for titles.

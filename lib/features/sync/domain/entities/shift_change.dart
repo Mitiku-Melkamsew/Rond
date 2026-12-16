@@ -2,6 +2,19 @@ import 'package:equatable/equatable.dart';
 
 enum ShiftChangeKind { changed, removed, added, assigned, availabilityChanged }
 
+/// The most recent recorded change for each shift, so a screen that shows one
+/// row per shift never falls back to an older assignment or move.
+Map<String, ShiftChange> latestChangeByShift(Iterable<ShiftChange> changes) {
+  final latest = <String, ShiftChange>{};
+  for (final change in changes) {
+    final previous = latest[change.shiftId];
+    if (previous == null || change.detectedAt.isAfter(previous.detectedAt)) {
+      latest[change.shiftId] = change;
+    }
+  }
+  return latest;
+}
+
 class ShiftChange extends Equatable {
   const ShiftChange({
     required this.id,

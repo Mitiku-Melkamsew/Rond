@@ -118,9 +118,7 @@ class _MyShiftsViewState extends State<_MyShiftsView> {
       final c = context.colors;
 
       final shifts = state.shifts;
-      final changesByShiftId = {
-        for (final ch in state.shiftChanges) ch.shiftId: ch,
-      };
+      final changesByShiftId = latestChangeByShift(state.shiftChanges);
       final removedChanges = [
         for (final ch in state.shiftChanges)
           if (ch.kind == ShiftChangeKind.removed) ch,
