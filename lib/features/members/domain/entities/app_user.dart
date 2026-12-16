@@ -27,6 +27,13 @@ class AppUser extends Equatable {
   final DateTime? unavailableUntil;
   final String? unavailableReason;
 
+  /// Return date used when a guard is unavailable "until further notice".
+  static final DateTime unavailableForever = DateTime.utc(2099, 1, 1);
+
+  /// True when [until] is the "until further notice" sentinel.
+  static bool isUnavailableForever(DateTime? until) =>
+      until != null && until.year >= 2090;
+
   bool isUnavailableAt(DateTime now) =>
       unavailableUntil != null && unavailableUntil!.isAfter(now);
 

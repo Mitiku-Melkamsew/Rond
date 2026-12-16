@@ -1,13 +1,15 @@
 import 'dart:async';
 
-/// Emits [combine] of the latest values once every stream has emitted at least once.
+/// Emits [combine] of the latest values once every stream has emitted at least
+/// once. The returned stream is broadcast: many widgets can listen to the same
+/// combined stream, and a fresh subscription re-reads the sources.
 Stream<R> combineLatest<R>(
   List<Stream<dynamic>> streams,
   R Function(List<dynamic> values) combine,
 ) {
   late StreamController<R> controller;
   final subs = <StreamSubscription<dynamic>>[];
-  controller = StreamController<R>(
+  controller = StreamController<R>.broadcast(
     onListen: () {
       final values = List<dynamic>.filled(streams.length, null);
       final has = List<bool>.filled(streams.length, false);
@@ -24,7 +26,11 @@ Stream<R> combineLatest<R>(
       }
     },
     onCancel: () async {
-      for (final s in subs) {
+      // Copy first: a new listener may subscribe while these cancellations are
+      // still in flight, and it must not be cancelled with the old batch.
+      final closing = List<StreamSubscription<dynamic>>.of(subs);
+      subs.clear();
+      for (final s in closing) {
         await s.cancel();
       }
     },

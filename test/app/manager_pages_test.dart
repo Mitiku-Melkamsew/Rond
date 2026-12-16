@@ -522,6 +522,9 @@ void main() {
       expect(find.text('Mulugeta Abebe'), findsOneWidget);
       await tester.tap(find.text('All (2)'));
       await tester.pumpAndSettle();
+      final disabledSwitch = tester.widget<Switch>(find.byType(Switch).last);
+      expect(disabledSwitch.onChanged, isNull);
+      expect(disabledSwitch.value, isFalse);
       await tester.tap(find.text('Daniel Tesfaye'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save'));

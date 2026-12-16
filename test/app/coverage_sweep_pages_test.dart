@@ -571,11 +571,11 @@ void main() {
 
       final u2 = AppUser(
         id: 'u2',
-        name: 'Kebede Inactive',
+        name: 'Kebede Guardian',
         phone: '0922000002',
         isGeneralAdmin: true,
         hasSmartphone: false,
-        isActive: false,
+        isActive: true,
         unavailableUntil: DateTime.utc(2099),
       );
       final night = DateTime.utc(2030, 11, 25);
@@ -742,7 +742,7 @@ void main() {
       final r5 = await pushPage(tester, const AdminUsersPage());
       await tester.enterText(find.byType(TextField), '0922');
       verify(() => aub.add(const AdminUsersQueryChanged('0922'))).called(1);
-      await tester.tap(find.text('Active accounts (0)'));
+      await tester.tap(find.text('Active accounts (1)'));
       verify(
         () => aub.add(const AdminUsersFilterChanged(UserFilter.active)),
       ).called(1);

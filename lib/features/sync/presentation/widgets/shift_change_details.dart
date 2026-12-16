@@ -1,9 +1,29 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/time/community_time.dart';
 import '../../../../core/time/community_time_format.dart';
-import '../../../../core/theme/app_colors.dart';
+import '../../../members/domain/entities/app_user.dart';
 import '../../domain/entities/shift_change.dart';
+
+/// UPD-1: icon and label for each kind of recorded schedule change.
+extension ShiftChangeKindCopy on ShiftChangeKind {
+  IconData get icon => switch (this) {
+    ShiftChangeKind.added => Icons.add_circle_outline,
+    ShiftChangeKind.removed => Icons.remove_circle_outline,
+    ShiftChangeKind.changed => Icons.edit_outlined,
+    ShiftChangeKind.assigned => Icons.assignment_ind_outlined,
+    ShiftChangeKind.availabilityChanged => Icons.event_busy_outlined,
+  };
+
+  String get label => switch (this) {
+    ShiftChangeKind.added => 'Shift added',
+    ShiftChangeKind.removed => 'Shift removed',
+    ShiftChangeKind.changed => 'Shift changed',
+    ShiftChangeKind.assigned => 'Shift assigned',
+    ShiftChangeKind.availabilityChanged => 'Guard availability changed',
+  };
+}
 
 String formatShiftChangeDetails(
   ShiftChange change,
@@ -16,28 +36,25 @@ String formatShiftChangeDetails(
         '${time.range(start, end, showPeriod: showPeriod)}';
   }
 
-  return switch (change.kind) {
-    ShiftChangeKind.assigned => 'A new shift was assigned to you',
-    ShiftChangeKind.availabilityChanged =>
-      '${change.subjectName ?? 'A guard'} ${change.newStart == null
-          ? 'is available again'
-          : change.newStart!.year >= 2090
-          ? 'is unavailable until further notice'
-          : 'is unavailable until ${time.day(change.newStart!)}'}',
-    ShiftChangeKind.removed => range(
-      change.oldStart,
-      change.oldEnd,
-      prefix: 'Was ',
-    ),
-    ShiftChangeKind.added => range(
-      change.newStart,
-      change.newEnd,
-      prefix: 'Now ',
-    ),
-    ShiftChangeKind.changed =>
-      '${range(change.oldStart, change.oldEnd, prefix: 'Was ')}\n'
-          '${range(change.newStart, change.newEnd, prefix: 'Now ')}',
-  };
+  final subject = change.subjectName ?? 'A guard';
+  switch (change.kind) {
+    case ShiftChangeKind.assigned:
+      return 'A new shift was assigned to you';
+    case ShiftChangeKind.availabilityChanged:
+      final until = change.newStart;
+      if (until == null) return '$subject is available again';
+      if (AppUser.isUnavailableForever(until)) {
+        return '$subject is unavailable until further notice';
+      }
+      return '$subject is unavailable until ${time.day(until)}';
+    case ShiftChangeKind.removed:
+      return range(change.oldStart, change.oldEnd, prefix: 'Was ');
+    case ShiftChangeKind.added:
+      return range(change.newStart, change.newEnd, prefix: 'Now ');
+    case ShiftChangeKind.changed:
+      return '${range(change.oldStart, change.oldEnd, prefix: 'Was ')}\n'
+          '${range(change.newStart, change.newEnd, prefix: 'Now ')}';
+  }
 }
 
 class ShiftChangeDetails extends StatelessWidget {

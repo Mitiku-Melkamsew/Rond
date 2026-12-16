@@ -34,8 +34,6 @@ class AvailabilityPage extends StatefulWidget {
 }
 
 class _AvailabilityPageState extends State<AvailabilityPage> {
-  static final DateTime _notSureSentinel = DateTime.utc(2099, 1, 1);
-
   bool _initialized = false;
   bool _selectedUnavailable = false;
   bool _editingExisting = false;
@@ -65,7 +63,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
       case _ReturnPreset.custom:
         targetDate = _customDate ?? today.add(const Duration(days: 3));
       case _ReturnPreset.notSure:
-        return _notSureSentinel;
+        return AppUser.unavailableForever;
     }
     return time.instantFor(
       nightDate: targetDate,
@@ -308,7 +306,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        me.unavailableUntil!.year >= 2090
+                        AppUser.isUnavailableForever(me.unavailableUntil)
                             ? 'Unavailable until further notice'
                             : 'Unavailable until ${time.day(me.unavailableUntil!)}',
                         style: context.text.titleMedium?.copyWith(

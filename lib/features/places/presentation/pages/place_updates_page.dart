@@ -80,24 +80,11 @@ class _UpdateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icon, label) = switch (change.kind) {
-      ShiftChangeKind.added => (Icons.add_circle_outline, 'Shift added'),
-      ShiftChangeKind.removed => (Icons.remove_circle_outline, 'Shift removed'),
-      ShiftChangeKind.changed => (Icons.edit_outlined, 'Shift changed'),
-      ShiftChangeKind.assigned => (
-        Icons.assignment_ind_outlined,
-        'Shift assigned',
-      ),
-      ShiftChangeKind.availabilityChanged => (
-        Icons.event_busy_outlined,
-        'Guard availability changed',
-      ),
-    };
     return AppCard(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: context.colors.primary),
+          Icon(change.kind.icon, color: context.colors.primary),
           Gap.sm,
           Expanded(
             child: Column(
@@ -106,7 +93,10 @@ class _UpdateCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(label, style: context.text.titleMedium),
+                      child: Text(
+                        change.kind.label,
+                        style: context.text.titleMedium,
+                      ),
                     ),
                     if (!change.seen)
                       const StatusChip('New', tone: Tone.primary),

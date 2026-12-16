@@ -16,6 +16,7 @@ import '../../../../core/widgets/gap.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../../places/presentation/widgets/slot_labels.dart';
 import '../../../sync/presentation/widgets/online_builder.dart';
+import '../../domain/entities/app_user.dart';
 import '../blocs/members_bloc.dart';
 import '../blocs/members_event.dart';
 import '../blocs/members_state.dart';
@@ -83,7 +84,7 @@ class _MemberDetailPageState extends State<MemberDetailPage> {
                           MemberAvailabilityChanged(
                             userId: item.user.id,
                             until: _pendingUnavailable!
-                                ? (_pendingUntil ?? DateTime.utc(2099, 1, 1))
+                                ? (_pendingUntil ?? AppUser.unavailableForever)
                                 : null,
                             reason: _pendingUnavailable!
                                 ? _pendingReason
@@ -186,7 +187,7 @@ class _MemberDetailPageState extends State<MemberDetailPage> {
                         AppTile(
                           title: 'Not sure',
                           onTap: () =>
-                              Navigator.pop(ctx, DateTime.utc(2099, 1, 1)),
+                              Navigator.pop(ctx, AppUser.unavailableForever),
                         ),
                       ],
                     ),
@@ -205,7 +206,7 @@ class _MemberDetailPageState extends State<MemberDetailPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            effectiveUntil.year >= 2090
+                            AppUser.isUnavailableForever(effectiveUntil)
                                 ? 'Until further notice'
                                 : 'Until ${time != null ? time.day(effectiveUntil) : TimeFormatter.day(effectiveUntil)}',
                             style: context.text.titleMedium,

@@ -234,6 +234,98 @@ void main() {
       },
     );
 
+    test('UPD-1 prunes availability updates older than a week', () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      final local = DriftSnapshotLocalDataSource(db);
+
+      Map<String, dynamic> doc({required String syncedAt}) => {
+        'synced_at': syncedAt,
+        'current_user_id': 'u0',
+        'app_settings': {'time_zone': 'Africa/Addis_Ababa'},
+        'users': [
+          {
+            'id': 'u0',
+            'name': 'coordinator zero',
+            'phone': '091100',
+            'is_general_admin': false,
+            'has_smartphone': true,
+            'is_active': true,
+          },
+          {
+            'id': 'u1',
+            'name': 'guard one',
+            'phone': '091101',
+            'is_general_admin': false,
+            'has_smartphone': true,
+            'is_active': true,
+          },
+        ],
+        'places': [
+          {'id': 'p1', 'name': 'north gate'},
+        ],
+        'place_slots': const [],
+        'memberships': [
+          {
+            'id': 'm0',
+            'place_id': 'p1',
+            'user_id': 'u0',
+            'is_coordinator': true,
+            'is_guard': false,
+            'rotation_order': null,
+            'fixed_slot_id': null,
+          },
+          {
+            'id': 'm1',
+            'place_id': 'p1',
+            'user_id': 'u1',
+            'is_coordinator': false,
+            'is_guard': true,
+            'rotation_order': 0,
+            'fixed_slot_id': null,
+          },
+        ],
+        'shifts': const [],
+        'shift_guards': const [],
+        'announcements': const [],
+      };
+
+      final syncedAt = DateTime.utc(2026, 12, 10, 10);
+      await db
+          .into(db.shiftChanges)
+          .insert(
+            ShiftChangesCompanion.insert(
+              id: 'avl_old',
+              shiftId: 'u1',
+              placeId: 'p1',
+              placeName: 'North Gate',
+              kind: 'availability',
+              detectedAt: syncedAt.subtract(const Duration(days: 8)),
+            ),
+          );
+      await db
+          .into(db.shiftChanges)
+          .insert(
+            ShiftChangesCompanion.insert(
+              id: 'avl_recent',
+              shiftId: 'u1',
+              placeId: 'p1',
+              placeName: 'North Gate',
+              kind: 'availability',
+              detectedAt: syncedAt.subtract(const Duration(days: 2)),
+            ),
+          );
+      // A sync replaces the snapshot and ages out stale notices. Availability
+      // rows have no shift end, so they are pruned by detection time.
+      await local.replaceFromJson(doc(syncedAt: '2026-12-10T10:00:00Z'));
+
+      final ids = (await local.watchShiftChanges().first)
+          .map((c) => c.id)
+          .toSet();
+      expect(ids, contains('avl_recent'));
+      expect(ids, isNot(contains('avl_old')));
+      await db.close();
+    });
+
     test(
       'UPD-1 guard gets notified when assigned to an existing shift',
       () async {

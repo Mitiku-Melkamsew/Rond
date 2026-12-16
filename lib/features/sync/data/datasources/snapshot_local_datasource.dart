@@ -324,8 +324,15 @@ class DriftSnapshotLocalDataSource implements SnapshotLocalDataSource {
         )..where((t) => t.id.isIn(clearChangeIds))).go();
       }
       final cutoff = payload.syncedAt.subtract(const Duration(days: 1));
+      // Availability notices have no end time, so they are aged out by when
+      // they were detected instead of by the shift they refer to.
+      final availabilityCutoff = payload.syncedAt.subtract(
+        const Duration(days: 7),
+      );
       await (_db.delete(_db.shiftChanges)..where(
             (t) =>
+                (t.kind.equals('availability') &
+                    t.detectedAt.isSmallerThanValue(availabilityCutoff)) |
                 (t.newEndAt.isNotNull() &
                     t.newEndAt.isSmallerThanValue(cutoff)) |
                 (t.newEndAt.isNull() & t.oldEndAt.isSmallerThanValue(cutoff)),

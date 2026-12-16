@@ -172,9 +172,10 @@ class _AdminUsersView extends StatelessWidget {
           ),
         ),
         Switch(
-          value: !i.user.isUnavailableAt(now),
-          onChanged: (available) =>
-              _toggleAvailability(context, i, available, now),
+          value: i.user.isActive && !i.user.isUnavailableAt(now),
+          onChanged: i.user.isActive
+              ? (available) => _toggleAvailability(context, i, available, now)
+              : null,
         ),
         PopupMenuButton<String>(
           onSelected: (v) => _act(context, v, i),
@@ -293,7 +294,7 @@ class _AdminUsersView extends StatelessWidget {
             ),
             AppTile(
               title: 'Until further notice',
-              onTap: () => Navigator.pop(ctx, DateTime.utc(2099, 1, 1)),
+              onTap: () => Navigator.pop(ctx, AppUser.unavailableForever),
             ),
           ],
         ),

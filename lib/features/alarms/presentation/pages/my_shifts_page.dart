@@ -22,6 +22,7 @@ import '../../../../core/widgets/skeleton_card.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../../auth/presentation/blocs/auth_bloc.dart';
 import '../../../auth/presentation/blocs/auth_state.dart';
+import '../../../members/domain/entities/app_user.dart';
 import '../../../sync/domain/entities/shift_change.dart';
 import '../../../sync/presentation/widgets/shift_change_details.dart';
 import '../../../sync/presentation/blocs/sync_status_bloc.dart';
@@ -150,7 +151,9 @@ class _MyShiftsViewState extends State<_MyShiftsView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'You’re unavailable until ${time.day(me.unavailableUntil!)}',
+                  AppUser.isUnavailableForever(me.unavailableUntil)
+                      ? 'You’re unavailable until further notice'
+                      : 'You’re unavailable until ${time.day(me.unavailableUntil!)}',
                   style: context.text.titleMedium?.copyWith(color: c.warning),
                 ),
                 Gap.xs,
